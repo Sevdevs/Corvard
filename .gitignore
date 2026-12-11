@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Runtime state (never commit)
+data/
+.env
+*.sqlite
+*.sqlite3
+*.db
+evidence.key
+
+# Bundled exploit tools (fetched at build time)
+tools/*.exe
+
+# Packaging / archives
+*.zip
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

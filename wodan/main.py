@@ -1,0 +1,63 @@
+"""FastAPI application: API, security middleware and the single-page UI."""
+
+from __future__ import annotations
+
+import hmac
+import secrets
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import __version__
+from .api import router
+from .config import ROOT, get_settings
+from .db import init_db
+
+FRONTEND = ROOT / "frontend"
+# Fresh per launch; injected into the page and required on every mutating
+# API call, so another website open in the same browser can't drive Wodan.
+CSRF_TOKEN = secrets.token_urlsafe(32)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="Wodan", version=__version__, lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
+
+
+def _allowed_hosts() -> set[str]:
+    port = get_settings().port
+    return {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}", "127.0.0.1", "localhost"}
+
+
+@app.middleware("http")
+async def local_only_guard(request: Request, call_next):
+    # Reject anything not addressed to the loopback host (DNS-rebinding guard).
+    host = (request.headers.get("host") or "").lower()
+    if host not in _allowed_hosts():
+        return JSONResponse({"detail": "Wodan only accepts requests addressed to localhost."}, status_code=403)
+    if request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS"):
+        supplied = request.headers.get("x-wodan-token", "")
+        if not hmac.compare_digest(supplied, CSRF_TOKEN):
+            return JSONResponse({"detail": "Missing or invalid local security token. Reload the page."}, status_code=403)
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
+
+app.include_router(router)
+app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+async def index():
+    html = (FRONTEND / "index.html").read_text(encoding="utf-8")
+    html = html.replace("__WODAN_TOKEN__", CSRF_TOKEN).replace("__WODAN_VERSION__", __version__)
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})

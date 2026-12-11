@@ -1,0 +1,24 @@
+# Disposable, deliberately-vulnerable targets for the Wodan lab (see lab/).
+# Brought up on their own `wodanlab` bridge network; `lab/run.py` connects the
+# Wodan worker to it so scans and exploit checks can reach these targets and
+# nothing else. Everything here is throwaway — never expose it to a real
+# network, and tear it down with `python lab/run.py --down` when finished.
+name: wodan-lab
+
+networks:
+  wodanlab:
+    name: wodanlab
+
+services:
+  heartbleed:
+    build: ./lab/heartbleed
+    image: wodan-lab-heartbleed
+    container_name: wodan-lab-heartbleed
+    restart: unless-stopped
+    networks: [wodanlab]
+
+  dvwa:
+    image: vulnerables/web-dvwa
+    container_name: wodan-lab-dvwa
+    restart: unless-stopped
+    networks: [wodanlab]

@@ -1,0 +1,11 @@
+# Keep the build context small and clean.
+.venv/
+data/
+tools/*.exe
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+tests/
+.git/
+*.zip
+.env
