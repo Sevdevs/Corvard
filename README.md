@@ -1,6 +1,6 @@
 # Wodan 2.0
 
-[![CI](https://github.com/Sevdevs/wodan/actions/workflows/ci.yml/badge.svg)](https://github.com/Sevdevs/wodan/actions/workflows/ci.yml)
+[![CI](https://github.com/Sevdevs/Wodan/actions/workflows/ci.yml/badge.svg)](https://github.com/Sevdevs/Wodan/actions/workflows/ci.yml)
 
 Wodan is a local, scope-gated security assessment platform. It drives a set of
 open-source tools from one GUI, organised into the way an engagement actually
