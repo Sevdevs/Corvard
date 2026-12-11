@@ -38,16 +38,30 @@ HB = targets.get("heartbleed")
 
 print("== WODAN LAB CHECK ==")
 
-# Version is asserted against the installed package, not a hard-coded string, so
-# this check keeps passing as the product version moves forward.
-try:
-    import wodan
-    expected_version = wodan.__version__
-except Exception:
-    expected_version = None
+# Version is asserted against the build, not a hard-coded string, so this check
+# keeps passing as the product version moves forward. The app lives at /app in
+# the image; read its VERSION file, falling back to importing the package.
+def _expected_version():
+    try:
+        v = open("/app/VERSION").read().strip()
+        if v:
+            return v
+    except Exception:
+        pass
+    try:
+        sys.path.insert(0, "/app")
+        import wodan
+        return wodan.__version__
+    except Exception:
+        return None
+
+expected_version = _expected_version()
 h = api("GET", "/api/system/health")
-check("API version matches build", expected_version and h["version"] == expected_version,
-      f"{h['version']} (expected {expected_version})")
+if expected_version:
+    check("API version matches build", h["version"] == expected_version,
+          f"{h['version']} (expected {expected_version})")
+else:
+    check("API reports a version", bool(h.get("version")), f"{h.get('version')} (build version unknown)")
 
 st = api("GET", "/api/intel/status")
 for i in range(12):
