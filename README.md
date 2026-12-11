@@ -10,18 +10,29 @@ testing for client companies: every target is bound to a signed engagement.
 
 Version 2.12.0, build 26.12.11.2.
 
-## Try it in one command
+## Quick start
 
-With Docker running:
+Install Docker, then from the repo:
 
 ```bash
-python lab/run.py --profile fast
+./wodan.sh start        # macOS / Linux / WSL
+Wodan.bat start         # Windows (or just double-click Wodan.bat)
 ```
 
-This builds the stack, stands up two deliberately-vulnerable targets (a
-Heartbleed TLS server and DVWA), scans them, confirms the Heartbleed exploit
-live with Metasploit, and asserts the whole pipeline end to end. See
-[`lab/`](lab/) for details. The browser UI is at `http://127.0.0.1:8765`.
+That builds the stack, waits until the API is healthy, and opens the UI at
+`http://127.0.0.1:8765`. Other commands: `stop`, `status`, `logs`, `update`.
+Add `--exploit-tools` to `start` to bake in Metasploit + OWASP ZAP for the
+exploit-verification actions (a larger first build).
+
+See the whole pipeline prove itself end to end against disposable vulnerable
+targets:
+
+```bash
+./wodan.sh lab --profile fast     # or: python lab/run.py --profile fast
+```
+
+It scans a Heartbleed server and DVWA, confirms the Heartbleed exploit live with
+Metasploit, and asserts the result. See [`lab/`](lab/) for details.
 
 ## What it runs
 
@@ -64,28 +75,28 @@ Browser UI ──► FastAPI (127.0.0.1:8765) ──► PostgreSQL (scans, findi
 Each tool runs as a supervised process with streamed progress, a hard time
 limit and a clean stop. Live UI updates over server-sent events.
 
-## Requirements (Windows 10/11)
+## Requirements
 
-- **Docker Desktop** (runs PostgreSQL and Redis)
-- **Python 3.12** (3.11/3.13 also work)
-- **Nmap** from https://nmap.org/download.html, or `winget install -e --id Insecure.Nmap`
+- **Docker** (Desktop on Windows/macOS). That's it — the scanner tools live
+  inside the image, so the host needs no Python, Nmap or install step.
 
-## First run
+After `start`, record an authorisation and scope in **Engagements**: scans and
+exploit actions are blocked until an active engagement covers the target.
 
-1. Download the Go tools and set up templates (checksums verified):
+### Developer setup (native, without the launcher)
+
+To run the app directly against your own Python instead of the container:
+
+1. Fetch the Go tools and templates (checksums verified):
    ```
    powershell -ExecutionPolicy Bypass -File .\install_tools.ps1
    ```
-   (sslyze installs itself into Wodan's Python environment on first launch;
-   gowitness downloads a headless Chromium the first time it runs.)
-2. Start Docker Desktop.
-3. Double-click **`start_windows.bat`**. It starts the database containers,
-   stops any Wodan already running (from this or another release), creates the
-   `.venv`, opens the scan worker, and launches the UI.
-4. In **Engagements**, record the authorisation and scope. Scans and exploit
-   actions are blocked until an active engagement covers the target.
-
-Shut everything down with **`stop_windows.bat`**.
+   (sslyze installs itself into the Python environment on first launch; gowitness
+   downloads a headless Chromium the first time it runs.) This path also needs
+   **Python 3.12** and **Nmap** on the host.
+2. Start Docker Desktop (for PostgreSQL and Redis), then double-click
+   **`start_windows.bat`** — it creates the `.venv`, opens the scan worker and
+   launches the UI. Shut it down with **`stop_windows.bat`**.
 
 ## Safety model
 
