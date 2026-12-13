@@ -9,3 +9,8 @@ tests/
 .git/
 *.zip
 .env
+
+# Local archive folders (not part of the app)
+Releases/
+Demo/
+Archive/
