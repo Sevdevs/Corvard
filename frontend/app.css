@@ -466,3 +466,8 @@ ul.why { margin: 8px 0 0; padding-left: 18px; color: var(--text-weak); font-size
 .card-title { flex-wrap: wrap; row-gap: 8px; }
 .card-title .t { white-space: nowrap; }
 .card-title .chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+
+/* links back to Wodan home */
+a.brand { color: inherit; text-decoration: none; border-radius: 10px; }
+a.brand:hover .brand-mark { filter: brightness(1.12); }
+a.nav-item { text-decoration: none; }

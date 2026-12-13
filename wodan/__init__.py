@@ -6,5 +6,5 @@ year.month.day scheme used by the v1 releases, so "which build am I running"
 stays answerable; __version__ carries the product generation.
 """
 
-__version__ = "2.13.0"
-__build__ = "26.12.13.1"
+__version__ = "2.13.1"
+__build__ = "26.12.13.2"

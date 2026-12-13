@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.13.1 (build 26.12.13.2)
+
+Part of the Wodan platform.
+
+- Wodan Offense is now one app on the Wodan platform. `Wodan.exe` starts every
+  Wodan app, and the Wodan home screen at http://127.0.0.1:8760 lets you pick one.
+- The Wodan logo and a new **All Wodan apps** button lead back to the home screen.
+- `GET /healthz`: a cheap liveness check (`{"ok": true, "version": ...}`) for
+  the launcher and the home screen.
+- `wodan-app.json` describes this app to the platform launcher.
+
 ## 2.13.0 (build 26.12.13.1)
 
 Compliance mapping, cleaner findings, and a one-command launcher.

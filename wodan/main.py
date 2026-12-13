@@ -52,6 +52,12 @@ async def local_only_guard(request: Request, call_next):
     return response
 
 
+@app.get("/healthz", include_in_schema=False)
+async def healthz():
+    """Cheap liveness check for Wodan.exe and the Wodan home screen."""
+    return {"ok": True, "version": __version__}
+
+
 app.include_router(router)
 app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
 
