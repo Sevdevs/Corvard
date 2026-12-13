@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/Sevdevs/Wodan/actions/workflows/ci.yml/badge.svg)](https://github.com/Sevdevs/Wodan/actions/workflows/ci.yml)
 
+▶ **[Watch the ~2-minute demo](docs/wodan-demo.mp4)** — scan → Heartbleed exploited and confirmed → exploitability-ranked findings → compliance mapping → tamper-evident report.
+
 Wodan is a local, scope-gated security assessment platform. It drives a set of
 open-source tools from one GUI, organised into the way an engagement actually
 runs — **Recon & Scan → Exploit → Report** — and records the authorisation
