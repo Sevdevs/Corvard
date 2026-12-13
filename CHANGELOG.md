@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.13.0 (build 26.12.13.1)
+
+Compliance mapping, cleaner findings, and a one-command launcher.
+
+- **Compliance mapping.** Every finding is mapped, at read time, to its OWASP
+  Top 10 (2021) category, CWE identifier(s) and ISO/IEC 27001:2022 Annex A
+  control(s), plus a POPIA view (Condition 7 — Security Safeguards, s19) of
+  which issues put personal information at risk. Shown as an OWASP column and a
+  per-finding panel in the UI, a dashboard roll-up card, a `/api/compliance`
+  endpoint, and a Compliance section in the HTML and DOCX reports.
+- **Grouped findings.** The global findings page now collapses repeat sightings
+  of the same finding (stable by fingerprint across scans) to its latest
+  occurrence with a sighting count, instead of one row per scan. A scan-scoped
+  view is unchanged.
+- **Unified launcher.** `wodanctl.py` with `Wodan.bat` / `wodan.sh` wrappers:
+  one Docker-only entry point (`start`, `stop`, `status`, `logs`, `update`,
+  `lab`). `start` builds the stack, waits until healthy and opens the UI.
+- **Reproducible lab + CI.** `lab/run.py` stands up vulnerable targets and
+  asserts the full scan → prioritise → exploit → evidence → report pipeline;
+  GitHub Actions runs the suite on Python 3.10 and 3.12.
+- Tests: 14 new (191 total), all passing on SQLite and PostgreSQL.
+
 ## 2.12.0 (build 26.12.11.2)
 
 Two features: rank findings by evidence of exploitation, and make the record

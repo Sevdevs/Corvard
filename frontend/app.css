@@ -448,6 +448,8 @@ details.opts[open] summary::before { transform: rotate(90deg); }
 .sig-exploit { color: var(--danger); background: color-mix(in srgb, var(--danger) 13%, transparent); }
 .sig-kev { color: #f28b3b; background: color-mix(in srgb, #f28b3b 13%, transparent); }
 .sig-verified { color: var(--info); background: color-mix(in srgb, var(--info) 13%, transparent); }
+.badge.owasp { background: color-mix(in srgb, var(--info) 14%, transparent); color: var(--info); font-variant-numeric: tabular-nums; }
+.badge.popia-dot { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); margin-left: 4px; }
 .ff-sigs { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
 td .ff-sigs { justify-content: flex-start; }
 .ff-item { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 12px; align-items: start;

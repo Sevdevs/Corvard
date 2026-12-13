@@ -607,10 +607,14 @@ def _report_data(scan: Scan, s: Session) -> dict:
 
     attach(s, findings)
     priorities = sorted((f for f in findings if f["priority"]), key=rank_key)
+    from . import compliance
+
+    compliance.attach(findings)
     return {
         "scan": scan_out(scan), "engagement": engagement_out(eng) if eng else None,
         "findings": findings, "assets": assets, "version": __version__,
         "priorities": priorities,
+        "compliance": compliance.summary(findings),
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
         "outputs": {"screenshot_dir": str(shots)},
         "branding": {
@@ -786,9 +790,31 @@ def list_findings(
     order = {sev: i for i, sev in enumerate(SEVERITIES)}
     rows = s.scalars(stmt.order_by(sev_rank.asc(), Finding.created_at.desc()).limit(limit)).all()
     rows.sort(key=lambda f: (order.get(f.severity, 9), -f.id))
+    from . import compliance
     from .priority import attach
 
-    return attach(s, [finding_out(f) for f in rows])
+    if scan_id:
+        out = [finding_out(f) for f in rows]
+        for f in out:
+            f["sightings"] = 1
+    else:
+        # Collapse repeat sightings of the same concrete finding (stable across
+        # scans by fingerprint) to its latest occurrence, with a sighting count,
+        # so the global findings page shows each issue once. rows are already in
+        # worst-first, newest-first order, so the first per fingerprint is the
+        # one to keep.
+        reps, counts = [], {}
+        seen = set()
+        for f in rows:
+            counts[f.fingerprint] = counts.get(f.fingerprint, 0) + 1
+            if f.fingerprint not in seen:
+                seen.add(f.fingerprint)
+                reps.append(f)
+        out = [finding_out(f) for f in reps]
+        for f, rep in zip(out, reps):
+            f["sightings"] = counts[rep.fingerprint]
+
+    return compliance.attach(attach(s, out))
 
 
 def _latest_finished_scan_ids(s: Session) -> list[str]:
@@ -829,6 +855,25 @@ def priorities(scan_id: str | None = None, limit: int = Query(50, ge=1, le=1000)
         "intel": {"enabled": st["enabled"], "kev_last_success_at": st["sources"]["kev"]["last_success_at"],
                   "epss_last_success_at": st["sources"]["epss"]["last_success_at"]},
     }
+
+
+@router.get("/compliance")
+def compliance_summary(scan_id: str | None = None, s: Session = Depends(get_session)):
+    """Compliance roll-up (OWASP Top 10, ISO 27001, POPIA) over open findings.
+    Without scan_id, covers the latest finished scan of every target."""
+    from . import compliance
+
+    scan_ids = [scan_id] if scan_id else _latest_finished_scan_ids(s)
+    findings: list[dict] = []
+    for i in range(0, len(scan_ids), 500):
+        findings += [finding_out(f) for f in s.scalars(
+            select(Finding).where(Finding.scan_id.in_(scan_ids[i:i + 500]),
+                                  Finding.review_status == "open"))]
+    compliance.attach(findings)
+    out = compliance.summary(findings)
+    out["scope"] = "scan" if scan_id else "latest finished scan per target"
+    out["findings"] = len(findings)
+    return out
 
 
 # ---- exploitability intelligence ------------------------------------------

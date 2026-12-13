@@ -102,6 +102,16 @@ const sevBadge = s => `<span class="badge sev sev-${esc(s)}"><span class="dot"><
 const TIER_ORDER = { P1: 0, P2: 1, P3: 2, P4: 3 };
 const tierBadge = p => p ? `<span class="badge tier tier-${esc(p.tier)}" title="Priority score ${p.score}/100">${esc(p.tier)} · ${esc(p.label)}</span>`
   : `<span class="badge" title="Triaged out of the priority list">—</span>`;
+const owaspBadge = c => (c && c.owasp)
+  ? `<span class="badge owasp" title="${esc(c.owasp.name)}">${esc(c.owasp.id)}</span>${c.popia ? `<span class="badge popia-dot" title="Personal information at risk — POPIA Condition 7">POPIA</span>` : ""}`
+  : "";
+function complianceBox(c) {
+  if (!c || !c.mapped) return "";
+  const iso = c.iso27001.length ? `<dt>ISO 27001</dt><dd>${c.iso27001.map(i => esc(i.id) + " " + esc(i.name)).join("<br>")}</dd>` : "";
+  const cwe = c.cwe.length ? `<dt>CWE</dt><dd>${c.cwe.map(esc).join(", ")}</dd>` : "";
+  const popia = c.popia ? `<dt>POPIA</dt><dd><span class="badge popia-dot">${esc(c.popia.condition)}</span><div class="hint" style="margin-top:4px">${esc(c.popia.note)}</div></dd>` : "";
+  return `<div class="section-title">Compliance</div><dl class="kv">${c.owasp ? `<dt>OWASP</dt><dd>${esc(c.owasp.id)} ${esc(c.owasp.name)}</dd>` : ""}${cwe}${iso}${popia}</dl>`;
+}
 function fmtPct(v) {
   const x = v * 100;
   if (x >= 99.9 && x < 100) return `${x.toFixed(3).replace(/\.?0+$/, "")}%`;
@@ -216,6 +226,7 @@ async function loadSummary() { state.summary = await api("/findings/summary"); }
 async function loadPriorities() { try { state.priorities = await api("/priorities?limit=6"); } catch (e) { state.priorities = null; } }
 async function loadIntel() { try { state.intel = await api("/intel/status"); } catch (e) { state.intel = null; } }
 async function loadIntegrity() { try { state.integrity = await api("/integrity"); } catch (e) { state.integrity = null; } }
+async function loadCompliance() { try { state.compliance = await api("/compliance"); } catch (e) { state.compliance = null; } }
 
 async function loadFindings() {
   const p = new URLSearchParams();
@@ -227,7 +238,7 @@ async function loadFindings() {
 }
 
 const LOAD = {
-  dashboard: async () => { await Promise.all([loadScans(), loadSummary(), loadEngagements(), loadPriorities(), loadIntegrity()]); renderDashboard(); renderNav(); },
+  dashboard: async () => { await Promise.all([loadScans(), loadSummary(), loadEngagements(), loadPriorities(), loadIntegrity(), loadCompliance()]); renderDashboard(); renderNav(); },
   scans: async () => { await loadScans(); renderScans(); },
   findings: async () => { await Promise.all([loadFindings(), loadSummary()]); renderFindings(); renderNav(); },
   assets: async () => { state.assets = await api("/assets" + (state.assetQuery ? `?q=${encodeURIComponent(state.assetQuery)}` : "")); renderAssets(); },
@@ -327,8 +338,22 @@ function renderDashboard() {
           ${integrityRow()}
           <div class="row" style="justify-content:space-between;padding:6px 0"><span class="muted">Version</span><span class="mono">${esc(VERSION)}</span></div>
         </div>
+        ${complianceCard()}
       </div>
     </div>`;
+}
+
+function complianceCard() {
+  const c = state.compliance;
+  if (!c || !c.mapped) return "";
+  const bars = (c.owasp || []).slice(0, 5).map(o =>
+    `<div class="row" style="justify-content:space-between;padding:3px 0"><span class="cell-sub"><span class="badge owasp">${esc(o.id)}</span> ${esc(o.name)}</span><b>${o.count}</b></div>`).join("");
+  const popia = c.popia
+    ? `<div class="row" style="gap:8px;margin-top:8px"><span class="badge popia-dot">POPIA</span><span class="cell-sub">${c.popia} finding${c.popia === 1 ? "" : "s"} put personal information at risk (Condition 7)</span></div>`
+    : `<div class="hint" style="margin-top:8px">No finding maps to a personal-information risk.</div>`;
+  return `<div class="card"><div class="card-title">Compliance<span class="spacer"></span><button class="btn btn-sm btn-ghost" data-go="findings">Open</button></div>
+    <div class="hint" style="margin-bottom:6px">${c.mapped} finding${c.mapped === 1 ? "" : "s"} mapped · OWASP Top 10, ISO 27001, POPIA</div>
+    ${bars}${popia}</div>`;
 }
 
 function fixFirstCard() {
@@ -409,15 +434,16 @@ function renderFindings() {
       <select class="input" id="bulkStatus" style="width:170px">${Object.entries(REVIEW).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
       <button class="btn btn-primary btn-sm" id="bulkApply">Apply</button><button class="btn btn-ghost btn-sm" id="bulkClear">Clear</button></div>` : ""}
     ${rows.length ? `<div class="table-wrap"><table>
-      <thead><tr><th style="width:36px"><input type="checkbox" class="check" id="selAll" ${sel.size && sel.size === rows.length ? "checked" : ""}></th><th>Priority</th><th>Severity</th><th>Finding</th><th>Tool</th><th>Status</th><th>First seen</th></tr></thead>
+      <thead><tr><th style="width:36px"><input type="checkbox" class="check" id="selAll" ${sel.size && sel.size === rows.length ? "checked" : ""}></th><th>Priority</th><th>Severity</th><th>OWASP</th><th>Finding</th><th>Tool</th><th>Status</th><th>First seen</th></tr></thead>
       <tbody>${rows.map(f => `<tr class="clickable ${sel.has(f.id) ? "selected" : ""}" data-finding="${f.id}">
         <td><input type="checkbox" data-sel="${f.id}" ${sel.has(f.id) ? "checked" : ""}></td>
         <td>${tierBadge(f.priority)}</td>
         <td>${sevBadge(f.severity)}</td>
+        <td>${owaspBadge(f.compliance)}</td>
         <td><div class="cell-title">${esc(f.title)}</div><div class="cell-sub">${esc(f.target)}${f.cve ? ` · ${esc(f.cve)}` : ""}${f.cvss ? ` · CVSS ${f.cvss}` : ""}</div>${f.priority ? `<div class="ff-sigs" style="margin-top:4px">${signalChips(f.priority)}</div>` : ""}</td>
         <td>${esc(engineName(f.engine))}</td>
         <td><span class="badge">${esc(REVIEW[f.review_status] || f.review_status)}</span></td>
-        <td class="cell-sub">${esc(timeAgo(f.first_seen))}</td></tr>`).join("")}</tbody></table></div>`
+        <td class="cell-sub">${f.sightings > 1 ? `<span class="badge" title="Seen in ${f.sightings} scans">×${f.sightings}</span> ` : ""}${esc(timeAgo(f.first_seen))}</td></tr>`).join("")}</tbody></table></div>`
       : `<div class="card">${emptyState("findings", "No findings", "Nothing matches these filters yet.")}</div>`}`;
 }
 
@@ -1023,6 +1049,7 @@ async function openFinding(id) {
         <dt>First seen</dt><dd>${esc(when(f.first_seen))}</dd>
         <dt>Scan</dt><dd><a href="#" data-openscan="${esc(f.scan_id)}" class="mono">${esc(f.scan_id.slice(0, 8))}</a></dd>
       </dl>
+      ${complianceBox(f.compliance)}
       ${f.description ? `<div class="section-title">Description</div><div class="muted" style="white-space:pre-wrap">${esc(f.description)}</div>` : ""}
       ${f.evidence ? `<div class="section-title">Evidence</div><div class="evidence">${esc(f.evidence)}</div>` : ""}
       ${f.references && f.references.length ? `<div class="section-title">References</div>${f.references.map(r => `<div><a href="${esc(r)}" target="_blank" rel="noopener noreferrer">${esc(r)}</a></div>`).join("")}` : ""}

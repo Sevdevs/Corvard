@@ -155,6 +155,33 @@ def _integrity_html(data: dict, e) -> str:
         "report has been altered, enter the chain anchor above under Settings → Evidence integrity.</p>")
 
 
+def _compliance_html(data: dict, e) -> str:
+    from .compliance import POPIA_C7
+
+    c = data.get("compliance") or {}
+    if not c.get("mapped"):
+        return ""
+    owasp_rows = "".join(
+        f'<tr><td class="mono">{e(o["id"])}</td><td>{e(o["name"])}</td>'
+        f'<td style="text-align:right">{o["count"]}</td></tr>' for o in c.get("owasp", []))
+    iso_items = ", ".join(f'{e(i["id"])} {e(i["name"])} ({i["count"]})' for i in c.get("iso27001", []))
+    popia = c.get("popia", 0)
+    popia_html = (
+        f"<p><b>POPIA — {e(POPIA_C7)}:</b> {popia} open finding(s) could put personal information at "
+        "risk, engaging the duty to secure its integrity and confidentiality by appropriate technical "
+        "measures.</p>" if popia else
+        "<p><b>POPIA:</b> no open finding maps to a direct personal-information security risk.</p>")
+    return (
+        "<h2>Compliance mapping</h2>"
+        f"<p class='muted'>{c['mapped']} open finding(s) mapped to OWASP Top 10 (2021), CWE and "
+        "ISO/IEC 27001:2022 controls. An aid to triage and reporting, not a formal audit.</p>"
+        "<table class='kv'><tr><th style='width:70px'>OWASP</th><th>Category</th>"
+        f"<th style='text-align:right;width:60px'>Count</th></tr>{owasp_rows}</table>"
+        + (f"<p style='font-size:13px'><b>ISO/IEC 27001:2022 controls engaged:</b> {iso_items}</p>"
+           if iso_items else "")
+        + popia_html)
+
+
 def build_html(data: dict) -> str:
     scan = data["scan"]
     eng = data.get("engagement") or {}
@@ -182,6 +209,17 @@ def build_html(data: dict) -> str:
             f.get("severity_source"),
         ] if x)
         refs = "".join(f'<li><a href="{e(r)}">{e(r)}</a></li>' for r in (f.get("references") or []))
+        c = f.get("compliance") or {}
+        comp_bits = []
+        if c.get("owasp"):
+            comp_bits.append(f'{e(c["owasp"]["id"])} {e(c["owasp"]["name"])}')
+        if c.get("cwe"):
+            comp_bits.append(", ".join(e(x) for x in c["cwe"]))
+        if c.get("iso27001"):
+            comp_bits.append("ISO " + ", ".join(e(i["id"]) for i in c["iso27001"]))
+        if c.get("popia"):
+            comp_bits.append("<b>POPIA Condition 7</b>")
+        comp_row = (f'<tr><td>Compliance</td><td>{" · ".join(comp_bits)}</td></tr>' if comp_bits else "")
         finding_blocks.append(f"""
         <div class="finding">
           <div class="fhead">{sev_pill(f.get("severity", "info"))}<h3>{e(f.get("title", ""))}</h3></div>
@@ -189,6 +227,7 @@ def build_html(data: dict) -> str:
           <table class="kv">
             <tr><td>Affected</td><td>{e(f.get("target", ""))}</td></tr>
             <tr><td>Location</td><td class="mono">{e(f.get("matched_at", "") or "—")}</td></tr>
+            {comp_row}
           </table>
           {f'<p>{e(f.get("description", ""))}</p>' if f.get("description") else ""}
           {f'<div class="evi"><b>Evidence</b><pre>{e(f.get("evidence", "")[:4000])}</pre></div>' if f.get("evidence") else ""}
@@ -266,6 +305,8 @@ def build_html(data: dict) -> str:
 {f'<p class="muted">{hidden} finding(s) marked as false positive or resolved are excluded from the body.</p>' if hidden else ""}
 
 {_fix_first_html(data, e)}
+
+{_compliance_html(data, e)}
 
 <h2>Findings</h2>
 {"".join(finding_blocks) if finding_blocks else "<p class='muted'>No reportable findings.</p>"}
@@ -429,6 +470,27 @@ def build_docx(data: dict) -> bytes:
         if len(prio) > FIX_FIRST_LIMIT:
             doc.add_paragraph(f"{len(prio) - FIX_FIRST_LIMIT} further open finding(s) are listed under Findings.")
 
+    comp = data.get("compliance") or {}
+    if comp.get("mapped"):
+        from .compliance import POPIA_C7
+
+        doc.add_heading("Compliance mapping", level=1)
+        doc.add_paragraph(f"{comp['mapped']} open finding(s) mapped to OWASP Top 10 (2021), CWE and "
+                          "ISO/IEC 27001:2022 controls. An aid to triage and reporting, not a formal audit.")
+        kv_table([(o["id"], f"{o['name']} — {o['count']}") for o in comp.get("owasp", [])])
+        if comp.get("iso27001"):
+            doc.add_paragraph("ISO/IEC 27001:2022 controls engaged: "
+                              + ", ".join(f"{i['id']} {i['name']} ({i['count']})" for i in comp["iso27001"]))
+        popia = comp.get("popia", 0)
+        pp = doc.add_paragraph()
+        if popia:
+            pp.add_run(f"POPIA — {POPIA_C7}: ").bold = True
+            pp.add_run(f"{popia} open finding(s) could put personal information at risk, engaging the duty "
+                       "to secure its integrity and confidentiality by appropriate technical measures.")
+        else:
+            pp.add_run("POPIA: ").bold = True
+            pp.add_run("no open finding maps to a direct personal-information security risk.")
+
     doc.add_heading("Findings", level=1)
     if not rows:
         doc.add_paragraph("No reportable findings.")
@@ -448,6 +510,18 @@ def build_docx(data: dict) -> bytes:
         doc.add_paragraph(f"Affected: {f.get('target', '')}")
         if f.get("matched_at"):
             doc.add_paragraph(f"Location: {f.get('matched_at')}")
+        fc = f.get("compliance") or {}
+        if fc.get("mapped"):
+            bits = []
+            if fc.get("owasp"):
+                bits.append(f'{fc["owasp"]["id"]} {fc["owasp"]["name"]}')
+            if fc.get("cwe"):
+                bits.append(", ".join(fc["cwe"]))
+            if fc.get("iso27001"):
+                bits.append("ISO " + ", ".join(i["id"] for i in fc["iso27001"]))
+            if fc.get("popia"):
+                bits.append("POPIA Condition 7")
+            doc.add_paragraph(f"Compliance: {' · '.join(bits)}")
         if f.get("description"):
             doc.add_paragraph(f.get("description"))
         if f.get("evidence"):
