@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.13.2 (build 26.12.14.1)
+
+- **Wodan app switcher** in the top bar (Alt+W, or Alt+1 to Alt+9 to jump straight
+  to an app): moves between Wodan Home, Forensics, Offense and Console. It comes
+  from Wodan.exe (http://127.0.0.1:8760/nav.js) and shows nothing when Wodan.exe
+  isn't running.
+
 ## 2.13.1 (build 26.12.13.2)
 
 Part of the Wodan platform.
