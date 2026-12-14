@@ -41,6 +41,11 @@ async def local_only_guard(request: Request, call_next):
     host = (request.headers.get("host") or "").lower()
     if host not in _allowed_hosts():
         return JSONResponse({"detail": "Wodan only accepts requests addressed to localhost."}, status_code=403)
+    # Browsers say where a request comes from: another website (or another
+    # local app) must not reach the API, not even with a plain link or image.
+    site = request.headers.get("sec-fetch-site", "")
+    if request.url.path.startswith("/api/") and site not in ("", "same-origin", "none"):
+        return JSONResponse({"detail": "Requests from other websites are not accepted."}, status_code=403)
     if request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS"):
         supplied = request.headers.get("x-wodan-token", "")
         if not hmac.compare_digest(supplied, CSRF_TOKEN):

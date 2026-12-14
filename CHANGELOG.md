@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.13.3 (build 26.12.14.2)
+
+- **CSV exports can't carry spreadsheet formulas.** Much of a finding's text comes
+  from the scanned system; a cell starting with `=`, `+`, `-`, `@`, a tab or a
+  carriage return is now prefixed with an apostrophe, so Excel and LibreOffice
+  show it as text instead of running it.
+- **Other websites can't reach the API**, not even with a plain link or image
+  (`Sec-Fetch-Site` must say the request comes from Wodan's own page).
+
 ## 2.13.2 (build 26.12.14.1)
 
 - **Wodan app switcher** in the top bar (Alt+W, or Alt+1 to Alt+9 to jump straight

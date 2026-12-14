@@ -567,6 +567,16 @@ def _tail_log_lines(path: Path, n: int, block: int = 64 * 1024) -> list[str]:
             block *= 2
 
 
+def _csv_safe(value):
+    """Scanned systems control much of a finding's text. A cell starting with
+    = + - @ (or a tab or carriage return) would run as a formula when the
+    export is opened in Excel or LibreOffice, so it is prefixed with an
+    apostrophe, which spreadsheets show as plain text."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
 @router.get("/scans/{scan_id}/export")
 def export_scan(scan_id: str, format: str = Query("json", pattern="^(json|csv)$"), s: Session = Depends(get_session)):
     scan = s.get(Scan, scan_id)
@@ -584,7 +594,7 @@ def export_scan(scan_id: str, format: str = Query("json", pattern="^(json|csv)$"
     w = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")
     w.writeheader()
     for f in findings:
-        w.writerow(f)
+        w.writerow({k: _csv_safe(f.get(k)) for k in cols})
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
 

@@ -27,6 +27,22 @@ def test_requests_for_other_hosts_are_rejected(app_client):
     assert r.status_code == 403
 
 
+def test_other_websites_cannot_reach_the_api(app_client):
+    for site in ("cross-site", "same-site"):
+        assert app_client.get("/api/engagements", headers={"Sec-Fetch-Site": site}).status_code == 403
+    for site in ("same-origin", "none"):
+        assert app_client.get("/api/engagements", headers={"Sec-Fetch-Site": site}).status_code == 200
+    assert app_client.get("/healthz", headers={"Sec-Fetch-Site": "same-site"}).status_code == 200
+
+
+def test_csv_cells_cannot_become_spreadsheet_formulas():
+    from wodan.api import _csv_safe
+
+    for evil in ("=HYPERLINK(\"http://x\")", "+1+1", "-2+3", "@SUM(A1)", "\tx", "\rx"):
+        assert _csv_safe(evil).startswith("'"), evil
+    assert _csv_safe("Open port 443") == "Open port 443" and _csv_safe(None) is None and _csv_safe(7.5) == 7.5
+
+
 def test_out_of_scope_scan_is_denied_and_audited(app_client, engagement):
     r = app_client.post("/api/scans", json={"target": "not-in-scope.test", "engines": ["nmap"]})
     assert r.status_code == 403
