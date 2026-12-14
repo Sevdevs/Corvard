@@ -18,6 +18,19 @@ git clone https://github.com/Sevdevs/Wodan.git
 Then install Docker Desktop and double-click `Wodan.exe` in the folder.
 (Wodan Offense, the first Wodan app, now lives in `Wodan Offense/`, with its full history.)
 
+Or download `wodan-<version>.zip` from the latest
+[release](https://github.com/Sevdevs/Wodan/releases/latest) and unzip it.
+
+## Updates
+
+When a new version is released, Wodan Home shows it with what changed, and
+you choose: **Update now**, **Later**, or stay on the version you have.
+Nothing is installed without that click. Updates are signed; Wodan checks the
+signature and every file before installing, backs up the current version
+first, never touches your cases, evidence or settings, and goes back by
+itself if the new version doesn't start. The ↻ button in Home checks now or
+turns automatic checks off. (`release/` has how releases are made.)
+
 ## Start and stop
 
 - **Start:** double-click `Wodan.exe`. The browser opens Wodan Home at

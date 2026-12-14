@@ -8,6 +8,7 @@ package main
 // as Ops), so it is unit-tested on any OS.
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -38,6 +39,22 @@ type Ops struct {
 	CollectOut   func() (dir, label string)   // where collections from this PC go
 	StartApp     func(ag *Agent, a App) error // start (or restart) one app
 	Busy         func() []string              // work that stopping would interrupt
+	// Updates (see update.go). CheckUpdate finds a newer signed release;
+	// InstallUpdate downloads, installs and restarts into it; RestoreUpdate
+	// puts back the version that ran before the last update.
+	CheckUpdate   func(ctx context.Context) (*Available, error)
+	InstallUpdate func(ag *Agent, a *Available) error
+	RestoreUpdate func(ag *Agent, rec *UpdateRecord) error
+}
+
+// updateState is what Wodan Home shows about updates.
+type updateState struct {
+	Stage   string `json:"stage,omitempty"` // downloading, checking, stopping, installing, restarting, restoring, failed
+	Done    int64  `json:"done,omitempty"`
+	Total   int64  `json:"total,omitempty"`
+	Error   string `json:"error,omitempty"`
+	Notice  string `json:"notice,omitempty"`  // after an update or an undo
+	Problem string `json:"problem,omitempty"` // the new version runs but an app didn't start
 }
 
 // Drive is a drive a collection kit can be written to.
@@ -126,11 +143,19 @@ type Agent struct {
 	stopErr string // apps that could not be stopped
 	done    chan struct{}
 	once    sync.Once
+
+	settingsPath string
+	settings     Settings
+	avail        *Available // newest signed release newer than this Wodan
+	upd          updateState
+	lastRec      *UpdateRecord // the last install, while it can still be undone
 }
 
 func NewAgent(home App, mods []App, ops Ops) *Agent {
 	ag := &Agent{Home: home, Mods: mods, SiteDir: filepath.Join(home.dir, "site"), Token: newToken(), ops: ops,
-		phase: "starting", status: map[string]appState{}, done: make(chan struct{})}
+		phase: "starting", status: map[string]appState{}, done: make(chan struct{}),
+		settingsPath: filepath.Join(home.dir, "settings.json")}
+	ag.settings = LoadSettings(ag.settingsPath)
 	for _, m := range mods {
 		st := "starting"
 		if m.tool() {
@@ -225,6 +250,10 @@ func (ag *Agent) Watch(every time.Duration) {
 	}
 }
 
+// Exit ends the control centre without stopping the apps (after an update
+// has handed over to the new version).
+func (ag *Agent) Exit() { ag.once.Do(func() { close(ag.done) }) }
+
 // Stop stops every app, then ends the control centre. Runs once.
 func (ag *Agent) Stop() {
 	ag.once.Do(func() {
@@ -260,6 +289,16 @@ func (ag *Agent) state() map[string]any {
 	logs := append([]logLine(nil), ag.logs...)
 	out := map[string]any{"phase": ag.phase, "platform": ag.Home.Version, "apps": apps, "log": logs, "busy": ag.busy,
 		"stop_error": ag.stopErr}
+	upd := map[string]any{"current": ag.Home.Version, "progress": ag.upd, "check_updates": ag.settings.CheckUpdates,
+		"last_check": ag.settings.LastCheck, "can_restore": ag.lastRec != nil && ag.lastRec.State == "installed"}
+	if ag.lastRec != nil {
+		upd["previous"] = ag.lastRec.From
+	}
+	if ag.avail != nil {
+		upd["latest"] = ag.avail
+		upd["offer"] = ag.settings.ShouldOffer(ag.avail.Version, time.Now())
+	}
+	out["update"] = upd
 	if ag.ops.CollectOut != nil {
 		_, label := ag.ops.CollectOut()
 		out["collect_to"] = label
@@ -412,6 +451,98 @@ func (ag *Agent) Server() http.Handler {
 		}()
 		writeJSON(w, 202, map[string]any{"ok": true})
 	})
+	// ---- updates ----
+	api("/api/update/check", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		err := ag.CheckForUpdate(r.Context())
+		res := map[string]any{"ok": err == nil, "latest": ag.latest()}
+		if err != nil {
+			res["error"] = err.Error()
+		}
+		writeJSON(w, 200, res)
+	})
+	api("/api/update/later", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		ag.changeSettings(func(s *Settings) { s.RemindAfter = time.Now().Add(24 * time.Hour).UTC().Format(time.RFC3339) })
+		writeJSON(w, 200, map[string]any{"ok": true})
+	})
+	api("/api/update/skip", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Version string `json:"version"`
+		}
+		if !readJSON(w, r, &req) {
+			return
+		}
+		if !semverRE.MatchString(req.Version) {
+			writeJSON(w, 422, map[string]any{"ok": false, "error": "bad version"})
+			return
+		}
+		ag.changeSettings(func(s *Settings) { s.Skipped = req.Version })
+		writeJSON(w, 200, map[string]any{"ok": true})
+	})
+	api("/api/update/settings", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			CheckUpdates bool `json:"check_updates"`
+		}
+		if !readJSON(w, r, &req) {
+			return
+		}
+		ag.changeSettings(func(s *Settings) { s.CheckUpdates = req.CheckUpdates })
+		writeJSON(w, 200, map[string]any{"ok": true})
+	})
+	api("/api/update/install", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Version string `json:"version"`
+		}
+		if !readJSON(w, r, &req) {
+			return
+		}
+		a := ag.latest()
+		switch {
+		case a == nil || a.Version != req.Version:
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "that version isn't available any more; check again"})
+			return
+		case ag.Phase() != "running":
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "Wodan is still " + ag.Phase() + "; try again in a moment"})
+			return
+		}
+		if !ag.beginUpdate("downloading") {
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "an update is already under way"})
+			return
+		}
+		go func() {
+			if err := ag.ops.InstallUpdate(ag, a); err != nil {
+				ag.failUpdate(err)
+			}
+		}()
+		writeJSON(w, 202, map[string]any{"ok": true})
+	})
+	api("/api/update/restore", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		ag.mu.Lock()
+		rec := ag.lastRec
+		ag.mu.Unlock()
+		if rec == nil || rec.State != "installed" {
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "there is no earlier version to go back to"})
+			return
+		}
+		if !ag.beginUpdate("restoring") {
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "an update is already under way"})
+			return
+		}
+		go func() {
+			if err := ag.ops.RestoreUpdate(ag, rec); err != nil {
+				ag.failUpdate(err)
+			}
+		}()
+		writeJSON(w, 202, map[string]any{"ok": true})
+	})
+	api("/api/update/dismiss", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		ag.mu.Lock()
+		ag.upd.Notice, ag.upd.Problem = "", ""
+		if ag.upd.Stage == "failed" {
+			ag.upd = updateState{}
+		}
+		ag.mu.Unlock()
+		writeJSON(w, 200, map[string]any{"ok": true})
+	})
 	api("/api/drives", http.MethodGet, func(w http.ResponseWriter, r *http.Request) {
 		ds, err := ag.ops.Drives()
 		if err != nil {
@@ -559,4 +690,92 @@ func collectOutput(mods []App) (dir, label string) {
 func dirExists(p string) bool {
 	st, err := os.Stat(p)
 	return err == nil && st.IsDir()
+}
+
+// ---- updates ----------------------------------------------------------------------
+
+func (ag *Agent) latest() *Available { ag.mu.Lock(); defer ag.mu.Unlock(); return ag.avail }
+
+func (ag *Agent) changeSettings(fn func(*Settings)) {
+	ag.mu.Lock()
+	fn(&ag.settings)
+	s := ag.settings
+	ag.mu.Unlock()
+	if err := SaveSettings(ag.settingsPath, s); err != nil {
+		ag.Log("bad", "Could not save the update settings: %v", err)
+	}
+}
+
+// CheckForUpdate asks for the newest release once.
+func (ag *Agent) CheckForUpdate(ctx context.Context) error {
+	if ag.ops.CheckUpdate == nil {
+		return errors.New("updates aren't available in this build")
+	}
+	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	a, err := ag.ops.CheckUpdate(ctx)
+	ag.changeSettings(func(s *Settings) { s.LastCheck = time.Now().UTC().Format(time.RFC3339) })
+	if err != nil {
+		return err
+	}
+	ag.mu.Lock()
+	changed := (ag.avail == nil) != (a == nil) || (a != nil && ag.avail.Version != a.Version)
+	ag.avail = a
+	ag.mu.Unlock()
+	if a != nil && changed {
+		ag.Log("info", "Wodan %s is available (this is %s)", a.Version, ag.Home.Version)
+	}
+	return nil
+}
+
+// UpdateLoop checks shortly after start, then every few hours, unless the
+// examiner turned update checks off.
+func (ag *Agent) UpdateLoop(first, every time.Duration) {
+	wait := first
+	for {
+		select {
+		case <-ag.done:
+			return
+		case <-time.After(wait):
+		}
+		wait = every
+		ag.mu.Lock()
+		on := ag.settings.CheckUpdates
+		ag.mu.Unlock()
+		if on {
+			_ = ag.CheckForUpdate(context.Background()) // a failed check is quietly retried next time
+		}
+	}
+}
+
+func (ag *Agent) beginUpdate(stage string) bool {
+	ag.mu.Lock()
+	defer ag.mu.Unlock()
+	if ag.upd.Stage != "" && ag.upd.Stage != "failed" {
+		return false
+	}
+	ag.upd = updateState{Stage: stage}
+	return true
+}
+
+// UpdateProgress reports a step of an install or restore.
+func (ag *Agent) UpdateProgress(stage string, done, total int64) {
+	ag.mu.Lock()
+	ag.upd.Stage, ag.upd.Done, ag.upd.Total = stage, done, total
+	ag.mu.Unlock()
+}
+
+func (ag *Agent) failUpdate(err error) {
+	ag.mu.Lock()
+	ag.upd = updateState{Stage: "failed", Error: err.Error()}
+	ag.mu.Unlock()
+	ag.Log("bad", "Update: %v", err)
+}
+
+// SetUpdateRecord tells the agent about the last install (after a restart).
+func (ag *Agent) SetUpdateRecord(rec *UpdateRecord, notice, problem string) {
+	ag.mu.Lock()
+	ag.lastRec = rec
+	ag.upd.Notice, ag.upd.Problem = notice, problem
+	ag.mu.Unlock()
 }

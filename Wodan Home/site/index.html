@@ -131,6 +131,26 @@
   .overlay.show { display: grid; }
   .overlay h2 { font-size: 34px; margin: 18px 0 10px; letter-spacing: -.5px; }
   .overlay p { color: var(--weak); max-width: 460px; line-height: 1.6; margin: 0 auto; }
+  .phase.updating .dot { background: #8a6bff; animation: pulse 1.2s infinite; }
+  .banner { width: 100%; max-width: 680px; margin: -24px 0 40px; border-radius: 14px; padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start;
+    border: 1px solid var(--chip-border); background: var(--panel); box-shadow: var(--tile-shadow); text-align: left; animation: rise .35s both; }
+  .banner .ic { width: 34px; height: 34px; border-radius: 10px; flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #8a6bff, #5a32f0); }
+  .banner .ic svg { width: 18px; height: 18px; }
+  .banner.ok .ic { background: var(--ok); } .banner.bad .ic { background: var(--bad); } .banner.warn .ic { background: var(--wait); }
+  .banner .body { flex: 1; min-width: 0; }
+  .banner b { font-size: 15px; } .banner p { margin: 3px 0 0; color: var(--weak); font-size: 13.5px; line-height: 1.5; }
+  .banner .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .banner .btn { padding: 7px 13px; font-size: 13px; }
+  .linkish { border: 0; background: none; color: #8a6bff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 7px 4px; }
+  .notes { margin: 8px 0 0; padding-left: 18px; color: var(--weak); font-size: 13.5px; line-height: 1.55; max-height: 220px; overflow: auto; }
+  .bar { width: min(420px, 80vw); height: 8px; border-radius: 99px; background: var(--chip); border: 1px solid var(--chip-border); margin: 22px auto 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #8a6bff, #5a32f0); transition: width .4s; }
+  .bar.busy i { width: 35%; animation: slide 1.3s ease-in-out infinite; }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-top: 1px solid var(--chip-border); }
+  .switch:first-of-type { border-top: 0; }
+  .switch span small { display: block; color: var(--hint); font-size: 12px; margin-top: 2px; }
+  .switch input { width: 18px; height: 18px; accent-color: #8a6bff; }
   @media (max-width: 680px) { header { padding: 18px; } h1 { font-size: 34px; } .phase { display: none; } main { padding-top: 34px; } .lead { margin-bottom: 40px; } }
 </style>
 </head>
@@ -139,6 +159,7 @@
   <div class="logo"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4.5 14L12 9l4.5 10L21 5"/></svg></div>Wodan</div>
   <div class="right">
     <span class="phase starting" id="phase"><span class="dot"></span><span id="phaseText">Starting…</span></span>
+    <button class="icon-btn" id="updBtn" title="Updates"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
     <button class="icon-btn" id="theme" title="Switch light / dark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2v16a8 8 0 0 1 0-16z"/></svg></button>
     <button class="btn btn-stop" id="stop" title="Stop every Wodan app and close Wodan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>Stop Wodan</button>
   </div>
@@ -147,6 +168,7 @@
 <main>
   <h1>Welcome</h1>
   <p class="lead">Choose where to work</p>
+  <div id="banner"></div>
   <div class="grid" id="grid"></div>
   <details class="activity" id="activity">
     <summary id="actSummary">Activity</summary>
@@ -183,10 +205,13 @@ const ICONS = {
     <rect x="8" y="28" width="16" height="16" rx="4" fill="url(#gd)" opacity=".7"/><rect x="28" y="28" width="16" height="16" rx="4" fill="url(#gd)"/></svg>`,
   power: `<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#8a6bff" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>`,
 };
+const UPD_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>`;
+const OK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>`;
+const BANG_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v8"/><path d="M12 18.5v.5"/></svg>`;
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const bytes = n => n >= 1e12 ? (n / 1e12).toFixed(1) + " TB" : n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round(n / 1e6) + " MB";
-let S = null, lastRender = "", stopping = false, failures = 0;
+let S = null, lastRender = "", lastBanner = "", stopping = false, updating = "", failures = 0, notesOpen = false;
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { ...opts, cache: "no-store",
@@ -204,7 +229,7 @@ function toast(msg, ms = 3600) {
 
 const LABEL = { up: "Online", starting: "Starting…", down: "Not running", failed: "Didn't start", tool: "Collect evidence" };
 function render() {
-  const phaseText = { starting: "Starting…", running: "Running", stopping: "Stopping…", stopped: "Stopped" }[S.phase] || S.phase;
+  const phaseText = { starting: "Starting…", running: "Running", stopping: "Stopping…", stopped: "Stopped", updating: "Updating…" }[S.phase] || S.phase;
   $("#phase").className = "phase " + S.phase; $("#phaseText").textContent = phaseText;
   $("#stop").disabled = S.phase === "stopping" || S.phase === "stopped";
   $("#ver").lastChild.textContent = `Wodan Platform ${S.platform || ""} · only on this computer`;
@@ -227,6 +252,134 @@ function render() {
     : bad ? `<b style="color:var(--bad)">${bad} problem${bad > 1 ? "s" : ""}</b> · show details` : "Activity";
   if (bad && S.phase !== "starting" && !render.opened) { $("#activity").open = true; render.opened = true; }
   const lg = $("#log"); lg.scrollTop = lg.scrollHeight;
+  renderUpdate();
+}
+
+/* ---- updates ------------------------------------------------------------- */
+const U = () => (S && S.update) || {};
+const ACTIVE = ["downloading", "checking", "stopping", "installing", "restarting", "restoring"];
+function notesHTML(text) {
+  const lines = String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if (!lines.length) return `<p class="note">No notes for this version.</p>`;
+  return `<ul class="notes">${lines.map(l => `<li>${esc(l.replace(/^[-*•]\s*/, ""))}</li>`).join("")}</ul>`;
+}
+function bannerHTML() {
+  const u = U(), p = u.progress || {};
+  if (p.stage === "failed") return `<div class="banner bad"><div class="ic">${BANG_ICON}</div><div class="body"><b>The update didn't go ahead</b>
+      <p>${esc(String(p.error || "Something went wrong").replace(/[.\s]+$/, ""))}. Wodan ${esc(u.current)} is still installed.</p>
+      <div class="acts"><button class="btn" data-upd="dismiss">OK</button></div></div></div>`;
+  if (p.problem) return `<div class="banner warn"><div class="ic">${BANG_ICON}</div><div class="body"><b>${esc(p.problem)}</b>
+      <p>You can go back to Wodan ${esc(u.previous)}, which was running before, or keep this version and try <b>Start again</b> on the app.</p>
+      <div class="acts"><button class="btn btn-primary" data-upd="restore">Go back to ${esc(u.previous)}</button><button class="btn" data-upd="dismiss">Keep ${esc(u.current)}</button></div></div></div>`;
+  if (p.notice) return `<div class="banner ok"><div class="ic">${OK_ICON}</div><div class="body"><b>${esc(p.notice)}</b>
+      ${u.can_restore ? `<p>If something isn't right, you can go back to ${esc(u.previous)} from Updates (the ↻ button above).</p>` : ""}
+      <div class="acts"><button class="btn" data-upd="dismiss">OK</button></div></div></div>`;
+  if (u.offer && u.latest && !ACTIVE.includes(p.stage)) {
+    const l = u.latest;
+    return `<div class="banner"><div class="ic">${UPD_ICON}</div><div class="body"><b>Wodan ${esc(l.version)} is available</b>
+      <p>You have ${esc(u.current)}. Updating keeps your cases, evidence and settings.${l.size ? ` Download: ${bytes(l.size)}.` : ""}</p>
+      ${notesOpen ? notesHTML(l.notes) : ""}
+      <div class="acts"><button class="btn btn-primary" data-upd="install">Update now</button><button class="btn" data-upd="later">Later</button>
+        <button class="btn" data-upd="skip">Stay on ${esc(u.current)}</button><button class="linkish" data-upd="notes">${notesOpen ? "Hide" : "What's new"}</button></div></div></div>`;
+  }
+  return "";
+}
+function progressHTML(p, to) {
+  const done = p.done || 0, pct = p.total ? Math.min(100, Math.round(done * 100 / p.total)) : 0;
+  const what = { downloading: `Downloading Wodan ${esc(to)}`, checking: "Checking the download", stopping: "Closing the Wodan apps",
+    installing: `Installing Wodan ${esc(to)}`, restarting: `Starting Wodan ${esc(to)}`, restoring: "Putting back the previous version" }[p.stage] || "Updating";
+  const detail = p.stage === "downloading" && p.total ? `${bytes(done)} of ${bytes(p.total)}`
+    : p.stage === "checking" ? "Making sure every file matches the signed release."
+    : p.stage === "stopping" ? "Waiting for the apps to close cleanly."
+    : p.stage === "installing" ? "The files being replaced are backed up first."
+    : "This page reconnects by itself. If the new version doesn't start, Wodan goes back automatically.";
+  return `<div class="mark" style="width:64px;height:64px;border-radius:18px;margin:0 auto">${UPD_ICON.replace("<svg", '<svg style="width:32px;height:32px"')}</div><h2>${what}…</h2><div class="bar ${p.stage === "downloading" && p.total ? "" : "busy"}"><i style="${p.stage === "downloading" && p.total ? `width:${pct}%` : ""}"></i></div>
+    <p>${detail}<br>Please don't close Wodan or turn off the computer.</p>`;
+}
+function renderUpdate() {
+  const u = U(), p = u.progress || {};
+  if (ACTIVE.includes(p.stage)) {
+    updating = updating || (p.stage === "restoring" ? (u.previous || "") : ((u.latest && u.latest.version) || ""));
+    showOverlay(progressHTML(p, updating));
+  } else if (updating && S.phase !== "stopped") {
+    updating = ""; $("#overlay").classList.remove("show");
+  }
+  const html = S.phase === "stopped" ? "" : bannerHTML();
+  if (html !== lastBanner) { $("#banner").innerHTML = html; lastBanner = html; }
+}
+async function updAction(what) {
+  const u = U();
+  if (what === "notes") { notesOpen = !notesOpen; return renderUpdate(); }
+  if (what === "install") return confirmUpdate(u.latest);
+  if (what === "restore") return confirmRestore();
+  const body = what === "skip" ? JSON.stringify({ version: u.latest && u.latest.version }) : undefined;
+  try { await api("/api/update/" + what, { method: "POST", body }); } catch (e) { toast(e.message); }
+  if (what === "skip") toast(`Staying on ${u.current}. Wodan will tell you when a newer version than ${u.latest.version} comes out.`, 6000);
+  if (what === "later") toast("Wodan will remind you tomorrow.");
+  refreshNow();
+}
+async function confirmUpdate(l) {
+  if (!l) return;
+  let work = [];
+  try { work = (await api("/api/busy")).work || []; } catch (e) {}
+  openDialog(`<h2><span class="mini" style="color:#5a32f0">${UPD_ICON}</span>Update to Wodan ${esc(l.version)}?</h2>
+    ${notesHTML(l.notes)}
+    <p>Wodan downloads the update from GitHub and checks it against its signature, then closes the apps, installs it and starts again. It takes a few minutes; the apps are rebuilt the first time they start.</p>
+    <p>Your cases, evidence, findings, custody records and settings are not touched. The current version is backed up first, and if the new one doesn't start Wodan goes back to it by itself.</p>
+    ${work.length ? `<div class="warn"><b>Still working:</b> ${work.map(esc).join("; ")}. Updating now interrupts it. Wait for it to finish if you can.</div>` : ""}
+    <div class="err" id="uerr"></div>
+    <div class="actions"><button class="btn" data-close>Not now</button><button class="btn btn-primary" id="updYes" data-version="${esc(l.version)}">${work.length ? "Update anyway" : "Update now"}</button></div>`);
+}
+async function doUpdate(btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/update/install", { method: "POST", body: JSON.stringify({ version: btn.dataset.version }) });
+    if (!r.ok) { $("#uerr").textContent = r.error; btn.disabled = false; return; }
+    updating = btn.dataset.version; closeDialog(); refreshNow();
+  } catch (e) { $("#uerr").textContent = e.message; btn.disabled = false; }
+}
+function confirmRestore() {
+  const u = U();
+  openDialog(`<h2>Go back to Wodan ${esc(u.previous)}?</h2>
+    <p>Wodan closes the apps, puts back the files of ${esc(u.previous)} that were backed up before the update, and starts again. Your cases, evidence and settings are not touched.</p>
+    <p>Wodan won't offer ${esc(u.current)} again; you can still install it later from Updates.</p>
+    <div class="err" id="uerr"></div>
+    <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn btn-primary" id="restoreYes">Go back</button></div>`);
+}
+async function doRestore(btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("/api/update/restore", { method: "POST" });
+    if (!r.ok) { $("#uerr").textContent = r.error; btn.disabled = false; return; }
+    updating = U().previous || ""; closeDialog(); refreshNow();
+  } catch (e) { $("#uerr").textContent = e.message; btn.disabled = false; }
+}
+function when(iso) {
+  if (!iso) return "never";
+  const d = new Date(iso); if (isNaN(d)) return "never";
+  const mins = Math.round((Date.now() - d) / 60000);
+  return mins < 1 ? "just now" : mins < 60 ? `${mins} min ago` : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}
+function updatesDialog(msg = "") {
+  const u = U(), l = u.latest;
+  const status = l ? `<b>Wodan ${esc(l.version)} is available.</b>${u.offer ? "" : " You chose to stay on this version for now."}` : "You have the newest version.";
+  openDialog(`<h2><span class="mini" style="color:#5a32f0">${UPD_ICON}</span>Updates</h2>
+    <p>Installed: <b>Wodan ${esc(u.current)}</b>. Last checked: ${esc(when(u.last_check))}.</p>
+    <p id="ustatus">${msg ? esc(msg) : status}</p>
+    ${l ? notesHTML(l.notes) : ""}
+    <label class="switch"><span>Check for updates automatically<small>Wodan asks GitHub about once every 6 hours. Nothing is installed until you choose to; nothing about you or your cases is sent.</small></span>
+      <input type="checkbox" id="autoChk" ${u.check_updates ? "checked" : ""}></label>
+    ${u.can_restore ? `<div class="switch"><span>Go back to Wodan ${esc(u.previous)}<small>Puts back the version you had before the last update.</small></span><button class="btn" id="goBack">Go back</button></div>` : ""}
+    <div class="err" id="uerr"></div>
+    <div class="actions"><button class="btn" id="checkNow">Check now</button>${l ? `<button class="btn btn-primary" data-upd="install">Update to ${esc(l.version)}</button>` : `<button class="btn btn-primary" data-close>Done</button>`}</div>`);
+}
+async function checkNow(btn) {
+  btn.disabled = true; btn.textContent = "Checking…";
+  try {
+    const r = await api("/api/update/check", { method: "POST" });
+    await refreshNow();
+    updatesDialog(r.ok ? "" : `Couldn't reach GitHub: ${r.error}`);
+  } catch (e) { $("#uerr").textContent = e.message; btn.disabled = false; btn.textContent = "Check now"; }
 }
 
 function stoppedHTML() {
@@ -251,13 +404,18 @@ async function poll() {
     }
   } catch (e) {
     if (e.message === "reloading") return;
+    if (updating) { // Wodan is restarting into the new version; the new one has a new page token, so reload once it answers
+      try { const h = await fetch("/healthz.json", { cache: "no-store" }); if (h.ok) { location.reload(); return; } } catch (e2) {}
+      if (++failures > 360) showOverlay(`${ICONS.power}<h2>Wodan hasn't come back</h2><p>Open <b>Wodan.exe</b> again. Details are in <b>Wodan Home\\logs\\wodan.log</b>.</p>`);
+      setTimeout(poll, 1000); return;
+    }
     if (++failures >= 2) {
       showOverlay(stopping ? stoppedHTML()
         : `${ICONS.power}<h2>Wodan isn't running</h2><p>Open <b>Wodan.exe</b> in your Wodan Platform folder to start it. This page reconnects by itself.</p>`);
       if (stopping) return;
     }
   }
-  setTimeout(poll, S && S.phase === "running" ? 2500 : 1000);
+  setTimeout(poll, S && S.phase === "running" && !updating ? 2500 : 1000);
 }
 
 /* ---- stop ---------------------------------------------------------------- */
@@ -383,6 +541,13 @@ document.addEventListener("click", async e => {
     }
     return;
   }
+  const ua = t.closest("[data-upd]");
+  if (ua) { if (ua.closest("dialog")) closeDialog(); return updAction(ua.dataset.upd); }
+  if (t.closest("#updYes")) return doUpdate(t.closest("#updYes"));
+  if (t.closest("#restoreYes")) return doRestore(t.closest("#restoreYes"));
+  if (t.closest("#goBack")) return confirmRestore();
+  if (t.closest("#checkNow")) return checkNow(t.closest("#checkNow"));
+  if (t.closest("#updBtn")) return updatesDialog();
   if (t.closest("#stop")) return confirmStop();
   if (t.closest("#stopYes")) return doStop();
   if (t.closest("[data-close]") || t.id === "dlg") return closeDialog();
@@ -394,7 +559,14 @@ document.addEventListener("click", async e => {
     try { localStorage.setItem("wodan-home-theme", next); } catch (err) {}
   }
 });
-document.addEventListener("change", e => { if (e.target.name === "disk") $("#diskWhich").hidden = !e.target.checked; });
+document.addEventListener("change", async e => {
+  if (e.target.name === "disk") $("#diskWhich").hidden = !e.target.checked;
+  if (e.target.id === "autoChk") {
+    try { await api("/api/update/settings", { method: "POST", body: JSON.stringify({ check_updates: e.target.checked }) }); toast(e.target.checked ? "Wodan will check for updates." : "Automatic checks are off. Use Check now whenever you like."); }
+    catch (err) { toast(err.message); }
+    refreshNow();
+  }
+});
 document.addEventListener("submit", e => { if (e.target.id === "collectForm") { e.preventDefault(); submitCollect(e.target); } });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("app")) e.target.click(); });
 

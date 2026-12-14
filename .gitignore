@@ -16,3 +16,6 @@ Wodan Home/logs/
 .pytest_cache/
 **/build/
 *.tmp.mp4
+
+# Release builds (attached to GitHub releases, not committed)
+/dist/

@@ -4,6 +4,7 @@ package main
 // pretend apps on 127.0.0.1:8760, for looking at the page in a browser.
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -74,7 +75,26 @@ func TestDevServer(t *testing.T) {
 		Busy: func() []string {
 			return []string{"Forensics is working on 1 job (such as hashing or analysing evidence)"}
 		},
+		CheckUpdate: func(ctx context.Context) (*Available, error) {
+			return &Available{Version: "1.3.0", Released: "2026-12-14", Size: 96 << 20,
+				Notes: "- Wodan tells you when there's a new version, and you choose whether to update\n- Updates are signed and checked before anything is installed\n- One click to go back to the previous version"}, nil
+		},
+		InstallUpdate: func(ag *Agent, a *Available) error {
+			for i := int64(0); i <= 96; i += 8 {
+				ag.UpdateProgress("downloading", i<<20, 96<<20)
+				time.Sleep(250 * time.Millisecond)
+			}
+			for _, st := range []string{"checking", "stopping", "installing"} {
+				ag.UpdateProgress(st, 0, 0)
+				time.Sleep(1500 * time.Millisecond)
+			}
+			ag.SetPhase("running")
+			return errors.New("Wodan Console could not be stopped, so nothing was changed")
+		},
 	})
+	ag.settingsPath = filepath.Join(t.TempDir(), "settings.json")
+	ag.settings = LoadSettings(ag.settingsPath)
+	go ag.UpdateLoop(3*time.Second, time.Hour)
 	go func() {
 		ag.Log("info", "Docker is running")
 		ag.Log("info", "Starting Forensics 3.0.0.dev13")

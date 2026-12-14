@@ -498,15 +498,22 @@ func runAgent(root string, home App, modules []App, problems []string) {
 		msgBox("Wodan could not start: "+err.Error(), "Wodan", mbIconError)
 		os.Exit(1)
 	}
+	updater := NewUpdater(home.Version)
+	agentRoot, agentHome = root, home
 	ag := NewAgent(home, modules, Ops{
-		Probe:        alive,
-		StopAll:      func(ag *Agent) error { return stopEverything(ag) },
-		StartApp:     restartApp,
-		Busy:         func() []string { return busyWork(modules) },
-		CollectLocal: func(job CollectJob) error { return collectHere(modules, job) },
-		Drives:       listDrives,
-		PrepareUSB:   func(d Drive, job CollectJob) (string, error) { return prepareUSB(modules, d, job) },
-		CollectOut:   func() (string, string) { return collectOutput(modules) },
+		Probe:       alive,
+		StopAll:     func(ag *Agent) error { return stopEverything(ag) },
+		StartApp:    restartApp,
+		Busy:        func() []string { return busyWork(modules) },
+		CheckUpdate: func(ctx context.Context) (*Available, error) { return updater.Latest(ctx) },
+		InstallUpdate: func(ag *Agent, a *Available) error {
+			return installUpdate(updater, ag, a)
+		},
+		RestoreUpdate: restoreUpdate,
+		CollectLocal:  func(job CollectJob) error { return collectHere(modules, job) },
+		Drives:        listDrives,
+		PrepareUSB:    func(d Drive, job CollectJob) (string, error) { return prepareUSB(modules, d, job) },
+		CollectOut:    func() (string, string) { return collectOutput(modules) },
 	})
 	var logMu sync.Mutex
 	sinkMu.Lock()
@@ -518,12 +525,15 @@ func runAgent(root string, home App, modules []App, problems []string) {
 	}
 	sinkMu.Unlock()
 	srv := &http.Server{Handler: ag.Server(), ReadHeaderTimeout: 10 * time.Second}
+	agentSrv = srv
 	go func() { _ = srv.Serve(l) }()
 	go ag.Watch(2 * time.Second)
 	for _, p := range problems {
 		bad("%s", p)
 	}
+	afterUpdate(ag)
 	go startApps(ag)
+	go ag.UpdateLoop(20*time.Second, 6*time.Hour)
 	<-ag.Done()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()

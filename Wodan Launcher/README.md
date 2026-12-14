@@ -14,6 +14,10 @@ Wodan.exe sits in the Wodan Platform folder and treats every subfolder that has 
 5. **Start again** under a tile restarts one app that failed or stopped on its own, without restarting the rest.
 6. **Collect** in Home: starts Wodan Collect on this PC with the examiner's answers (Windows asks for administrator rights; the collection is saved into Forensics' evidence folder), or writes a collection kit to a USB drive (`kit.go`: Wodan Collect, checked against the original by SHA-256, its answers in `collect-job.json`, and a `READ ME.txt`).
 
+7. **Updates** (`update.go`, `update_windows.go`): about every six hours (and 20 seconds after starting) the control centre asks GitHub for the latest release of Sevdevs/Wodan. Home then shows the new version and what changed, and the examiner chooses **Update now**, **Later** (asks again tomorrow) or **Stay on** the current version (not offered again until a newer one comes out). The ↻ button in Home turns automatic checks off or on, checks now, and installs a version that was skipped. Nothing is ever installed without that click, and nothing about the examiner or their cases is sent.
+
+   Installing: the release's manifest must carry a valid Ed25519 signature from the Wodan release key (its public half is built into Wodan.exe), may only name Wodan's program files (never cases, evidence, settings, logs or `.env`), and every file in the downloaded zip must match its size and SHA-256 in the manifest. Only then are the apps stopped; the files being replaced are copied to `Wodan Home/updates/backup-<version>` first, and the new Wodan.exe is started. If it doesn't answer within three minutes, the backup is put back and the previous version started again. If it starts but an app doesn't, Home offers **Go back**. Releases are made with `release/` at the top of the repository.
+
 Updating from Wodan 1.0: the old Wodan Home container (nginx on port 8760) is removed automatically.
 
 Tools (`"kind": "tool"`, such as Wodan Collect) are never started by the control centre on its own.
@@ -21,7 +25,7 @@ Tools (`"kind": "tool"`, such as Wodan Collect) are never started by the control
 Build it on any OS with Go and Python (with Pillow):
 
 ```
-python make_resources.py 1.2.0                 # icon, manifest and version details -> rsrc_windows_amd64.syso
+python make_resources.py 1.3.0                 # icon, manifest and version details -> rsrc_windows_amd64.syso
 go test ./                                      # discovery, the control centre API, collection kits
 WODAN_DEV=300 go test -run TestDevServer ./     # optional: Wodan Home with pretend apps on :8760, to look at
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "../Wodan.exe" .
