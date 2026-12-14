@@ -32,3 +32,10 @@ in the zip matches the manifest.
    those) and attach the three files.
 
 Never edit the manifest after signing; build and sign again instead.
+
+## Checking a release
+
+The zip is uncompressed and every entry has the same date and no optional
+header fields, so building the same commit always gives exactly the same
+bytes. Anyone can check a published release by checking out its commit,
+running step 3, and comparing the zip's SHA-256 with the one in the manifest.

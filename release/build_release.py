@@ -12,7 +12,7 @@ sign.py (on the computer holding the release key), then check everything with
 
 which runs the same checks Wodan itself runs before installing an update.
 """
-import argparse, datetime, hashlib, json, os, re, subprocess, sys, zipfile
+import argparse, datetime, hashlib, json, os, re, struct, subprocess, sys, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -24,7 +24,25 @@ EXCLUDE_FILES = {".gitignore", ".gitattributes",
                  "Wodan Forensics/evidence-inbox/README.txt",
                  "Wodan Forensics/evidence-external/README.txt"}
 EXCLUDE_SUFFIXES = (".mp4",)
-FIXED_TIME = (2026, 1, 1, 0, 0, 0)  # every entry gets the same date: same input, same zip
+# The zip is uncompressed, with every entry dated 2026-01-01 and nothing
+# optional in its headers, so the same files always give the same bytes, on
+# any computer and with any tool (release/README.md: checking a release).
+DOS_DATE, DOS_TIME = ((2026 - 1980) << 9) | (1 << 5) | 1, 0
+
+
+def write_zip(path, entries):
+    """entries: [(name, data)] in order. Writes a plain stored zip."""
+    central, offset = [], 0
+    with open(path, "wb") as f:
+        for name, data in entries:
+            n, crc, size = name.encode("utf-8"), zlib.crc32(data) & 0xFFFFFFFF, len(data)
+            head = struct.pack("<IHHHHHIIIHH", 0x04034B50, 10, 0, 0, DOS_TIME, DOS_DATE, crc, size, size, len(n), 0)
+            f.write(head + n + data)
+            central.append(struct.pack("<IHHHHHHIIIHHHHHII", 0x02014B50, 10, 10, 0, 0, DOS_TIME, DOS_DATE, crc, size, size,
+                                       len(n), 0, 0, 0, 0, 0, offset) + n)
+            offset += len(head) + len(n) + size
+        cd = b"".join(central)
+        f.write(cd + struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, len(entries), len(entries), len(cd), offset, 0))
 
 
 def git(*args):
@@ -74,18 +92,16 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     zip_name = f"wodan-{a.version}.zip"
     zip_path = os.path.join(a.out, zip_name)
-    files = []
+    files, entries = [], []
+    for p in paths:
+        with open(os.path.join(ROOT, p), "rb") as f:
+            data = f.read()
+        entries.append((p, data))
+        files.append({"path": p, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    if len(entries) >= 0xFFFF or sum(len(d) for _, d in entries) >= 0xFFFFFFFF:
+        sys.exit("too big for a plain zip")
     tmp = zip_path + ".part"
-    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for p in paths:
-            full = os.path.join(ROOT, p)
-            info = zipfile.ZipInfo(p, FIXED_TIME)
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
-            with open(full, "rb") as f:
-                data = f.read()
-            z.writestr(info, data)
-            files.append({"path": p, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    write_zip(tmp, entries)
     os.replace(tmp, zip_path)
 
     remove = []
@@ -109,7 +125,7 @@ def main():
         json.dump(manifest, f, indent=1, ensure_ascii=False)
         f.write("\n")
     total = sum(f["size"] for f in files)
-    print(f"{zip_name}: {len(files)} files, {total / 1e6:.1f} MB -> {manifest['zip']['size'] / 1e6:.1f} MB zipped")
+    print(f"{zip_name}: {len(files)} files, {total / 1e6:.1f} MB (zip {manifest['zip']['size'] / 1e6:.1f} MB, sha256 {manifest['zip']['sha256']})")
     if remove:
         print(f"removes {len(remove)} file(s) the previous version had: " + ", ".join(remove))
     print(f"next: sign {os.path.basename(man_path)} with sign.py, then check with WODAN_RELEASE")
