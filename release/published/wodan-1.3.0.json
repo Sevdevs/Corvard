@@ -1,0 +1,1118 @@
+{
+ "format": 1,
+ "version": "1.3.0",
+ "released": "2026-12-14",
+ "notes": "- Updates: Wodan tells you in Home when a new version is out, shows what changed, and you choose Update now, Later, or stay on your version\n- Every update is signed and checked file by file before anything is installed; your cases, evidence and settings are never touched\n- If a new version doesn't start, Wodan goes back to the previous one by itself, and Home has a Go back button after every update\n- The ↻ button in Home: check now, or turn automatic checks off",
+ "zip": {
+  "name": "wodan-1.3.0.zip",
+  "size": 19711673,
+  "sha256": "ff6e0800f3dda91be862f3c55dbfedd680de54242d52d0fa1967bea2a9fa3c7f"
+ },
+ "files": [
+  {
+   "path": "README.md",
+   "size": 4036,
+   "sha256": "6f6be1d6d4be685a0ff1bf54bd2a1e6f699afb2f064a12eadd9c4bfe8be58ee2"
+  },
+  {
+   "path": "Wodan Collect/README.md",
+   "size": 4248,
+   "sha256": "64dfa2d4837e9855dd91d663a028cdd4bb31a9fc843c9a99c157f5745022e76c"
+  },
+  {
+   "path": "Wodan Collect/VERSION",
+   "size": 6,
+   "sha256": "1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8"
+  },
+  {
+   "path": "Wodan Collect/WodanCollect.exe",
+   "size": 3387392,
+   "sha256": "8b73b11d63e8aab252511fe12c64db1188625b475a80aa0647bcbf7304c1648d"
+  },
+  {
+   "path": "Wodan Collect/core.go",
+   "size": 14928,
+   "sha256": "5df5ca6ba643e7da5498831d6cad5af74f22c5b2d7cfd319d50620d98dd52173"
+  },
+  {
+   "path": "Wodan Collect/core_test.go",
+   "size": 9931,
+   "sha256": "ab97673a65eb28688a361edd5996fca42b67166d56b38d63eb2a98b92231a828"
+  },
+  {
+   "path": "Wodan Collect/disk_windows.go",
+   "size": 4598,
+   "sha256": "d8c0ca2289a56051d3c404f363ea1ab348cd18d32596aa9b596c0a6c33a84524"
+  },
+  {
+   "path": "Wodan Collect/embed/WINPMEM-LICENSE.txt",
+   "size": 11365,
+   "sha256": "81c873e2863dc9d5089a048407a8f7caf2db087ec273bf157f32d5b2e3dd66a9"
+  },
+  {
+   "path": "Wodan Collect/embed/WINPMEM-SOURCE.txt",
+   "size": 159,
+   "sha256": "253ff8bd335deae8520790668c446a644308e618d101189a66688a892e65552f"
+  },
+  {
+   "path": "Wodan Collect/embed/winpmem_x64.sys.gz",
+   "size": 25749,
+   "sha256": "7ca0ddcda01108cf763056dbce9b940d8375ac01abd8c7f516d28ca1494d5b0e"
+  },
+  {
+   "path": "Wodan Collect/go.mod",
+   "size": 30,
+   "sha256": "1920470b51a60f80b25a3bd21f54d31236364e55dbab28675dd6574f21946d8d"
+  },
+  {
+   "path": "Wodan Collect/job.go",
+   "size": 3008,
+   "sha256": "322afea7700a7584c8aee006f3245fa804ff230db4d71ca73f9012d96b886d87"
+  },
+  {
+   "path": "Wodan Collect/job_test.go",
+   "size": 902,
+   "sha256": "dbda9a623cfa8c74bf6045cdc14a32059851f4ea26fcd4fcc1e2a5c456cb93d0"
+  },
+  {
+   "path": "Wodan Collect/main_other.go",
+   "size": 140,
+   "sha256": "d34cdc06c0bad2adb1d395688325ad3b7ca92525e7633bd8af5118ac8e15f280"
+  },
+  {
+   "path": "Wodan Collect/main_windows.go",
+   "size": 12962,
+   "sha256": "9ed6f01d95a88845c676a42f41be6a01050de72bc4db23a3cc2ff0b13ea73295"
+  },
+  {
+   "path": "Wodan Collect/memory_windows.go",
+   "size": 8812,
+   "sha256": "e769af2ee66d0f7cee67a10b317ab12178af8791fd3faf0c8052414e130a3e41"
+  },
+  {
+   "path": "Wodan Collect/rsrc_windows_amd64.syso",
+   "size": 133514,
+   "sha256": "0d849e7cb200e72828cdb7a5df7125e7b6d0b6c66c453376adbfdc06b6c1e7b9"
+  },
+  {
+   "path": "Wodan Collect/triage_windows.go",
+   "size": 7589,
+   "sha256": "bdfe0ad35da80c913363ba5515b01e26c670dfd6151b3b531608154154a91e88"
+  },
+  {
+   "path": "Wodan Collect/wodan-app.json",
+   "size": 180,
+   "sha256": "0e7df25cb418934cbc7476d397e06a839268d2b0c9a3560aada6b0c8a447db72"
+  },
+  {
+   "path": "Wodan Console/README.md",
+   "size": 1898,
+   "sha256": "239282466f147a7e3d62015f72cc45a8ca1a436c57a7f8d1f2f746377ddc0a28"
+  },
+  {
+   "path": "Wodan Console/VERSION",
+   "size": 6,
+   "sha256": "1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8"
+  },
+  {
+   "path": "Wodan Console/WodanConsole.exe",
+   "size": 6353920,
+   "sha256": "1e64f97dc20f5f1b3332e7701a2800bee78948352e72a3366d1591dc419fb189"
+  },
+  {
+   "path": "Wodan Console/go.mod",
+   "size": 30,
+   "sha256": "f7958a7b1cc38863b711fd1bbc7888790bab44d341881ad80b8ea187aa9fb033"
+  },
+  {
+   "path": "Wodan Console/hub.go",
+   "size": 10988,
+   "sha256": "72c344d67474480ae242e9cb06b3dcb7c12398ea7721f994847422c886cc2bdb"
+  },
+  {
+   "path": "Wodan Console/hub_test.go",
+   "size": 7264,
+   "sha256": "cf66bdf3a7925f8c8961df0324ba853af0bac12f26c2c55a5547cfe3e7f5c4b6"
+  },
+  {
+   "path": "Wodan Console/main_other.go",
+   "size": 822,
+   "sha256": "4b819774b8fb48ccbbce20ccd24635e81968644e40d57cd1a09e9114e0e513d2"
+  },
+  {
+   "path": "Wodan Console/main_windows.go",
+   "size": 1368,
+   "sha256": "dfcd5c42b67cc7496ada54f02719f936c1f50770350f7ab5b1d960eadb978a5a"
+  },
+  {
+   "path": "Wodan Console/page.go",
+   "size": 10331,
+   "sha256": "681184a31362ccddd8f1ed4e650ec311baf66c32acbdd66d6d5b3276577360ff"
+  },
+  {
+   "path": "Wodan Console/rsrc_windows_amd64.syso",
+   "size": 133498,
+   "sha256": "bff33a7472762041bbe20100d213d0968fddc6c3713ccbf820b8a5d73d039386"
+  },
+  {
+   "path": "Wodan Console/serial_windows.go",
+   "size": 7215,
+   "sha256": "233ea1bbdc7b25dcb54723e4a267b3e31d892be8e2f454f6c533661ccde01967"
+  },
+  {
+   "path": "Wodan Console/sim.go",
+   "size": 3900,
+   "sha256": "6fb0a6b1ee01ef93a65ab5a7f0cf0e259a4d65fe6611293ec886b97449da21aa"
+  },
+  {
+   "path": "Wodan Console/wodan-app.json",
+   "size": 294,
+   "sha256": "e39c1ddca568bd2c1dd2d35af98449643d22f9ad5e5c2e0ce7c83e83623afc2e"
+  },
+  {
+   "path": "Wodan Forensics/.dockerignore",
+   "size": 199,
+   "sha256": "1894969f827e961d8148e35d4419d2b0495e5d2b6a8de5bb5251d5f104a75e0c"
+  },
+  {
+   "path": "Wodan Forensics/.gitignore",
+   "size": 189,
+   "sha256": "5592ea55fb8637d688aec1dae6c5225fb4ce2aa8deb6efd53768f987632a09dd"
+  },
+  {
+   "path": "Wodan Forensics/CHANGELOG.md",
+   "size": 12879,
+   "sha256": "944b21570cc8628aafece24862e37cf693e62e57a480625497d9f00641d36d18"
+  },
+  {
+   "path": "Wodan Forensics/Dockerfile",
+   "size": 2132,
+   "sha256": "8cd276c5a412c5ef643c7285f78bddc77f35468e96da0cd529d4d61e64032df7"
+  },
+  {
+   "path": "Wodan Forensics/README.md",
+   "size": 8391,
+   "sha256": "3c7ec0a5af771bb258f92a0c652ae5c3c5397b9de96e53fd5c34ce60d69d324e"
+  },
+  {
+   "path": "Wodan Forensics/VERSION",
+   "size": 12,
+   "sha256": "d938134902b7b14f9bccecbb2eb38920e04bfc58f3ae8296c36f20a4c1e3154b"
+  },
+  {
+   "path": "Wodan Forensics/docker-compose.yml",
+   "size": 2403,
+   "sha256": "872f0e87a5f4ea6ae2607ed95e127c913be2419ca1d431a455e183e9a02b4439"
+  },
+  {
+   "path": "Wodan Forensics/frontend/app.css",
+   "size": 28798,
+   "sha256": "fabbfb1a399140ef4165a56562cf23b8432e3b78535fe3029f06d4b2eeb47fa6"
+  },
+  {
+   "path": "Wodan Forensics/frontend/app.js",
+   "size": 92792,
+   "sha256": "a7674e75c49b0dcee98eae4d54b179e6be02e6444ad8fc44592d8b4b8a92b19d"
+  },
+  {
+   "path": "Wodan Forensics/frontend/index.html",
+   "size": 3721,
+   "sha256": "d51ba911d530566a52c2fd7cc0786f2e4e0bb868baa0b551bb46fa41221dd213"
+  },
+  {
+   "path": "Wodan Forensics/frontend/platform.css",
+   "size": 7036,
+   "sha256": "6b1fc6d7106088654eb8d56dcb87599f20ee02236cab08fdc396473cdbc79fd6"
+  },
+  {
+   "path": "Wodan Forensics/frontend/wodan.svg",
+   "size": 407,
+   "sha256": "8896f2b0e1f7d4f0e14109230f5948bb51c4afe731d004cbab536f4713c853fe"
+  },
+  {
+   "path": "Wodan Forensics/requirements.txt",
+   "size": 477,
+   "sha256": "ac6ede69704bd8ee063f4b16e41d3408cefad4b8bdae34707c7434cb6b448a48"
+  },
+  {
+   "path": "Wodan Forensics/tests/__init__.py",
+   "size": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+   "path": "Wodan Forensics/tests/conftest.py",
+   "size": 3453,
+   "sha256": "72cfe6e81aed8a6cd7be2f8b43918dc2726b75bb390b232005003a8bbcd8ff02"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/amcache.files.jsonl.gz",
+   "size": 64289,
+   "sha256": "e0de48672ebd8d1d173fc0b2e31a8cd531be3baec26fe9013b0c544e9da0564b"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/bam.jsonl.gz",
+   "size": 20,
+   "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/browser.downloads.jsonl.gz",
+   "size": 598,
+   "sha256": "6c5f307fd5dba9b66c832cd4e834775c0e611fecc94f776184089d9c808052d4"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/browser.history.jsonl.gz",
+   "size": 645,
+   "sha256": "d0d803181325759828655627674900d5d5791ec1b2592678e7c7117608febf21"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/cim.consumerbindings.jsonl.gz",
+   "size": 20,
+   "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/defender.exclusions.jsonl.gz",
+   "size": 20,
+   "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/defender.quarantine.jsonl.gz",
+   "size": 20,
+   "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/lnk.jsonl.gz",
+   "size": 20,
+   "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/powershell_history.jsonl.gz",
+   "size": 735,
+   "sha256": "82e4a3a6d0dd888e04aab9adcaab297fb377c8528b8e331f4608852d07b60e97"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/prefetch.jsonl.gz",
+   "size": 56993,
+   "sha256": "8e0e7352026c7a6424f4df978c23481d21b46e939b02268a8fc6cf54124fdf63"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/recyclebin.jsonl.gz",
+   "size": 20,
+   "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/remoteaccess.logs.jsonl.gz",
+   "size": 20,
+   "sha256": "f61f27bd17de546264aa58f40f3aafaac7021e0ef69c17f6b1b4cd7664a037ec"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/runkeys.jsonl.gz",
+   "size": 938,
+   "sha256": "73c28858f78fe4004b6a9026bccc252a26f880a5fcbb9b9ade18781b54a8318b"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/services.jsonl.gz",
+   "size": 34336,
+   "sha256": "4ecb47516623f6a5ca7d86f026d5cad45d013ff4d90dbc90ebb2a1e795fbf240"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/shimcache.jsonl.gz",
+   "size": 344,
+   "sha256": "65f7f83467576bb639fae96bef1d69225e29391aa5b0376c36d572b3f89c164b"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/target-info.json",
+   "size": 478,
+   "sha256": "526b096dfc48fdc42a4bd4160c98485ec4c69dddd2b58d68a0994c67dca59b80"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/tasks.jsonl.gz",
+   "size": 2123,
+   "sha256": "e31d0b04c3ff69d81453622c03117173954e4974a7093a86843d690d79241f34"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/usb.jsonl.gz",
+   "size": 600,
+   "sha256": "5f91418313eea2a6e5d8e24a231d8b4e1d74bf86401c8af26a0aabe34ac02692"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/userassist.jsonl.gz",
+   "size": 1786,
+   "sha256": "e3c235ab38526dc16ec63f43bdd2f7f1cf4854e344649649f12a59e27419d4ec"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/dissect/users.jsonl.gz",
+   "size": 595,
+   "sha256": "233220c54ea6aeebf39fc734383d506ce80afa61ed6cc1487fc5cece1d18ac07"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/fraud/employees.csv",
+   "size": 133,
+   "sha256": "b97b47ce124cfd75d5bf3455370e374463106f20acaf6a92905da1b39e1d1fc1"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/fraud/fabricated-claims.csv",
+   "size": 13222,
+   "sha256": "d23b16bd855a16606676258e22a93b4c55be02a0e9a015d9da06f43fcc8b277f"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/fraud/supplier-payments-2026.csv",
+   "size": 142104,
+   "sha256": "c929c70883ad8aae7cad4fa6ec8a293fb93894fbe766ec63f032f6cf71243afd"
+  },
+  {
+   "path": "Wodan Forensics/tests/data/hayabusa-sample.jsonl",
+   "size": 89504,
+   "sha256": "388ff9f0ce4cee5d6cb24bf4ca1c6a7d8886eb6000273a0ee54d0acbef6baaa8"
+  },
+  {
+   "path": "Wodan Forensics/tests/fake_dissect.py",
+   "size": 3373,
+   "sha256": "1fee53cd5029076d98bb0db929b0bf5c3d8482162ab7118b3ef5c855a8448ec3"
+  },
+  {
+   "path": "Wodan Forensics/tests/fake_hayabusa.py",
+   "size": 1485,
+   "sha256": "26e04e57feae004e729a4b70f7e424ae4a79e6401a8df18ac7dd5a5677d5271a"
+  },
+  {
+   "path": "Wodan Forensics/tests/fake_vol.py",
+   "size": 8468,
+   "sha256": "6937ff7277b87fa172f14d5dbe7a88c97a2b532514da1cca896351273fce0e31"
+  },
+  {
+   "path": "Wodan Forensics/tests/fixture_builder/README.md",
+   "size": 953,
+   "sha256": "1dbb426153985904e5790e44576f0b81ca351344617890627916eb6cffe593ef"
+  },
+  {
+   "path": "Wodan Forensics/tests/fixture_builder/build_ledger.py",
+   "size": 6126,
+   "sha256": "cf9b4db393642a4b20aaceb7f47cd4847078c98ea4118697cf290a137f66ee6a"
+  },
+  {
+   "path": "Wodan Forensics/tests/fixture_builder/build_windows_fixture.py",
+   "size": 7429,
+   "sha256": "f87a94825e021cb0f0c12ec1b1815bc2145469ec10d6bde23d727e44820c090b"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_bitlocker.py",
+   "size": 5469,
+   "sha256": "dbdfa00fc82861fc09fb3e49252b25f23b4e4260423518304fb904083d2f3521"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_collections.py",
+   "size": 4845,
+   "sha256": "1e9bb66686d4c0cabf7245df2ec0276d0df1cf80819ee7d60c08be2e849bb824"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_core.py",
+   "size": 11490,
+   "sha256": "b878b314d88887845b5e7a23a40b0eb97da136e53c5d91cd25daa38eafc800cb"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_disk.py",
+   "size": 19187,
+   "sha256": "18a18e22b6159f5df5e37f4b9e4121323538748907c92666f39ba50bd2055fb9"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_fraud.py",
+   "size": 7996,
+   "sha256": "4218897da3aee3bb9e218df07fca577baeeb41b0762df06584a343c9036b8d8d"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_inplace.py",
+   "size": 6242,
+   "sha256": "64e5a7a883e0e78aceb83e2b90fb6667a345b54f7462e8f5c316d6a4fd146d9a"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_logs.py",
+   "size": 11485,
+   "sha256": "4e31fd9b4ef59254017cd0ad08d021de0506705271f832f7ca4eb937dff98f38"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_memory.py",
+   "size": 17492,
+   "sha256": "af1d681694780003b91670a5517d45e205d1caa39bddf2d0aa35d0edd83ac6a4"
+  },
+  {
+   "path": "Wodan Forensics/tests/test_report.py",
+   "size": 6199,
+   "sha256": "bc9cd9a94cec212c5a2c955ca5ea6d4d1c956706d0314a9727295da2f40d7371"
+  },
+  {
+   "path": "Wodan Forensics/wodan-app.json",
+   "size": 332,
+   "sha256": "237d5a3858c4b69b8a3adbee3894ecdd97acc3324e95def79d82c56ffcff4133"
+  },
+  {
+   "path": "Wodan Forensics/wodan/__init__.py",
+   "size": 326,
+   "sha256": "878ff15c7f4fbe8e45744907757b07c8ac8454375f67e35ea9207a365c1477b9"
+  },
+  {
+   "path": "Wodan Forensics/wodan/api.py",
+   "size": 36802,
+   "sha256": "ff9f67aa1766e50513aa9e7b020fce68422a5ea764ebf9f48cfa0c2cf0e48fb6"
+  },
+  {
+   "path": "Wodan Forensics/wodan/api_support.py",
+   "size": 2107,
+   "sha256": "9fd496db14e2ac2200e157dbf9e6b22b8078f2325d52985fb632ac3b98d350a8"
+  },
+  {
+   "path": "Wodan Forensics/wodan/audit.py",
+   "size": 595,
+   "sha256": "d2805106b8a108f88c7bef5624907d3dcf03b7deeacb37d16fccec3bdaaa5762"
+  },
+  {
+   "path": "Wodan Forensics/wodan/config.py",
+   "size": 3349,
+   "sha256": "7618990421989d0b7506f0647f54ef958c61b723f3e05262b9e52fe02879126c"
+  },
+  {
+   "path": "Wodan Forensics/wodan/db.py",
+   "size": 2581,
+   "sha256": "2b46ad4f178d40608252e972fe4c13511e1456f92676ec8d22abadfb45e8b222"
+  },
+  {
+   "path": "Wodan Forensics/wodan/evidence.py",
+   "size": 24262,
+   "sha256": "c67a05d103b08ea8ec05c3ea96f92424fe60654b8ddf9c7a0d0497d7dfcc450e"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/__init__.py",
+   "size": 84,
+   "sha256": "92a7e7adf9535a885608a88cbafe73aaae8a2be09799608a868293441cd0a62c"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/analyze.py",
+   "size": 12580,
+   "sha256": "38e6a631625cd2408cae16dafc9f777b05ab58984c5ca412cbcf43776722c1ba"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/artefacts.py",
+   "size": 30011,
+   "sha256": "bff2bd083e4d9f28da2a117567a98de2cac1783ff99ff31805c1fad569fb497e"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/disk.py",
+   "size": 9151,
+   "sha256": "49366f73641e8f83ce61161ea442ae202975c53991e6b0f114f9a66006d6708c"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/dissect.py",
+   "size": 6121,
+   "sha256": "1ec7a150d3a36b7e4b2283c1b41b4c048d579cbd6897a5432dc11141a075fc7a"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/fraud.py",
+   "size": 23339,
+   "sha256": "a699b867ffa2855341184062a60983f733032e09142a7f69ad02a0a9af86fecf"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/fraud_job.py",
+   "size": 6069,
+   "sha256": "5ca4409d9d75854ba3f3049c1ef66291a51adb03d49ed67235d1102d22137207"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/hayabusa.py",
+   "size": 10255,
+   "sha256": "0159e72d36401d2e2d122da736b678adfdd591708db961c584ae59b528551331"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/logs.py",
+   "size": 6974,
+   "sha256": "8f900d93d2765696bf885cdec2f963703b80fddb8b043bd99f22a281cb925d17"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/models.py",
+   "size": 8568,
+   "sha256": "51432a979f1b0f18beff85b730ed1c91dc26b2390b0155857dbf744ddda3a053"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/rules.py",
+   "size": 19333,
+   "sha256": "b6f71ad0e18bed97140a43bb39c898e1c0adfc0f58ea181f985d9c63b62a35cd"
+  },
+  {
+   "path": "Wodan Forensics/wodan/forensics/volatility.py",
+   "size": 5645,
+   "sha256": "fe2f4f5e14b5a0e4bf32ce34a14ced051e2f58bc8070056d3d1f79da8704531d"
+  },
+  {
+   "path": "Wodan Forensics/wodan/integrity.py",
+   "size": 10681,
+   "sha256": "dfabd82e2b8c6f5b18c59efe28ffed288b7edebcf65cb4ee37e6b17dd08cec12"
+  },
+  {
+   "path": "Wodan Forensics/wodan/jobs.py",
+   "size": 1799,
+   "sha256": "25f3699c3c4a4c3125c343bd2b9acdd72d2bdfd412993fc4287cbcc1820839d9"
+  },
+  {
+   "path": "Wodan Forensics/wodan/keys.py",
+   "size": 3511,
+   "sha256": "b77614c0351d7a78a75496a626c7c8f0e61182570e23e2623b6f8fbcd36051a6"
+  },
+  {
+   "path": "Wodan Forensics/wodan/main.py",
+   "size": 3107,
+   "sha256": "175fb927a86ff83ecb26adb0cc8ef1a8ecfe307258a3b5fd0daa2c7c6655a81e"
+  },
+  {
+   "path": "Wodan Forensics/wodan/models.py",
+   "size": 6128,
+   "sha256": "ddaf2086f05262eccbc7093328235917c2a3be21a561a27d97eadf34d02eb311"
+  },
+  {
+   "path": "Wodan Forensics/wodan/reporting.py",
+   "size": 35824,
+   "sha256": "6cac48282d5cb5dcc9b80f06d10be2854257650b677326151a31ffeb2bd33acc"
+  },
+  {
+   "path": "Wodan Forensics/wodan/worker.py",
+   "size": 2894,
+   "sha256": "93e785fe347a2e1fe02d09594572aa2047617c1522ae8af23bb8bfe1c3f0e1db"
+  },
+  {
+   "path": "Wodan Home/README.md",
+   "size": 1593,
+   "sha256": "40bcf246413a909dd60b5412ac1ca7e2031a63e2af28975963fde903e8d393a6"
+  },
+  {
+   "path": "Wodan Home/VERSION",
+   "size": 6,
+   "sha256": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663"
+  },
+  {
+   "path": "Wodan Home/site/index.html",
+   "size": 43301,
+   "sha256": "b6245e5ca437d5708e6de94335956a31b9eac0708c827fcea9cb0a71c25b7167"
+  },
+  {
+   "path": "Wodan Home/site/nav.js",
+   "size": 9827,
+   "sha256": "b3e54c110376fa762781fe83091f9f54e430bb173cb76d4dd4c4103b1f7fa7a3"
+  },
+  {
+   "path": "Wodan Home/site/wodan.svg",
+   "size": 407,
+   "sha256": "8896f2b0e1f7d4f0e14109230f5948bb51c4afe731d004cbab536f4713c853fe"
+  },
+  {
+   "path": "Wodan Home/wodan-app.json",
+   "size": 146,
+   "sha256": "e36ff64889ab8938479c62abe603b3c7a5125e7bb94488dead740c3bd133aeb6"
+  },
+  {
+   "path": "Wodan Launcher/README.md",
+   "size": 3779,
+   "sha256": "bf590ee0a29b50051eedf7e6fdce27ac0e46ac28b9b854b537881f25be7755dd"
+  },
+  {
+   "path": "Wodan Launcher/agent.go",
+   "size": 24802,
+   "sha256": "e8658ffc6610a8f97846a3cf8249f252f7cdceca25a20c28774550c7802cd743"
+  },
+  {
+   "path": "Wodan Launcher/agent_test.go",
+   "size": 14112,
+   "sha256": "52ed6c85739671b3c6f61e8ff23d814d44b15d4279f141a1518e63e01cf07ca8"
+  },
+  {
+   "path": "Wodan Launcher/agent_windows.go",
+   "size": 4207,
+   "sha256": "cf3711a2e380454f77ae5833b355f971f00361b91eb3ef01f43bf684007d558e"
+  },
+  {
+   "path": "Wodan Launcher/apps.go",
+   "size": 6822,
+   "sha256": "59bda74f424ea04d99637f32b299f791dd8b77e90d85fea2080ae8230f27f8ba"
+  },
+  {
+   "path": "Wodan Launcher/apps_test.go",
+   "size": 6660,
+   "sha256": "1a9939840c3af3442aa9b56f781ef0deafa3f62b9a065fc451f958e0c07f92c8"
+  },
+  {
+   "path": "Wodan Launcher/dev_test.go",
+   "size": 4517,
+   "sha256": "535626ddb9d4fb99450113ea706f13feeacb1f35ffbefe3ab56e147e5e680bde"
+  },
+  {
+   "path": "Wodan Launcher/go.mod",
+   "size": 31,
+   "sha256": "f440c433225085513b7274974e148796ed0e6e470f85adf384752b44974d873f"
+  },
+  {
+   "path": "Wodan Launcher/icon-preview.png",
+   "size": 19969,
+   "sha256": "d496aa6217003ad5f970a31797265ba6c313332ac637acda7ef5c280fab5a7ee"
+  },
+  {
+   "path": "Wodan Launcher/kit.go",
+   "size": 4149,
+   "sha256": "0f67e10f1b4818559936f57c0aad3a1919d7bd1b7c9dbd19fb0227f69c369b4b"
+  },
+  {
+   "path": "Wodan Launcher/main.go",
+   "size": 25915,
+   "sha256": "dd1eecaa490f881f47cc9013d7b2efaaf07e6dd9920a5bbb71ad8ed585e22a6f"
+  },
+  {
+   "path": "Wodan Launcher/make_resources.py",
+   "size": 11100,
+   "sha256": "bbf30018f33bcf9acb3973c08bc1547f748a6e8c4dea42bb05924d799a22f10f"
+  },
+  {
+   "path": "Wodan Launcher/release_check_test.go",
+   "size": 3405,
+   "sha256": "ec02110d10003820727626f543e551f5940c8dd2df85f6d2799990d2581f3a3d"
+  },
+  {
+   "path": "Wodan Launcher/rsrc_windows_amd64.syso",
+   "size": 133386,
+   "sha256": "8366c8f337a2894beac33d676027ff90ea7228eb06564f81c3147879ddc93c14"
+  },
+  {
+   "path": "Wodan Launcher/update.go",
+   "size": 22623,
+   "sha256": "572e48967f2f1c5ca5d5345d6d5dba9cdd783cb3648d2d04e98695e54747d33e"
+  },
+  {
+   "path": "Wodan Launcher/update_test.go",
+   "size": 17909,
+   "sha256": "ecca63c2f07d8e4c06ed39e90851b29ef58a04655d1f32eadedc1db34920c4fc"
+  },
+  {
+   "path": "Wodan Launcher/update_windows.go",
+   "size": 6335,
+   "sha256": "db9b722f959e27dfffebb4fdcd4b03f9b6d25ce61c0735a16f55b5337921e2a1"
+  },
+  {
+   "path": "Wodan Launcher/wodan.ico",
+   "size": 43380,
+   "sha256": "1fa62d52d93e6f08c8ef4c62097b23fae7a4ebeaf5031e6df7bb0653ee15fe33"
+  },
+  {
+   "path": "Wodan Offense/.dockerignore",
+   "size": 203,
+   "sha256": "7f4cdde4c799e6b873f847122a5cfd08e70bce976d0ed1cc10e8cda9cf9d8e6b"
+  },
+  {
+   "path": "Wodan Offense/.env.example",
+   "size": 2145,
+   "sha256": "1ff8ba3cc39e81bab0cc03577b273fad76d034c11e510a8b699b3644ba7a5ef3"
+  },
+  {
+   "path": "Wodan Offense/.gitignore",
+   "size": 369,
+   "sha256": "85761c48cafcd641dfcf2e07e396e2656301f855787581262fb16d3f1acb479d"
+  },
+  {
+   "path": "Wodan Offense/CHANGELOG.md",
+   "size": 37590,
+   "sha256": "728016c0c1930f44e0bee1cc32ead3cf69e5cf46eccf6336a412d17e13032c80"
+  },
+  {
+   "path": "Wodan Offense/Dockerfile",
+   "size": 4468,
+   "sha256": "7dd534c414bd7781ef00111c8c4c0f3eb0012a8de8685833bd58d64e67f1b9d2"
+  },
+  {
+   "path": "Wodan Offense/README.md",
+   "size": 8716,
+   "sha256": "b48246c4eafbfe73e095883d1fa225fb9a3f68656cb96c444c1f59f371274846"
+  },
+  {
+   "path": "Wodan Offense/VERSION",
+   "size": 6,
+   "sha256": "7c30b22970d581c85f5e5b15b179652602757ba71fa5b93c1919c78f7c0d6f86"
+  },
+  {
+   "path": "Wodan Offense/Wodan.bat",
+   "size": 323,
+   "sha256": "da42d4a9752c88d90b6d9505e0d7997989f432d38a9122a98e1baf855288f1e4"
+  },
+  {
+   "path": "Wodan Offense/docker-compose.lab.yml",
+   "size": 748,
+   "sha256": "cb12b516a12fb139b50d3104d49edaf26446b5377d4e025e6d5f6b1291a07cf6"
+  },
+  {
+   "path": "Wodan Offense/docker-compose.yml",
+   "size": 3530,
+   "sha256": "0d8b189497e1413c25e31edbf13178e8d8cebe89125e5f2e3e29ea6affc9c5d4"
+  },
+  {
+   "path": "Wodan Offense/frontend/app.css",
+   "size": 28798,
+   "sha256": "fabbfb1a399140ef4165a56562cf23b8432e3b78535fe3029f06d4b2eeb47fa6"
+  },
+  {
+   "path": "Wodan Offense/frontend/app.js",
+   "size": 100529,
+   "sha256": "9a6eeafb31978323eefa9e782b8a757a5571031b7b854247bd64fa106624db1f"
+  },
+  {
+   "path": "Wodan Offense/frontend/index.html",
+   "size": 3997,
+   "sha256": "ad64f1f575e2068636ff24663a4f56f72a9d4a6ffa4274c9a7e7035677e9576b"
+  },
+  {
+   "path": "Wodan Offense/install_tools.bat",
+   "size": 146,
+   "sha256": "a91fde3237a67380dd3d2444d2afaf07e2dee8f10888b6e446015093626d7b82"
+  },
+  {
+   "path": "Wodan Offense/install_tools.ps1",
+   "size": 5604,
+   "sha256": "206237a4c759c835b2837bf5b89dee25031259d142828df2a6c1421f31657624"
+  },
+  {
+   "path": "Wodan Offense/lab/README.md",
+   "size": 2758,
+   "sha256": "126191fa57c77ece9f9155eabe74d40276cf15a58535085b423c87f98a91fa76"
+  },
+  {
+   "path": "Wodan Offense/lab/_incontainer/check.py",
+   "size": 5662,
+   "sha256": "6ab76e49523524e685bc0219b316d4038a8e0c91d27a87e92d6736b36d9e2910"
+  },
+  {
+   "path": "Wodan Offense/lab/_incontainer/driver.py",
+   "size": 6656,
+   "sha256": "1c26055089d426ed3326f89ae98727ce1601cefd80782a9d6a309b7f3983367d"
+  },
+  {
+   "path": "Wodan Offense/lab/heartbleed/Dockerfile",
+   "size": 1407,
+   "sha256": "bbefa1decc617464a6a6366707459e34bcbaa53170ab886dacd471b97a66fb72"
+  },
+  {
+   "path": "Wodan Offense/lab/heartbleed/hbserver.c",
+   "size": 1271,
+   "sha256": "75c7b96c6a1757cf8b9185956226e16fabb69332f181657e373e3f24fe29b50e"
+  },
+  {
+   "path": "Wodan Offense/lab/run.bat",
+   "size": 252,
+   "sha256": "557e7ce2969d58cb7920436454aae77675e2bb3f16e59009a252698083e69b2a"
+  },
+  {
+   "path": "Wodan Offense/lab/run.py",
+   "size": 7339,
+   "sha256": "dda40e917d99cc756d3d874c92237b0c0d555f3646178706725642b7a39827ca"
+  },
+  {
+   "path": "Wodan Offense/requirements-dev.txt",
+   "size": 42,
+   "sha256": "2ff0ecb4b968ff33529db3fc1414d836986d262fe8e425f6293a59513f015398"
+  },
+  {
+   "path": "Wodan Offense/requirements.txt",
+   "size": 173,
+   "sha256": "499849a65bfe2cd1ac036d687f219661569206eb706895c16423ace5810c498d"
+  },
+  {
+   "path": "Wodan Offense/start.sh",
+   "size": 586,
+   "sha256": "ffef0ad4d9d43ec0ceb498a12251e867b6bb0ad6741a7aac9029adb4d8e0d7d1"
+  },
+  {
+   "path": "Wodan Offense/start_windows.bat",
+   "size": 1004,
+   "sha256": "c65ec862000e85f43d69c16474bd3e070b1ba7dc872255806a883ec53e9790da"
+  },
+  {
+   "path": "Wodan Offense/stop_windows.bat",
+   "size": 227,
+   "sha256": "9b71b0cc57054e6c039734cc584c9989a7f80cb742157c0a33890a1807b5e52e"
+  },
+  {
+   "path": "Wodan Offense/tests/conftest.py",
+   "size": 1827,
+   "sha256": "d8b12eb4a6e70a7cbf30c87a99654f445e7b5b9ebadaa4d8e7d97c00c83fec97"
+  },
+  {
+   "path": "Wodan Offense/tests/fake_tool.py",
+   "size": 9585,
+   "sha256": "b1ad1fe9d39c02877a5d2de94704ba17341bd1378f9d16699215b7574a9eb172"
+  },
+  {
+   "path": "Wodan Offense/tests/test_api.py",
+   "size": 18464,
+   "sha256": "f98e473374c98d312571645c6517fb93f79cdb51f0420f39571d503b8d66a862"
+  },
+  {
+   "path": "Wodan Offense/tests/test_compliance.py",
+   "size": 4101,
+   "sha256": "106af5d4f14fe758b7d4b21f95d556d5ef2bc34cf8d061513b3b7250f80727de"
+  },
+  {
+   "path": "Wodan Offense/tests/test_control.py",
+   "size": 1728,
+   "sha256": "33f5d0216746220415701a4131bb361bd7ce18d1b846bc21135372295709b9c0"
+  },
+  {
+   "path": "Wodan Offense/tests/test_diffing.py",
+   "size": 1356,
+   "sha256": "1d70bfd4f0078559fb083e4fb34bbe180c93c562f409825ae974763c43f0a310"
+  },
+  {
+   "path": "Wodan Offense/tests/test_efficiency.py",
+   "size": 14084,
+   "sha256": "e3b3586c45b0c961aeacac5d006bee0a1d464b2a8f4e267924a733e1b1c22dd7"
+  },
+  {
+   "path": "Wodan Offense/tests/test_engines.py",
+   "size": 5775,
+   "sha256": "7bdd5fd947b8e4810cc6d4b09ddb2e4f8bb675d301c6bf01d12c0bd32dd0ae66"
+  },
+  {
+   "path": "Wodan Offense/tests/test_exploit_and_report_api.py",
+   "size": 7061,
+   "sha256": "073af103f8b3e5b2f78f3a98d373205731acd0b9b552ea51e715b9d811d23f21"
+  },
+  {
+   "path": "Wodan Offense/tests/test_findings_grouping.py",
+   "size": 1579,
+   "sha256": "7316b0b9affa04ae1f3ca55ccfc118648c0dccc2cf2b1958fb5bbfb5a16d7877"
+  },
+  {
+   "path": "Wodan Offense/tests/test_healthz.py",
+   "size": 497,
+   "sha256": "d55408dc19ecb54a969e8a2f534cf377955894d88d17e9819fc43363e16c23ef"
+  },
+  {
+   "path": "Wodan Offense/tests/test_notify.py",
+   "size": 5425,
+   "sha256": "25741191a53b302d6dbf628c57aad581bd35cd0b9e0d91fbf08bd1d53b283ebe"
+  },
+  {
+   "path": "Wodan Offense/tests/test_priority_integrity.py",
+   "size": 27483,
+   "sha256": "de6662ebfd3aed9bf9e74d5c5121b19d368b82b1cb9a1d4924919ed59267eeba"
+  },
+  {
+   "path": "Wodan Offense/tests/test_reporting.py",
+   "size": 4558,
+   "sha256": "f80df19bda9c47e7170119c8f769ffd23616449345e75857dd884d08ca7742b1"
+  },
+  {
+   "path": "Wodan Offense/tests/test_scale.py",
+   "size": 3567,
+   "sha256": "14709f3f7b9bf078849f688b388f3d17033eca6dd3e7b8dca71923baf660457a"
+  },
+  {
+   "path": "Wodan Offense/tests/test_scheduling.py",
+   "size": 2863,
+   "sha256": "c285fba437b9bbd6ae5a63e14c1bf165d1a491f902bf0ab8ee4562b8dda6d22b"
+  },
+  {
+   "path": "Wodan Offense/tests/test_scope.py",
+   "size": 2320,
+   "sha256": "90de87c8a031f701ab3179a3b026ff3f6333193e09df0261461adc42b2dc1ed1"
+  },
+  {
+   "path": "Wodan Offense/tests/test_v2_engines.py",
+   "size": 13872,
+   "sha256": "e0f4f4b5d2d5482e9e87a98676c8a1b6ba17d439cd3e4d59fa791a92d3bbe17e"
+  },
+  {
+   "path": "Wodan Offense/tests/test_version.py",
+   "size": 270,
+   "sha256": "d3870d32bcee413d7c8d2b2942ecbecdc856de2f343aa3567ab88bc16da12383"
+  },
+  {
+   "path": "Wodan Offense/tests/test_webauth.py",
+   "size": 4444,
+   "sha256": "8469cdb3ec3c631d07139f6778111469d25ebc6687d84c2952ce96e8ca57f624"
+  },
+  {
+   "path": "Wodan Offense/tools/fetch_tools.sh",
+   "size": 1870,
+   "sha256": "77a5691686f86958606aee39b625d966945350b2e588d45ace161e6e4bf18cdc"
+  },
+  {
+   "path": "Wodan Offense/wodan-app.json",
+   "size": 236,
+   "sha256": "ebb517148db83b6983450fd8322db70d68bf182b723324ea246eb6bfa4c4f45c"
+  },
+  {
+   "path": "Wodan Offense/wodan.sh",
+   "size": 258,
+   "sha256": "65290b281a601e0f8fcd3bc1c07c1fd085544a678d11cfcafc35e2c668f51056"
+  },
+  {
+   "path": "Wodan Offense/wodan/__init__.py",
+   "size": 391,
+   "sha256": "7a043dc31196bfb80f54bf5d790e3e8a375d959705f7a9bc2ae8a3fd4b56a241"
+  },
+  {
+   "path": "Wodan Offense/wodan/__main__.py",
+   "size": 2256,
+   "sha256": "335ce5a3f718e391717e7bf6471d82118c4a6c3efc275bb8e5ffe91ca39c214e"
+  },
+  {
+   "path": "Wodan Offense/wodan/api.py",
+   "size": 50733,
+   "sha256": "9f8758fe76ac80d09acad11edc01276214c6db641b0161c68a44b4a08ff84181"
+  },
+  {
+   "path": "Wodan Offense/wodan/audit.py",
+   "size": 633,
+   "sha256": "c2a121990d7e321ad73168d3c529350b30937cc65b03143a93fcf286aee8240d"
+  },
+  {
+   "path": "Wodan Offense/wodan/compliance.py",
+   "size": 7850,
+   "sha256": "4cffa09b6c33ace2f180386cac01a508d2f9ed39955ec22c5876edfc89ed2b7f"
+  },
+  {
+   "path": "Wodan Offense/wodan/config.py",
+   "size": 4537,
+   "sha256": "5ca241e5128a0678dde58d8e99f2c1087653d533743f3d37b6375fddf346af74"
+  },
+  {
+   "path": "Wodan Offense/wodan/control.py",
+   "size": 3209,
+   "sha256": "b6a35460f66703e8d4d4bf81243410a6859aa30706e40682765426cf83e9a30b"
+  },
+  {
+   "path": "Wodan Offense/wodan/db.py",
+   "size": 1989,
+   "sha256": "a20cba90e8028f8192d38043b9e8a49e70e7f4be3fb0d5532985dcdeba7bbcc9"
+  },
+  {
+   "path": "Wodan Offense/wodan/diffing.py",
+   "size": 2385,
+   "sha256": "c6ab9f402bd3496b62d9a2da63d080bef33da8848395c013cb062de6bd480985"
+  },
+  {
+   "path": "Wodan Offense/wodan/engines/__init__.py",
+   "size": 1216,
+   "sha256": "a01b376d431b2a6a77ed33873f7d140e3dd5ed3daa7b9ef89435aaa622778d20"
+  },
+  {
+   "path": "Wodan Offense/wodan/engines/base.py",
+   "size": 14097,
+   "sha256": "10cca436197c3b14971791192631b67cc14342cbfc00c5f63fbd232b034eecf9"
+  },
+  {
+   "path": "Wodan Offense/wodan/engines/ffuf.py",
+   "size": 6763,
+   "sha256": "9eef533c0d62cfd15f42c56d5210a2a79e056d3a8cdad1b305029410fffb868d"
+  },
+  {
+   "path": "Wodan Offense/wodan/engines/gowitness.py",
+   "size": 2529,
+   "sha256": "5d67559dfa386e78eec64c9181074551d9d446265e9fd8387afc3e3478edacfd"
+  },
+  {
+   "path": "Wodan Offense/wodan/engines/nmap.py",
+   "size": 9407,
+   "sha256": "f96b1ea6e08db49a06be992f3febe73f6900503a7a90fdfbeb88244f9721de2b"
+  },
+  {
+   "path": "Wodan Offense/wodan/engines/projectdiscovery.py",
+   "size": 20604,
+   "sha256": "e26ffa71c1a1796817957d86533c7482e9619cb75db0fbe29628e80a2aa9e55b"
+  },
+  {
+   "path": "Wodan Offense/wodan/engines/sslyze.py",
+   "size": 12866,
+   "sha256": "504299376ba3223a186e1632e32ee3b7ee986a890539c1f7dbf3387a8c46222f"
+  },
+  {
+   "path": "Wodan Offense/wodan/exploit.py",
+   "size": 4244,
+   "sha256": "76d6cfd34152aafb780487dbe675b5248023aeb7e713a3dfe6f7e026b2a9cb50"
+  },
+  {
+   "path": "Wodan Offense/wodan/exploit_exec.py",
+   "size": 9212,
+   "sha256": "643df0482dc8a26de746055447fc5f7cf499b6fa640a85e9cb07f8bf490f879a"
+  },
+  {
+   "path": "Wodan Offense/wodan/exploit_runner.py",
+   "size": 5653,
+   "sha256": "c8a2841a680ac9216e71458e6dde768b0e6d33cb9dad6145cbfb909791b55c4d"
+  },
+  {
+   "path": "Wodan Offense/wodan/integrity.py",
+   "size": 15416,
+   "sha256": "b2eef8fad4b35270e95dec2862598f6ac1450f8d6ed81ceb777c281908c290fc"
+  },
+  {
+   "path": "Wodan Offense/wodan/intel.py",
+   "size": 11317,
+   "sha256": "d2eeb1c0520574f0aa724006a03958fc4db351a818b7923236a87b141af6a56a"
+  },
+  {
+   "path": "Wodan Offense/wodan/main.py",
+   "size": 2979,
+   "sha256": "4d4e9317cd615139b01a0454f3661350feee54e81f356d660ad5b117a9d4a72a"
+  },
+  {
+   "path": "Wodan Offense/wodan/models.py",
+   "size": 13718,
+   "sha256": "21b356965787da42422ccd06f9f243ffdf095a1b1e2bdf161db08b92f8bd6733"
+  },
+  {
+   "path": "Wodan Offense/wodan/notify.py",
+   "size": 10242,
+   "sha256": "7e1113a15ac3c83f1f3d1e0483d39f8e3e8f3da612d867b81be519b6e9cec229"
+  },
+  {
+   "path": "Wodan Offense/wodan/orchestrator.py",
+   "size": 20310,
+   "sha256": "5baa3ab9cf7304be6cecbe6b4e81ccbf731bf85f90b37f5ce9d9bb4c661563c8"
+  },
+  {
+   "path": "Wodan Offense/wodan/priority.py",
+   "size": 7992,
+   "sha256": "080ef797efdb05550e8d819b28438dd2e3286d6d4388134ba326b056ab44f77f"
+  },
+  {
+   "path": "Wodan Offense/wodan/reporting.py",
+   "size": 28167,
+   "sha256": "540c3d8931a9a4cb66a7a07ecac167f70cb9bde87cc3072a7c5c3b9b3ac153b7"
+  },
+  {
+   "path": "Wodan Offense/wodan/scheduler.py",
+   "size": 3251,
+   "sha256": "f436f03d42b0f5e344ffd88cb0a4585c4f3250e1a82ae406dddae717a8eaecd4"
+  },
+  {
+   "path": "Wodan Offense/wodan/scope.py",
+   "size": 3652,
+   "sha256": "19c21213fdf458403241d5363c5589c6ae85696a8851a709942c0739882797ed"
+  },
+  {
+   "path": "Wodan Offense/wodan/webauth.py",
+   "size": 6776,
+   "sha256": "f3480f419242af2de9b2d939752274ab2d97d38b507dadbab4d2aa826d141554"
+  },
+  {
+   "path": "Wodan Offense/wodan/worker.py",
+   "size": 3522,
+   "sha256": "2724b09739122b36cbc9a24eb2830d3711b66345b239882e4b45e0ed4320abf5"
+  },
+  {
+   "path": "Wodan Offense/wodanctl.py",
+   "size": 7329,
+   "sha256": "38977806372bdeb60b82a6cb6d04c9d5903a8dcf3b11eb6b98fa0e14ce5119f5"
+  },
+  {
+   "path": "Wodan Offense/wordlists/common.txt",
+   "size": 2707,
+   "sha256": "74268ef3564fbe5dfaa805de7d26ac8710a6178ffa108670fc2669955160bbac"
+  },
+  {
+   "path": "Wodan.exe",
+   "size": 7491584,
+   "sha256": "513e04315274d1b6c67f1e99b1183cdda49b11d2f204f79e786836763b1215ab"
+  }
+ ]
+}
