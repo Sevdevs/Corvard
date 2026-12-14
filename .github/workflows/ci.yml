@@ -44,8 +44,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: Wodan Forensics/requirements.txt
-      - name: Libraries for PDF reports (WeasyPrint)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core
+      - name: Libraries for PDF reports (WeasyPrint) and reading them back in tests (pdftotext)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core poppler-utils
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
