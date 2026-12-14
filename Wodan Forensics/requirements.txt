@@ -1,0 +1,18 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0.30
+psycopg[binary]>=3.2
+celery[redis]>=5.4
+redis>=5.0
+pydantic>=2.7
+pydantic-settings>=2.3
+volatility3==2.28.2
+# Dissect (Fox-IT): disk images and triage collections. AGPL-3.0; run as separate programs.
+dissect==3.22
+dissect.target==3.25.1
+flow.record==3.21
+# Excel transaction exports (fraud analysis)
+openpyxl==3.1.5
+# Report export: Word (python-docx, MIT) and PDF (WeasyPrint, BSD)
+python-docx==1.2.0
+weasyprint==70.0

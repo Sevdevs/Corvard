@@ -1,33 +1,18 @@
-# Python
-__pycache__/
+# Evidence, cases and keys stay on the examiner's computer.
+Wodan Forensics/.env
+Wodan Forensics/data/
+Wodan Forensics/evidence-store/
+Wodan Forensics/evidence-inbox/*
+!Wodan Forensics/evidence-inbox/README.txt
+Wodan Forensics/evidence-external/*
+!Wodan Forensics/evidence-external/README.txt
+Wodan Collect/Wodan-Collections/
+Wodan Console/console-logs/
+Wodan Home/logs/
+
+# Build and test leftovers
+**/__pycache__/
 *.pyc
 .pytest_cache/
-.venv/
-venv/
-env/
-
-# Runtime state (never commit)
-data/
-.env
-*.sqlite
-*.sqlite3
-*.db
-evidence.key
-
-# Bundled exploit tools (fetched at build time)
-tools/*.exe
-
-# Packaging / archives
-*.zip
-
-# Editors / OS
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-*.log
-
-# Local archive folders kept next to the app on disk
-Releases/
-Demo/
-Archive/
+**/build/
+*.tmp.mp4

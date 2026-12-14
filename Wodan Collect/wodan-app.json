@@ -1,0 +1,9 @@
+{
+  "id": "collect",
+  "name": "Collect",
+  "description": "Evidence collector for Windows PCs",
+  "order": 4,
+  "icon": "collect",
+  "kind": "tool",
+  "exe": "WodanCollect.exe"
+}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="wodan-token" content="__WODAN_TOKEN__">
+  <meta name="wodan-version" content="__WODAN_VERSION__">
+  <title>Wodan</title>
+  <link rel="icon" href="/static/wodan.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css?v=__WODAN_VERSION__">
+  <link rel="stylesheet" href="/static/platform.css?v=__WODAN_VERSION__">
+  <script>
+    try { const t = localStorage.getItem("wodan-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="http://127.0.0.1:8760/" title="Wodan home: all apps">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4.5 14L12 9l4.5 10L21 5"/></svg></div>
+        <div><div class="brand-name">Wodan</div><div class="brand-ver">v__WODAN_VERSION__</div></div>
+      </a>
+      <button class="btn btn-primary btn-new" id="newCaseBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New case</button>
+      <nav class="nav" id="nav"></nav>
+      <div class="sidebar-foot">
+        <div class="health-row" id="healthRow"><span class="status-dot wait"></span>Checking services…</div>
+        <a class="nav-item" href="http://127.0.0.1:8760/" id="homeLink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>All Wodan apps</span></a>
+        <button class="nav-item" id="themeToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span>Light theme</span></button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Dashboard</h1>
+          <div class="sub" id="pageSub"></div>
+        </div>
+        <div class="spacer"></div>
+        <div id="topActions" class="row"></div>
+        <div id="wodan-switcher" style="margin-left:12px"></div>
+      </header>
+      <div class="content" id="content">
+        <section class="page" id="page-dashboard"></section>
+        <section class="page" id="page-cases"></section>
+        <section class="page" id="page-case"></section>
+        <section class="page" id="page-inbox"></section>
+        <section class="page" id="page-integrity"></section>
+      </div>
+    </main>
+  </div>
+
+  <div class="backdrop" id="modalBackdrop"><div class="modal" id="modal" role="dialog" aria-modal="true"></div></div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+  <div class="toasts" id="toasts"></div>
+
+  <script src="/static/app.js?v=__WODAN_VERSION__"></script>
+  <!-- Wodan app switcher (from Wodan.exe; shows nothing if Wodan.exe isn't running) -->
+  <script src="http://127.0.0.1:8760/nav.js" async></script>
+</body>
+</html>

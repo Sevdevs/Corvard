@@ -1,0 +1,17 @@
+.venv/
+data/
+evidence-inbox/
+evidence-store/
+launcher/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+tests/
+.git/
+*.zip
+*.exe
+.env
+
+# Local archive folder (not part of the app)
+Archive/
+evidence-external/

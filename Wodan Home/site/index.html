@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wodan</title>
+<link rel="icon" href="wodan.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>try { const t = localStorage.getItem("wodan-home-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<style>
+  :root {
+    --bg: #0d0b16; --glow: rgba(98, 64, 255, .28); --glow2: rgba(150, 70, 255, .10);
+    --text: #f3f1fb; --weak: #a9a3c2; --hint: #6f6990;
+    --tile: #ffffff; --tile-shadow: 0 10px 30px rgba(0,0,0,.35); --ring: rgba(138,107,255,.55);
+    --chip: rgba(255,255,255,.06); --chip-border: rgba(255,255,255,.10); --panel: #15121f;
+    --ok: #1fbf8f; --bad: #f0466b; --wait: #f2b63b;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f2fb; --glow: rgba(98, 64, 255, .16); --glow2: rgba(150, 70, 255, .06);
+    --text: #17142a; --weak: #5b5674; --hint: #8a85a3;
+    --tile: #ffffff; --tile-shadow: 0 8px 24px rgba(40,25,110,.12); --panel: #ffffff;
+    --chip: rgba(23,20,42,.04); --chip-border: rgba(23,20,42,.10);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh; color: var(--text);
+    background: radial-gradient(1100px 700px at 50% 52%, var(--glow), transparent 70%),
+                radial-gradient(700px 500px at 80% 10%, var(--glow2), transparent 70%), var(--bg);
+    display: flex; flex-direction: column;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 26px 48px; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 28px; letter-spacing: -.5px; }
+  .mark { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #8a6bff, #5a32f0); box-shadow: 0 6px 18px rgba(98,64,255,.45); }
+  .mark svg { width: 22px; height: 22px; color: #fff; }
+  .right { display: flex; align-items: center; gap: 12px; }
+  .phase { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--weak); padding: 8px 14px;
+    border-radius: 999px; border: 1px solid var(--chip-border); background: var(--chip); }
+  .phase .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); }
+  .phase.running .dot { background: var(--ok); }
+  .phase.starting .dot, .phase.stopping .dot { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; color: #8a6bff; cursor: pointer; display: grid; place-items: center; }
+  .icon-btn:hover { background: var(--chip); }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 10px; padding: 9px 16px; font: inherit; font-weight: 600; font-size: 14px;
+    cursor: pointer; border: 1px solid var(--chip-border); background: var(--chip); color: var(--text); }
+  .btn:hover { border-color: var(--ring); }
+  .btn svg { width: 16px; height: 16px; }
+  .btn-primary { border: 0; color: #fff; background: linear-gradient(135deg, #8a6bff, #5a32f0); }
+  .btn-stop { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); background: color-mix(in srgb, var(--bad) 8%, transparent); }
+  .btn-stop:hover { border-color: var(--bad); }
+  .btn-danger { border: 0; color: #fff; background: var(--bad); }
+  .btn[disabled] { opacity: .5; cursor: default; }
+
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 56px 24px 30px; }
+  h1 { font-size: 46px; font-weight: 800; letter-spacing: -1px; margin: 0 0 12px; }
+  .lead { color: var(--weak); font-size: 18px; margin: 0 0 60px; }
+
+  .grid { display: flex; flex-wrap: wrap; gap: 44px 40px; justify-content: center; max-width: 960px; width: 100%; }
+  .app { width: 150px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-decoration: none; color: var(--text);
+    border-radius: 18px; padding: 6px; outline: none; cursor: pointer; }
+  .app .tile { width: 92px; height: 92px; border-radius: 22px; background: var(--tile); box-shadow: var(--tile-shadow);
+    display: grid; place-items: center; transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, filter .2s, opacity .2s; }
+  .app .tile svg { width: 52px; height: 52px; }
+  .app:hover .tile, .app:focus-visible .tile { transform: translateY(-4px) scale(1.04); box-shadow: var(--tile-shadow), 0 0 0 3px var(--ring); }
+  .app .name { font-weight: 600; font-size: 17px; }
+  .app .desc { font-size: 12.5px; color: var(--weak); text-align: center; max-width: 150px; line-height: 1.4; margin-top: -8px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--hint); margin-top: -6px; text-align: center; }
+  .status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--wait); flex: none; }
+  .up .status .dot { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+  .down .status .dot, .failed .status .dot { background: var(--bad); }
+  .starting .status .dot { animation: pulse 1.2s infinite; }
+  .tool .status .dot { background: #8a6bff; }
+  .app.down .tile, .app.failed .tile, .app.starting .tile { filter: grayscale(.85); opacity: .55; }
+  .app.down, .app.failed, .app.starting { cursor: default; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  .retry { border: 1px solid var(--chip-border); background: var(--chip); color: var(--text); font: inherit; font-size: 12px; font-weight: 600;
+    padding: 5px 12px; border-radius: 999px; cursor: pointer; }
+  .retry:hover { border-color: var(--ring); }
+  .warn { border: 1px solid color-mix(in srgb, var(--wait) 45%, transparent); background: color-mix(in srgb, var(--wait) 10%, transparent);
+    border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; margin: 10px 0; }
+
+  .activity { margin-top: 56px; width: 100%; max-width: 680px; }
+  .activity summary { cursor: pointer; color: var(--hint); font-size: 13px; text-align: center; list-style: none; }
+  .activity summary::-webkit-details-marker { display: none; }
+  .activity summary b { color: var(--weak); font-weight: 600; }
+  .log { margin-top: 12px; background: var(--panel); border: 1px solid var(--chip-border); border-radius: 12px; padding: 12px 14px;
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px; line-height: 1.6; max-height: 260px; overflow: auto; white-space: pre-wrap; }
+  .log .ok { color: var(--ok); } .log .bad { color: var(--bad); } .log .t { color: var(--hint); }
+  footer { display: flex; justify-content: center; padding: 22px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
+    border: 1px solid var(--chip-border); background: var(--chip); color: var(--weak); font-size: 13px; }
+  .pill svg { width: 15px; height: 15px; }
+  .toast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); background: #221d3a; color: #fff; padding: 11px 18px;
+    border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.3); max-width: 90vw; z-index: 50; }
+  .toast.show { opacity: 1; }
+
+  dialog { border: 1px solid var(--chip-border); border-radius: 18px; padding: 0; max-width: 520px; width: calc(100% - 40px);
+    background: var(--bg); color: var(--text); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  dialog::backdrop { background: rgba(8, 6, 18, .6); backdrop-filter: blur(2px); }
+  .dlg { padding: 24px 26px 22px; }
+  .dlg h2 { margin: 0 0 4px; font-size: 21px; display: flex; align-items: center; gap: 12px; }
+  .dlg h2 .mini { width: 38px; height: 38px; border-radius: 11px; background: var(--tile); display: grid; place-items: center; box-shadow: var(--tile-shadow); flex: none; }
+  .dlg h2 .mini svg { width: 24px; height: 24px; }
+  .dlg p { color: var(--weak); font-size: 14px; line-height: 1.55; margin: 8px 0; }
+  .dlg code { white-space: nowrap; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; background: var(--chip); border: 1px solid var(--chip-border); padding: 1px 6px; border-radius: 6px; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .tabs { display: flex; gap: 6px; margin: 16px 0 14px; padding: 4px; border-radius: 12px; background: var(--chip); border: 1px solid var(--chip-border); }
+  .tabs button { flex: 1; border: 0; background: none; color: var(--weak); font: inherit; font-weight: 600; font-size: 13.5px; padding: 8px; border-radius: 9px; cursor: pointer; }
+  .tabs button.on { background: var(--panel); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12.5px; color: var(--weak); margin-bottom: 5px; font-weight: 500; }
+  .field input, .field select, .field textarea { width: 100%; font: inherit; font-size: 14px; color: var(--text); background: var(--panel);
+    border: 1px solid var(--chip-border); border-radius: 9px; padding: 9px 11px; outline: none; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--ring); }
+  .row { display: flex; gap: 12px; } .row .field { flex: 1; }
+  .checks { display: grid; gap: 7px; margin: 4px 0 12px; }
+  .checks label { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; cursor: pointer; }
+  .checks small { display: block; color: var(--hint); font-size: 12px; }
+  .note { font-size: 12.5px; color: var(--hint); line-height: 1.5; margin: 6px 0 0; }
+  .err { color: var(--bad); font-size: 13px; margin-top: 8px; min-height: 18px; }
+
+  .overlay { position: fixed; inset: 0; display: none; place-items: center; z-index: 40;
+    background: radial-gradient(900px 600px at 50% 45%, var(--glow), transparent 70%), var(--bg); text-align: center; padding: 24px; }
+  .overlay.show { display: grid; }
+  .overlay h2 { font-size: 34px; margin: 18px 0 10px; letter-spacing: -.5px; }
+  .overlay p { color: var(--weak); max-width: 460px; line-height: 1.6; margin: 0 auto; }
+  @media (max-width: 680px) { header { padding: 18px; } h1 { font-size: 34px; } .phase { display: none; } main { padding-top: 34px; } .lead { margin-bottom: 40px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l4.5 14L12 9l4.5 10L21 5"/></svg></div>Wodan</div>
+  <div class="right">
+    <span class="phase starting" id="phase"><span class="dot"></span><span id="phaseText">Starting…</span></span>
+    <button class="icon-btn" id="theme" title="Switch light / dark"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2v16a8 8 0 0 1 0-16z"/></svg></button>
+    <button class="btn btn-stop" id="stop" title="Stop every Wodan app and close Wodan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>Stop Wodan</button>
+  </div>
+</header>
+
+<main>
+  <h1>Welcome</h1>
+  <p class="lead">Choose where to work</p>
+  <div class="grid" id="grid"></div>
+  <details class="activity" id="activity">
+    <summary id="actSummary">Activity</summary>
+    <div class="log" id="log"></div>
+  </details>
+</main>
+
+<footer><span class="pill" id="ver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><span>Wodan Platform · only on this computer</span></span></footer>
+<div class="toast" id="toast"></div>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="overlay" id="overlay"><div id="overlayBody"></div></div>
+
+<script>
+"use strict";
+const TOKEN = "{{TOKEN}}";
+
+const ICONS = {
+  forensics: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b7bff"/><stop offset="1" stop-color="#5a32f0"/></linearGradient></defs>
+    <circle cx="21" cy="21" r="17" fill="url(#gf)"/><circle cx="21" cy="21" r="11" fill="#fff"/>
+    <path d="M15.5 22c0-3.2 2.5-5.6 5.5-5.6s5.5 2.4 5.5 5.6M18.5 22c0-1.5 1.1-2.6 2.5-2.6s2.5 1.1 2.5 2.6v2M15.8 25.8c.4.7.9 1.3 1.5 1.8M21 22v3.5c0 1 .6 1.9 1.5 2.3" stroke="#6d4aff" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+    <path d="M34 34l10 10" stroke="url(#gf)" stroke-width="6.5" stroke-linecap="round"/></svg>`,
+  offense: `<svg viewBox="0 0 52 52"><defs><linearGradient id="go" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7a59"/><stop offset="1" stop-color="#e8336b"/></linearGradient></defs>
+    <circle cx="26" cy="26" r="18" fill="url(#go)"/><circle cx="26" cy="26" r="11" fill="#fff"/><circle cx="26" cy="26" r="5.5" fill="url(#go)"/>
+    <path d="M26 2v10M26 40v10M2 26h10M40 26h10" stroke="url(#go)" stroke-width="4" stroke-linecap="round"/></svg>`,
+  console: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fd3a7"/><stop offset="1" stop-color="#1b8fd6"/></linearGradient></defs>
+    <rect x="4" y="8" width="44" height="36" rx="8" fill="url(#gc)"/><rect x="9" y="15" width="34" height="24" rx="4" fill="#fff"/>
+    <path d="M15 22l5 4-5 4" stroke="#1b8fd6" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 31h10" stroke="#2fb89a" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+  collect: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5b83d"/><stop offset="1" stop-color="#ef7d2e"/></linearGradient></defs>
+    <rect x="6" y="20" width="40" height="26" rx="7" fill="url(#gk)"/><rect x="12" y="30" width="28" height="9" rx="3" fill="#fff"/>
+    <path d="M26 4v18M18 15l8 8 8-8" stroke="url(#gk)" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  default: `<svg viewBox="0 0 52 52"><defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a6bff"/><stop offset="1" stop-color="#3ba7e0"/></linearGradient></defs>
+    <rect x="8" y="8" width="16" height="16" rx="4" fill="url(#gd)"/><rect x="28" y="8" width="16" height="16" rx="4" fill="url(#gd)" opacity=".7"/>
+    <rect x="8" y="28" width="16" height="16" rx="4" fill="url(#gd)" opacity=".7"/><rect x="28" y="28" width="16" height="16" rx="4" fill="url(#gd)"/></svg>`,
+  power: `<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="#8a6bff" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>`,
+};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const bytes = n => n >= 1e12 ? (n / 1e12).toFixed(1) + " TB" : n >= 1e9 ? (n / 1e9).toFixed(1) + " GB" : Math.round(n / 1e6) + " MB";
+let S = null, lastRender = "", stopping = false, failures = 0;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, cache: "no-store",
+    headers: { "X-Wodan-Token": TOKEN, ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+  if (r.status === 403) { location.reload(); throw new Error("reloading"); } // Wodan was restarted: new page token
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok && !("ok" in data)) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+function toast(msg, ms = 3600) {
+  const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), ms);
+}
+
+const LABEL = { up: "Online", starting: "Starting…", down: "Not running", failed: "Didn't start", tool: "Collect evidence" };
+function render() {
+  const phaseText = { starting: "Starting…", running: "Running", stopping: "Stopping…", stopped: "Stopped" }[S.phase] || S.phase;
+  $("#phase").className = "phase " + S.phase; $("#phaseText").textContent = phaseText;
+  $("#stop").disabled = S.phase === "stopping" || S.phase === "stopped";
+  $("#ver").lastChild.textContent = `Wodan Platform ${S.platform || ""} · only on this computer`;
+  const html = S.apps.map((a, i) => {
+    const st = a.status.state, why = st === "failed" && a.status.why ? ` (${a.status.why})` : "";
+    const retry = (st === "failed" || st === "down") && S.phase === "running"
+      ? `<button class="retry" data-start="${esc(a.id)}" title="Start ${esc(a.name)} again">Start again</button>` : "";
+    return `<div class="cell" style="animation-delay:${i * 60}ms"><a class="app ${st}" ${st === "up" ? `href="${esc(a.url)}"` : ""} data-id="${esc(a.id)}" tabindex="0"
+        title="${esc(a.name)}${a.version ? " " + esc(a.version) : ""}${esc(why)}">
+      <div class="tile">${ICONS[a.icon] || ICONS.default}</div>
+      <div class="name">${esc(a.name)}</div>
+      ${a.description ? `<div class="desc">${esc(a.description)}</div>` : ""}
+      <div class="status"><span class="dot"></span>${LABEL[st] || st}</div></a>${retry}</div>`;
+  }).join("");
+  if (html !== lastRender) { $("#grid").innerHTML = html; lastRender = html; }
+  const log = S.log || [], bad = log.filter(l => l.level === "bad").length;
+  $("#log").innerHTML = log.map(l => `<div><span class="t">${esc(l.t)}</span>  <span class="${l.level}">${esc(l.text)}</span></div>`).join("") || `<div class="t">Nothing yet.</div>`;
+  const last = log[log.length - 1];
+  $("#actSummary").innerHTML = S.phase === "starting" && last ? `<b>${esc(last.text)}</b> · details`
+    : bad ? `<b style="color:var(--bad)">${bad} problem${bad > 1 ? "s" : ""}</b> · show details` : "Activity";
+  if (bad && S.phase !== "starting" && !render.opened) { $("#activity").open = true; render.opened = true; }
+  const lg = $("#log"); lg.scrollTop = lg.scrollHeight;
+}
+
+function stoppedHTML() {
+  const err = S && S.stop_error;
+  return `${ICONS.power}<h2>Wodan has stopped</h2><p>${err
+    ? `These could not be stopped: <b>${esc(err)}</b>. Details are in <b>Wodan Home\\logs\\wodan.log</b>; you can stop them in Docker Desktop.`
+    : "Every Wodan app is closed."} Your cases, evidence and custody records are kept.<br><br>You can close this tab. To start Wodan again, open <b>Wodan.exe</b>.</p>`;
+}
+function showOverlay(html) { $("#overlayBody").innerHTML = html; $("#overlay").classList.add("show"); }
+
+async function refreshNow() {
+  try { S = await api("/api/state"); render(); } catch (e) {}
+}
+async function poll() {
+  try {
+    S = await api("/api/state");
+    failures = 0;
+    render();
+    if (S.phase === "stopped") {
+      showOverlay(stoppedHTML());
+      return;
+    }
+  } catch (e) {
+    if (e.message === "reloading") return;
+    if (++failures >= 2) {
+      showOverlay(stopping ? stoppedHTML()
+        : `${ICONS.power}<h2>Wodan isn't running</h2><p>Open <b>Wodan.exe</b> in your Wodan Platform folder to start it. This page reconnects by itself.</p>`);
+      if (stopping) return;
+    }
+  }
+  setTimeout(poll, S && S.phase === "running" ? 2500 : 1000);
+}
+
+/* ---- stop ---------------------------------------------------------------- */
+async function confirmStop() {
+  const running = S.apps.filter(a => a.status.state === "up").map(a => a.name);
+  let work = [];
+  try { work = (await api("/api/busy")).work || []; } catch (e) {}
+  openDialog(`<h2>Stop Wodan?</h2>
+    <p>This closes ${running.length ? esc(running.join(", ")) : "every Wodan app"} and Wodan itself. Your cases, evidence, findings and custody records are kept for next time.</p>
+    ${work.length ? `<div class="warn"><b>Still working:</b> ${work.map(esc).join("; ")}. Stopping now interrupts it; it has to be started again later. Wait for it to finish if you can.</div>`
+      : `<p>Nothing is being processed right now.</p>`}
+    <div class="actions"><button class="btn" data-close>Cancel</button><button class="btn btn-danger" id="stopYes">${work.length ? "Stop anyway" : "Stop Wodan"}</button></div>`);
+}
+async function doStop() {
+  closeDialog(); stopping = true;
+  try { await api("/api/stop", { method: "POST" }); } catch (e) {}
+  $("#activity").open = true;
+  toast("Stopping Wodan…");
+}
+
+/* ---- collect ------------------------------------------------------------- */
+function openDialog(html) { $("#dlgBody").innerHTML = html; const d = $("#dlg"); if (!d.open) d.showModal(); }
+function closeDialog() { $("#dlg").close(); }
+const remembered = k => { try { return localStorage.getItem("wodan-collect-" + k) || ""; } catch (e) { return ""; } };
+const remember = (k, v) => { try { localStorage.setItem("wodan-collect-" + k, v); } catch (e) {} };
+
+function jobFields() {
+  return `<div class="row"><div class="field"><label>Examiner</label><input name="examiner" maxlength="100" required value="${esc(remembered("examiner"))}" placeholder="Your name"></div>
+      <div class="field"><label>Case reference (optional)</label><input name="case_reference" maxlength="60" value="${esc(remembered("case"))}" placeholder="WF-2026-0001"></div></div>
+    <div class="checks">
+      <label><input type="checkbox" name="memory" checked><span>Memory (RAM)<small>Running programs, network connections, anything that lives only in memory. Collected first.</small></span></label>
+      <label><input type="checkbox" name="triage" checked><span>Triage artefacts<small>Registry, event logs, browser history, prefetch and more.</small></span></label>
+      <label><input type="checkbox" name="disk"><span>Full disk image<small>Every sector of a whole disk. Takes hours and needs as much free space as the disk.</small></span></label>
+    </div>
+    <div class="field" id="diskWhich" hidden><label>Which disk</label><select name="diskwhich"><option value="boot">The disk Windows is on</option><option value="ask">Let me choose when it runs</option></select></div>
+    <div class="field"><label>Notes (optional)</label><input name="notes" maxlength="500"></div>`;
+}
+function readJob(form) {
+  const f = new FormData(form);
+  const job = { examiner: f.get("examiner") || "", case_reference: f.get("case_reference") || "", notes: f.get("notes") || "",
+    memory: !!f.get("memory"), triage: !!f.get("triage"), disk: f.get("disk") ? f.get("diskwhich") : "" };
+  remember("examiner", job.examiner); remember("case", job.case_reference);
+  return job;
+}
+
+function openCollect(app, tab = "here") {
+  const head = `<h2><span class="mini">${ICONS.collect}</span>Collect ${app.version ? `<span style="font-size:13px;color:var(--hint);font-weight:500">${esc(app.version)}</span>` : ""}</h2>
+    <p>Wodan Collect gathers evidence from a Windows PC, records a hash of everything it saves, and needs administrator rights to read memory.</p>
+    <div class="tabs"><button type="button" data-tab="here" class="${tab === "here" ? "on" : ""}">This PC</button><button type="button" data-tab="usb" class="${tab === "usb" ? "on" : ""}">Another PC (USB drive)</button></div>`;
+  if (tab === "here") {
+    openDialog(`${head}<form id="collectForm" data-mode="here">${jobFields()}
+      <p class="note">Saved to ${esc(S.collect_to || "Wodan Forensics' evidence folder")}, where Forensics finds it. Windows will ask for administrator rights: choose Yes (the prompt may flash in the taskbar).</p>
+      <div class="err" id="cerr"></div>
+      <div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" id="cgo">Collect from this PC</button></div></form>`);
+  } else {
+    openDialog(`${head}<form id="collectForm" data-mode="usb">${jobFields()}
+      <div class="field"><label>USB drive</label><select name="drive" id="drives" required><option value="">Looking for drives…</option></select></div>
+      <p class="note">Wodan copies Wodan Collect and these settings onto the drive. On the other PC, double-click <code>WodanCollect.exe</code> in the drive's <code>Wodan Collect</code> folder and choose Yes when Windows asks: it collects without any questions and saves everything on the drive. Use an exFAT or NTFS drive with room for the PC's memory (and the disk, if imaging).</p>
+      <div class="err" id="cerr"></div>
+      <div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn btn-primary" id="cgo">Prepare the drive</button></div></form>`);
+    loadDrives();
+  }
+}
+async function loadDrives() {
+  const sel = $("#drives"); if (!sel) return;
+  try {
+    const r = await api("/api/drives");
+    sel.innerHTML = r.drives.length
+      ? r.drives.map(d => `<option value="${esc(d.letter)}">${esc(d.letter)} ${esc(d.label || (d.removable ? "USB drive" : "Drive"))} · ${esc(d.fs)} · ${bytes(d.free)} free of ${bytes(d.size)}</option>`).join("")
+      : `<option value="">No drives found: plug in a USB drive and reopen this</option>`;
+    if (r.error) $("#cerr").textContent = r.error;
+  } catch (e) { sel.innerHTML = `<option value="">Couldn't list drives</option>`; }
+}
+async function submitCollect(form) {
+  const job = readJob(form), btn = $("#cgo"), err = $("#cerr");
+  err.textContent = "";
+  if (!job.memory && !job.triage && !job.disk) { err.textContent = "Choose at least one thing to collect."; return; }
+  btn.disabled = true;
+  try {
+    if (form.dataset.mode === "here") {
+      btn.textContent = "Waiting for Windows…";
+      const r = await api("/api/collect/local", { method: "POST", body: JSON.stringify(job) });
+      if (!r.ok) { err.textContent = r.error; return; }
+      closeDialog();
+      toast("Wodan Collect is running in its own window. When it says Collection complete, open Forensics to add it to a case.", 7000);
+    } else {
+      const drive = new FormData(form).get("drive");
+      if (!drive) { err.textContent = "Choose a drive."; return; }
+      btn.textContent = "Preparing…";
+      const r = await api("/api/collect/usb", { method: "POST", body: JSON.stringify({ drive, job }) });
+      if (!r.ok) { err.textContent = r.error; return; }
+      openDialog(`<h2><span class="mini">${ICONS.collect}</span>The drive is ready</h2>
+        <p>Wodan Collect and your settings are in <code>${esc(r.where)}</code>. A <code>READ ME.txt</code> beside it explains the steps.</p>
+        <p>On the other PC: double-click <code>WodanCollect.exe</code> there and choose Yes when Windows asks. When it's done, bring the drive back and copy its <code>Wodan-Collections</code> folder into Forensics' evidence folder.</p>
+        <div class="actions"><button class="btn btn-primary" data-close>Done</button></div>`);
+    }
+  } catch (e) { err.textContent = e.message; }
+  finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = form.dataset.mode === "here" ? "Collect from this PC" : "Prepare the drive"; } }
+}
+
+/* ---- events -------------------------------------------------------------- */
+document.addEventListener("click", async e => {
+  const t = e.target;
+  const rs = t.closest("[data-start]");
+  if (rs) {
+    rs.disabled = true; rs.textContent = "Starting…";
+    try {
+      const r = await api("/api/apps/start", { method: "POST", body: JSON.stringify({ id: rs.dataset.start }) });
+      if (!r.ok) toast(r.error || "It couldn't be started.");
+    } catch (err) { toast(err.message); }
+    return refreshNow();
+  }
+  const tile = t.closest(".app");
+  if (tile) {
+    const a = S && S.apps.find(x => x.id === tile.dataset.id);
+    if (!a) return;
+    if (a.kind === "tool") { e.preventDefault(); if (a.id === "collect") openCollect(a); return; }
+    if (a.status.state !== "up") {
+      e.preventDefault();
+      toast(a.status.state === "starting" ? `${a.name} is still starting, one moment…`
+        : a.status.state === "failed" ? `${a.name} didn't start: ${a.status.why || "see Activity below"}.`
+        : `${a.name} isn't running. Stop Wodan and open Wodan.exe again to restart it.`);
+    }
+    return;
+  }
+  if (t.closest("#stop")) return confirmStop();
+  if (t.closest("#stopYes")) return doStop();
+  if (t.closest("[data-close]") || t.id === "dlg") return closeDialog();
+  const tab = t.closest("[data-tab]");
+  if (tab) { const a = S.apps.find(x => x.id === "collect"); readJob($("#collectForm")); return openCollect(a, tab.dataset.tab); }
+  if (t.closest("#theme")) {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("wodan-home-theme", next); } catch (err) {}
+  }
+});
+document.addEventListener("change", e => { if (e.target.name === "disk") $("#diskWhich").hidden = !e.target.checked; });
+document.addEventListener("submit", e => { if (e.target.id === "collectForm") { e.preventDefault(); submitCollect(e.target); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("app")) e.target.click(); });
+
+poll();
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+*.exe binary
+*.syso binary
+*.ico binary
+*.png binary
+*.mp4 binary
+*.gz binary

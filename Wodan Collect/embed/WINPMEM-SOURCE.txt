@@ -1,0 +1,2 @@
+ea61d75713fb12f5817ff37e2652936aa7ab4e29 Sun Dec 13 17:50:28 2026 +1000
+https://github.com/Velocidex/WinPmem (go-winpmem/embed/winpmem_x64.sys.gz), Apache-2.0

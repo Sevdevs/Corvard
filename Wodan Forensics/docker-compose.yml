@@ -1,0 +1,75 @@
+# Wodan platform. Started by Wodan.exe (or: docker compose up -d --build).
+# The UI is published to 127.0.0.1 only. Database and queue are internal.
+name: wodan-forensics
+
+x-app: &app
+  build: .
+  image: wodan-forensics:local
+  restart: unless-stopped
+  environment:
+    WODAN_DATABASE_URL: postgresql+psycopg://wodan:${WODAN_DB_PASSWORD:-wodan}@postgres:5432/wodan
+    WODAN_REDIS_URL: redis://redis:6379/0
+    WODAN_EXTERNAL_DIR: /external
+    # Real free space on the drive holding Docker's disk, measured by Wodan.exe.
+    WODAN_HOST_FREE_BYTES: ${WODAN_HOST_FREE_BYTES:-0}
+  volumes:
+    - wodan-data:/app/data
+    - wodan-evidence:/evidence
+    - wodan-volcache:/cache/volatility
+    - ./evidence-inbox:/inbox:ro        # originals are never writable by Wodan
+    # Optional second evidence folder, e.g. an external drive with disk images
+    # too large to copy. Set WODAN_EXTERNAL_EVIDENCE in .env (E:/Wodan-Collections).
+    # Read-only like the inbox; evidence from here is analysed in place.
+    - type: bind
+      source: ${WODAN_EXTERNAL_EVIDENCE:-./evidence-external}
+      target: /external
+      read_only: true
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: wodan
+      POSTGRES_PASSWORD: ${WODAN_DB_PASSWORD:-wodan}
+      POSTGRES_DB: wodan
+    volumes: [wodan-pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wodan -d wodan"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [wodan-redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *app
+    command: ["uvicorn", "wodan.main:app", "--host", "0.0.0.0", "--port", "8770", "--log-level", "warning"]
+    ports: ["127.0.0.1:8770:8770"]
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "wodan.worker:celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "wodan.worker:celery_app", "beat", "--loglevel=WARNING", "--schedule=/app/data/celerybeat-schedule"]
+
+volumes:
+  wodan-pg:
+  wodan-redis:
+  wodan-data:
+  wodan-evidence:
+  wodan-volcache:

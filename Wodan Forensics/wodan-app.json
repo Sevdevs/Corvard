@@ -1,0 +1,13 @@
+{
+  "id": "forensics",
+  "name": "Forensics",
+  "description": "Cases, evidence and memory analysis",
+  "order": 1,
+  "icon": "forensics",
+  "url": "http://127.0.0.1:8770/",
+  "health": "http://127.0.0.1:8770/healthz",
+  "project": "wodan-forensics",
+  "optional_paths": {
+    "WODAN_EXTERNAL_EVIDENCE": "./evidence-external"
+  }
+}
