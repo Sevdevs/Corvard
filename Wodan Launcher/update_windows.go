@@ -171,6 +171,7 @@ func afterUpdate(ag *Agent) {
 				}
 			}
 			CleanLeftovers(rec, updatesDir())
+			_ = os.RemoveAll(filepath.Join(updatesDir(), rec.To)) // the downloaded zip is no longer needed
 			CleanAside(agentRoot)
 			_ = SaveRecord(lastRecordPath(), rec)
 			if len(failed) > 0 {

@@ -25,6 +25,7 @@ func TestDevServer(t *testing.T) {
 		{ID: "forensics", Name: "Forensics", Description: "Cases, evidence and memory analysis", Icon: "forensics", URL: "http://127.0.0.1:8770/", Version: "3.0.0.dev13"},
 		{ID: "offense", Name: "Offense", Description: "Authorised pentesting and reporting", Icon: "offense", URL: "http://127.0.0.1:8765/", Version: "2.13.2"},
 		{ID: "console", Name: "Console", Description: "Serial console for switches and routers", Icon: "console", URL: "http://127.0.0.1:8790/", Kind: "native", Exe: "WodanConsole.exe", Version: "1.1.0"},
+		{ID: "vault", Name: "Vault", Description: "Encrypted secrets for engagements and cases", Icon: "vault", URL: "http://127.0.0.1:8780/", Kind: "native", Exe: "WodanVault.exe", Version: "1.0.0"},
 		{ID: "collect", Name: "Collect", Description: "Evidence collector for Windows PCs", Icon: "collect", Kind: "tool", Exe: "WodanCollect.exe", Folder: "Wodan Collect", Version: "1.1.0"},
 	}
 	start := time.Now()
@@ -38,7 +39,7 @@ func TestDevServer(t *testing.T) {
 			switch a.ID {
 			case "forensics":
 				return a.Version, el > 2*time.Second
-			case "console":
+			case "console", "vault":
 				return a.Version, el > 3*time.Second
 			}
 			return "", false

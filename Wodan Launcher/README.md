@@ -25,7 +25,7 @@ Tools (`"kind": "tool"`, such as Wodan Collect) are never started by the control
 Build it on any OS with Go and Python (with Pillow):
 
 ```
-python make_resources.py 1.3.1                 # icon, manifest and version details -> rsrc_windows_amd64.syso
+python make_resources.py 1.4.0                 # icon, manifest and version details -> rsrc_windows_amd64.syso
 go test ./                                      # discovery, the control centre API, collection kits
 WODAN_DEV=300 go test -run TestDevServer ./     # optional: Wodan Home with pretend apps on :8760, to look at
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o "../Wodan.exe" .

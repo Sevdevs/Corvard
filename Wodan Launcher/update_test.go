@@ -98,7 +98,7 @@ func TestSafeReleasePath(t *testing.T) {
 		"x.exe", "Other/x", "Wodan Forensics", "Wodan Forensics/.env", "Wodan Forensics/data/wodan.db",
 		"Wodan Forensics/evidence-store/x.raw", "WODAN FORENSICS/DATA/x", "Wodan Forensics/evidence-inbox/README.txt",
 		"Wodan Home/settings.json", "WODAN OFFENSE/.ENV", "Wodan Home/updates/last.json", "Wodan Home/logs/wodan.log", "Wodan Console/console-logs/a.log",
-		"Wodan Collect/Wodan-Collections/PC/memory.raw", "Wodan Offense/.git/config", "Wodan Offense/x./y", "Wodan Offense/a:b",
+		"Wodan Collect/Wodan-Collections/PC/memory.raw", "Wodan Vault/vault/wodan.vault", "wodan vault/VAULT/wodan.vault.bak", "Wodan Offense/.git/config", "Wodan Offense/x./y", "Wodan Offense/a:b",
 		"Wodan Offense/data/wodan.db", strings.Repeat("a/", 130)} {
 		if SafeReleasePath(bad) == nil {
 			t.Errorf("%q accepted", bad)

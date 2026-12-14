@@ -9,6 +9,9 @@ Wodan Forensics/evidence-external/*
 Wodan Collect/Wodan-Collections/
 Wodan Console/console-logs/
 Wodan Home/logs/
+Wodan Home/updates/
+Wodan Home/settings.json
+Wodan Vault/vault/
 
 # Build and test leftovers
 **/__pycache__/

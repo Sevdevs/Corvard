@@ -112,7 +112,7 @@ var protectedPrefixes = []string{
 	"Wodan Forensics/evidence-external/", "Wodan Forensics/.env",
 	"Wodan Offense/data/", "Wodan Offense/.env", "Wodan Offense/.venv/",
 	"Wodan Home/logs/", "Wodan Home/updates/", "Wodan Home/settings.json",
-	"Wodan Console/console-logs/", "Wodan Collect/Wodan-Collections/",
+	"Wodan Console/console-logs/", "Wodan Collect/Wodan-Collections/", "Wodan Vault/vault/",
 }
 
 // SafeReleasePath checks a path from a release: relative, forward slashes,

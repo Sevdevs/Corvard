@@ -38,7 +38,7 @@ turns automatic checks off. (`release/` has how releases are made.)
   (Docker Desktop is started if needed; the first start after an update builds
   the apps, which takes a few minutes.)
 - **Move between apps:** the **Apps** button in every app's top bar, or
-  **Alt+W**; **Alt+1** to **Alt+4** jump to Home, Forensics, Offense, Console.
+  **Alt+W**; **Alt+1** to **Alt+5** jump to Home, Forensics, Offense, Console, Vault.
 - **Stop:** **Stop Wodan** in Wodan Home. It warns if work is still running,
   stops every app and closes Wodan. Cases, evidence and records are kept.
 
@@ -50,6 +50,7 @@ turns automatic checks off. (`release/` has how releases are made.)
 | `Wodan Forensics` | Cases, evidence intake with chain of custody, memory (Volatility 3), disk and triage (Dissect), event logs (Hayabusa), fraud analysis, PDF/Word reports | Docker, port 8770 |
 | `Wodan Offense` | Authorised penetration testing: engagements and scope, scanning engines, findings, reports | Docker, port 8765 |
 | `Wodan Console` | Serial console for switches and routers (for example Cisco over USB or RJ45 console cables) | Windows program, port 8790 |
+| `Wodan Vault` | Encrypted secrets for engagements and cases: test accounts, VPN and Wi-Fi keys, API tokens, recovered passwords; auto-lock, self-clearing clipboard, generator, breach check | Windows program, port 8780 |
 | `Wodan Collect` | Evidence collector for Windows PCs: memory, triage artefacts, full disk images, every file hashed | run on the PC being examined |
 | `Wodan Launcher` | Source of `Wodan.exe` | |
 

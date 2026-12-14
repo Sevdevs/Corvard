@@ -2,7 +2,7 @@
   "id": "collect",
   "name": "Collect",
   "description": "Evidence collector for Windows PCs",
-  "order": 4,
+  "order": 5,
   "icon": "collect",
   "kind": "tool",
   "exe": "WodanCollect.exe"

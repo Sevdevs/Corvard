@@ -16,10 +16,11 @@
     forensics: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5"/></svg>',
     offense: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#fff"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>',
     console: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l4 4-4 4M12 17h7"/></svg>',
+    vault: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
     default: '<svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>'
   };
   var BG = { home: "linear-gradient(135deg,#8a6bff,#5a32f0)", forensics: "linear-gradient(135deg,#9b7bff,#5a32f0)",
-    offense: "linear-gradient(135deg,#ff7a59,#e8336b)", console: "linear-gradient(135deg,#2fd3a7,#1b8fd6)", default: "linear-gradient(135deg,#8a6bff,#3ba7e0)" };
+    offense: "linear-gradient(135deg,#ff7a59,#e8336b)", console: "linear-gradient(135deg,#2fd3a7,#1b8fd6)", vault: "linear-gradient(135deg,#3ad0c0,#2a6fdb)", default: "linear-gradient(135deg,#8a6bff,#3ba7e0)" };
   var STATE = { up: "Online", starting: "Starting…", down: "Not running", failed: "Didn't start" };
   var CSS = [
     ":host{font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;line-height:normal}",

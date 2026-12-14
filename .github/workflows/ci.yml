@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: ["Wodan Launcher", "Wodan Console", "Wodan Collect"]
+        app: ["Wodan Launcher", "Wodan Console", "Wodan Collect", "Wodan Vault"]
     defaults:
       run:
         working-directory: ${{ matrix.app }}
