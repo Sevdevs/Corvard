@@ -371,3 +371,10 @@ def test_without_httpx_stage_two_tries_both_schemes(app_client, engagement, invo
     calls = [json.loads(l) for l in invocations.read_text().splitlines() if l]
     args = next(c["args"] for c in calls if c["tool"] == "nuclei")
     assert "https://target.test" in args and "http://target.test" in args
+
+
+def test_report_shows_the_wodan_mark_without_a_company_logo(app_client, engagement):
+    scan = app_client.post("/api/scans", json={"target": "target.test", "engines": ["nmap"]}).json()
+    html = app_client.get(f"/api/scans/{scan['id']}/report?format=html").text
+    assert '<div class="mark"><svg' in html and "M3 5l4.5 14L12 9l4.5 10L21 5" in html
+    assert "{_MARK_SVG}" not in html

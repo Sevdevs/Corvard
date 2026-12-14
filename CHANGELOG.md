@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.13.4 (build 26.12.14.3)
+
+- Reports without a company logo show the Wodan "W" in their brand mark,
+  instead of an empty purple square.
+
 ## 2.13.3 (build 26.12.14.2)
 
 - **CSV exports can't carry spreadsheet formulas.** Much of a finding's text comes

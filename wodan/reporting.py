@@ -35,6 +35,11 @@ def _branding(data: dict) -> dict:
     }
 
 
+# The Wodan "W", shown when no company logo is set.
+_MARK_SVG = ('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" '
+             'stroke-linejoin="round" aria-hidden="true"><path d="M3 5l4.5 14L12 9l4.5 10L21 5"/></svg>')
+
+
 def _logo_data_uri(logo_path) -> str | None:
     if not logo_path:
         return None
@@ -258,7 +263,8 @@ def build_html(data: dict) -> str:
   h1 {{ font-size:26px; margin:0 0 4px; }} h2 {{ font-size:18px; margin:34px 0 12px; border-bottom:2px solid var(--brand); padding-bottom:6px; }}
   h3 {{ font-size:15px; margin:0; }}
   .brandbar {{ display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line); padding-bottom:16px; }}
-  .mark {{ width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#8a6bff,#5531e0); }}
+  .mark {{ width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#8a6bff,#5531e0); display:flex; align-items:center; justify-content:center; }}
+  .mark svg {{ width:20px; height:20px; }}
   .logo {{ max-height:44px; max-width:220px; }}
   .brandco {{ font-size:12px; font-weight:600; color:var(--brand); letter-spacing:.02em; }}
   .muted {{ color:var(--weak); }}
@@ -278,7 +284,7 @@ def build_html(data: dict) -> str:
   table.ff td {{ vertical-align:top; }}
   @media print {{ body {{ padding:0; }} h2 {{ page-break-after:avoid; }} }}
 </style></head><body>
-<div class="brandbar">{f'<img class="logo" src="{logo}" alt="{e(brand["company"])}">' if logo else '<div class="mark"></div>'}<div>
+<div class="brandbar">{f'<img class="logo" src="{logo}" alt="{e(brand["company"])}">' if logo else f'<div class="mark">{_MARK_SVG}</div>'}<div>
   <div class="brandco">{e(brand["company"])}</div><h1>Security Assessment Report</h1>
   <div class="muted">{e(scan.get("target", ""))} · generated {e(gen)}{f' · {e(brand["contact"])}' if brand["contact"] else ""}</div></div></div>
 
@@ -360,7 +366,8 @@ def build_retest_html(data: dict) -> str:
   body {{ font:14px/1.6 -apple-system,Segoe UI,Roboto,sans-serif; color:var(--ink); max-width:900px; margin:0 auto; padding:40px 28px; }}
   h1 {{ font-size:26px; margin:0 0 4px; }} h2 {{ font-size:18px; margin:30px 0 10px; border-bottom:2px solid var(--brand); padding-bottom:6px; }}
   .brandbar {{ display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line); padding-bottom:16px; }}
-  .mark {{ width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#8a6bff,#5531e0); }}
+  .mark {{ width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#8a6bff,#5531e0); display:flex; align-items:center; justify-content:center; }}
+  .mark svg {{ width:20px; height:20px; }}
   .logo {{ max-height:44px; max-width:220px; }} .brandco {{ font-size:12px; font-weight:600; color:var(--brand); }}
   .muted {{ color:var(--weak); }}
   .cards {{ display:flex; gap:10px; margin:16px 0; }}
@@ -373,7 +380,7 @@ def build_retest_html(data: dict) -> str:
   table.kv td:first-child {{ width:140px; color:var(--weak); }}
   @media print {{ body {{ padding:0; }} h2 {{ page-break-after:avoid; }} }}
 </style></head><body>
-<div class="brandbar">{f'<img class="logo" src="{logo}" alt="{e(brand["company"])}">' if logo else '<div class="mark"></div>'}<div>
+<div class="brandbar">{f'<img class="logo" src="{logo}" alt="{e(brand["company"])}">' if logo else f'<div class="mark">{_MARK_SVG}</div>'}<div>
   <div class="brandco">{e(brand["company"])}</div><h1>Re-test / Verification Report</h1>
   <div class="muted">{e(scan.get("target", ""))} · generated {e(_fmt(data.get("generated_at")))} · baseline: {baseline}</div></div></div>
 
