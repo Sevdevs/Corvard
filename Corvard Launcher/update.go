@@ -112,7 +112,7 @@ var protectedPrefixes = []string{
 	"Corvard Forensics/evidence-external/", "Corvard Forensics/.env",
 	"Corvard Offense/data/", "Corvard Offense/.env", "Corvard Offense/.venv/",
 	"Corvard Home/logs/", "Corvard Home/updates/", "Corvard Home/settings.json",
-	"Corvard Console/console-logs/", "Corvard Collect/Corvard-Collections/", "Corvard Collect/" + oldBrand + "-Collections/",
+	"Corvard Console/console-logs/", "Corvard Collect/Corvard-Collections/",
 	"Corvard Vault/vault/",
 }
 
@@ -269,43 +269,9 @@ type UpdateRecord struct {
 	Existed   []string `json:"existed"`             // files that were replaced or removed (backed up)
 	Added     []string `json:"added"`               // files the update created
 	Leftovers []string `json:"leftovers,omitempty"` // running programs moved aside (deleted later)
-	Moved     []Move   `json:"moved,omitempty"`     // folders that got their new name (by the update to 2.0)
 	Installed string   `json:"installed_utc"`
 	State     string   `json:"state"` // installed, kept, undone
 }
-
-// Move is one folder or file an update renamed, relative to the platform folder.
-type Move struct {
-	From string `json:"from"`
-	To   string `json:"to"`
-}
-
-// moveOne renames from to to inside root. It never replaces anything: an
-// empty folder in the way is removed, anything else is an error. Windows can
-// hold a folder for a moment after its programs stop, so it tries a few times.
-func moveOne(root, from, to string) error {
-	src, dst := filepath.Join(root, filepath.FromSlash(from)), filepath.Join(root, filepath.FromSlash(to))
-	if _, err := os.Lstat(dst); err == nil {
-		if !dirExists(dst) || os.Remove(dst) != nil { // Remove only succeeds on an empty folder
-			return fmt.Errorf("%s already exists, so %s was not moved over it", to, from)
-		}
-	}
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return err
-	}
-	var err error
-	for i := 0; i < moveTries; i++ {
-		if i > 0 {
-			time.Sleep(moveWait)
-		}
-		if err = os.Rename(src, dst); err == nil {
-			return nil
-		}
-	}
-	return fmt.Errorf("renaming %s to %s: %v (is a file in it open?)", from, to, err)
-}
-
-var moveTries, moveWait = 10, 500 * time.Millisecond
 
 func copyInto(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
@@ -435,16 +401,12 @@ func extract(e *zip.File, dst string) error {
 	return f.Close()
 }
 
-// restorable: a program file an update may put back or take away again.
-func restorable(p string) bool { return SafeReleasePath(p) == nil || p == oldBrand+".exe" }
-
 // RestoreBackup puts back the files an update replaced and removes the ones
-// it added, then gives the folders it renamed their old names back (with
-// whatever was added to them since).
+// it added.
 func RestoreBackup(root string, rec *UpdateRecord) error {
 	var errs []string
 	for _, p := range rec.Added {
-		if !restorable(p) {
+		if SafeReleasePath(p) != nil {
 			continue
 		}
 		t := filepath.Join(root, filepath.FromSlash(p))
@@ -456,7 +418,7 @@ func RestoreBackup(root string, rec *UpdateRecord) error {
 		}
 	}
 	for _, p := range rec.Existed {
-		if !restorable(p) {
+		if SafeReleasePath(p) != nil {
 			continue
 		}
 		t := filepath.Join(root, filepath.FromSlash(p))
@@ -468,12 +430,6 @@ func RestoreBackup(root string, rec *UpdateRecord) error {
 		if _, err := replaceFile(tmp, t); err != nil {
 			os.Remove(tmp)
 			errs = append(errs, p)
-		}
-	}
-	for i := len(rec.Moved) - 1; i >= 0; i-- {
-		mv := rec.Moved[i]
-		if err := moveOne(root, mv.To, mv.From); err != nil {
-			errs = append(errs, mv.From)
 		}
 	}
 	if len(errs) > 0 {
@@ -794,32 +750,11 @@ func trimNotes(s string) string {
 // CleanAside deletes programs an earlier install or restore moved aside
 // ("Corvard.exe.old-…" and the like) once nothing runs them any more.
 func CleanAside(root string) {
-	pats := []string{filepath.Join(root, "*.old-*"), filepath.Join(root, brand+" *", "*.old-*"), filepath.Join(root, oldBrand+" *", "*.old-*")}
+	pats := []string{filepath.Join(root, "*.old-*"), filepath.Join(root, "Corvard *", "*.old-*")}
 	for _, pat := range pats {
 		m, _ := filepath.Glob(pat)
 		for _, f := range m {
 			_ = os.Remove(f)
 		}
 	}
-}
-
-// TidyOldHome clears what the update to 2.0 left in Home's old folder once the backup
-// there is no longer the one kept: old backups and downloads go, the logs
-// move to Corvard Home, and the folder goes if nothing else is in it.
-func TidyOldHome(root string, rec *UpdateRecord) {
-	oldHome, home := filepath.Join(root, oldBrand+" Home"), filepath.Join(root, brand+" Home")
-	if !dirExists(oldHome) || homeDir(root) != home || fileExists(filepath.Join(oldHome, "VERSION")) {
-		return
-	}
-	if rec != nil {
-		if rel, err := filepath.Rel(oldHome, rec.Backup); err != nil || !strings.HasPrefix(rel, "..") {
-			return // going back still needs it
-		}
-	}
-	_ = os.RemoveAll(filepath.Join(oldHome, "updates"))
-	if dirExists(filepath.Join(oldHome, "logs")) {
-		_ = os.MkdirAll(filepath.Join(home, "logs"), 0o755)
-		_ = os.Rename(filepath.Join(oldHome, "logs"), filepath.Join(home, "logs", "before-corvard"))
-	}
-	_ = os.Remove(oldHome) // only if empty
 }

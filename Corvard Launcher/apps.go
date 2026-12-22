@@ -95,10 +95,6 @@ func discover(root string) (home *App, modules []App, problems []string, err err
 		if err != nil {
 			continue // not a Corvard app folder
 		}
-		if n := newFolderName(e.Name()); n != "" && fileExists(filepath.Join(root, n, manifestName)) {
-			problems = append(problems, fmt.Sprintf("%s: not used, because %s is here too", e.Name(), n))
-			continue
-		}
 		var a App
 		if err := json.Unmarshal(raw, &a); err != nil {
 			problems = append(problems, fmt.Sprintf("%s: %s is unreadable", e.Name(), manifestName))
@@ -128,11 +124,6 @@ func discover(root string) (home *App, modules []App, problems []string, err err
 			home = &h
 		} else {
 			modules = append(modules, a)
-		}
-	}
-	if home != nil && filepath.Base(home.dir) == brand+" Home" {
-		for _, old := range leftBehind(root) {
-			problems = append(problems, fmt.Sprintf("%s still holds your data from before the new name. Stop Corvard and move what is in it to %s", old, newFolderName(old)))
 		}
 	}
 	sort.Slice(modules, func(i, j int) bool {
@@ -239,11 +230,6 @@ func (a App) pathFallbacks() (env map[string]string, notes []string) {
 			p = filepath.Join(a.dir, p)
 		}
 		if st, err := os.Stat(p); err == nil && st.IsDir() {
-			continue
-		}
-		if q := followRename(p); q != "" {
-			env[k] = filepath.ToSlash(q)
-			notes = append(notes, fmt.Sprintf("%s: %s is now %s", a.Name, v, q))
 			continue
 		}
 		env[k] = a.OptionalPaths[k]

@@ -14,11 +14,6 @@ Corvard installs nothing unless the signature is valid for the public key built
 into Corvard.exe, the manifest names only Corvard's program files, and every file
 in the zip matches the manifest.
 
-Version 2.0.0 is the first under this name. An install from before 1.6.0 can't
-update to it and is replaced by hand: unzip 2.0.0 into a new folder and move
-the evidence, `.env` files and vault over. Home names any folder that still
-holds data.
-
 ## Steps
 
 1. Bump `Corvard Home/VERSION`, rebuild the Windows resources and `Corvard.exe`

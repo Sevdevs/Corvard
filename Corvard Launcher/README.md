@@ -18,7 +18,6 @@ Corvard.exe sits in the Corvard Platform folder and treats every subfolder that 
 
    Installing: the release's manifest must carry a valid Ed25519 signature from the Corvard release key (its public half is built into Corvard.exe), may only name Corvard's program files (never cases, evidence, settings, logs or `.env`), and every file in the downloaded zip must match its size and SHA-256 in the manifest. Only then are the apps stopped; the files being replaced are copied to `Corvard Home/updates/backup-<version>` first, and the new Corvard.exe is started. If it doesn't answer within three minutes, the backup is put back and the previous version started again. If it starts but an app doesn't, Home offers **Go back**. Releases are made with `release/` at the top of the repository.
 
-Updating from Corvard 1.0: the old Corvard Home container (nginx on port 8760) is removed automatically.
 
 Tools (`"kind": "tool"`, such as Corvard Collect) are never started by the control centre on its own.
 

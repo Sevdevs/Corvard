@@ -675,7 +675,7 @@ func collectOutput(mods []App) (dir, label string) {
 			if !filepath.IsAbs(p) && !(len(p) >= 3 && p[1] == ':') {
 				p = filepath.Join(m.dir, p)
 			}
-			if p = followRename(p); p != "" {
+			if dirExists(p) {
 				return filepath.Clean(p), "the external evidence folder (" + ext + ")"
 			}
 		}

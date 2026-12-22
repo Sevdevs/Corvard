@@ -15,7 +15,7 @@ import (
 func main() {
 	path := os.Getenv("CORVARD_VAULT_FILE")
 	if path == "" {
-		path = vaultPath("vault")
+		path = "vault/corvard.vault"
 	}
 	tok := os.Getenv("CORVARD_VAULT_TOKEN")
 	if tok == "" {

@@ -26,7 +26,7 @@ func main() {
 		k32.NewProc("SetConsoleTitleW").Call(uintptr(unsafe.Pointer(t)))
 	}
 	exe, _ := os.Executable()
-	path := vaultPath(filepath.Join(filepath.Dir(exe), "vault"))
+	path := filepath.Join(filepath.Dir(exe), "vault", "corvard.vault")
 	app := &App{v: NewVault(path), clip: newClipboard(), pwned: NewPwned(), token: newToken()}
 	l, err := listen()
 	if err != nil {

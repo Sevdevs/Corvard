@@ -67,9 +67,7 @@ def _key() -> bytes:
 
 
 def key_fingerprint() -> str:
-    # The label is as it was in the first version: it only makes the short id
-    # printed in reports, and reports already issued must keep matching.
-    return hashlib.sha256(b"wodan-evidence-key|" + _key()).hexdigest()[:16]
+    return hashlib.sha256(b"corvard-evidence-key|" + _key()).hexdigest()[:16]
 
 
 def _utc_iso(ts: dt.datetime | None) -> str:

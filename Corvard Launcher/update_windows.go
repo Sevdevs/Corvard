@@ -25,14 +25,6 @@ var (
 func updatesDir() string     { return filepath.Join(agentHome.dir, "updates") }
 func lastRecordPath() string { return filepath.Join(updatesDir(), "last.json") }
 
-// useHome points this control centre at Home's folder under its current name.
-func useHome(ag *Agent) {
-	agentHome.dir = homeDir(agentRoot)
-	ag.mu.Lock()
-	ag.settingsPath = filepath.Join(agentHome.dir, "settings.json")
-	ag.mu.Unlock()
-}
-
 // installUpdate downloads, checks and installs a release, then restarts
 // into it. Any failure before the restart leaves the running version as it
 // was (and starts its apps again if they were stopped).
@@ -64,7 +56,6 @@ func installUpdate(u *Updater, ag *Agent, a *Available) error {
 		restartApps(ag)
 		return fmt.Errorf("installing failed and nothing was changed: %v", err)
 	}
-	useHome(ag) // the update may have given Home's folder its new name
 	if err := SaveRecord(lastRecordPath(), rec); err != nil {
 		bad("Could not write the update record: %v", err)
 	}
@@ -87,7 +78,6 @@ func restoreUpdate(ag *Agent, rec *UpdateRecord) error {
 	if err := RestoreBackup(agentRoot, rec); err != nil {
 		return err
 	}
-	useHome(ag)
 	rec.State = "undone"
 	_ = SaveRecord(lastRecordPath(), rec)
 	ag.changeSettings(func(s *Settings) { s.Skipped = rec.To })
@@ -126,7 +116,6 @@ func relaunch(ag *Agent, expect string, rec *UpdateRecord) {
 	if err := RestoreBackup(agentRoot, rec); err != nil {
 		bad("Could not go back: %v", err)
 	}
-	useHome(ag)
 	rec.State = "undone"
 	_ = SaveRecord(lastRecordPath(), rec)
 	s := LoadSettings(filepath.Join(agentHome.dir, "settings.json"))
@@ -139,7 +128,7 @@ func relaunch(ag *Agent, expect string, rec *UpdateRecord) {
 }
 
 func spawnAgent() (*os.Process, error) {
-	cmd := exec.Command(filepath.Join(agentRoot, mainExe(agentRoot)), "-agent")
+	cmd := exec.Command(filepath.Join(agentRoot, "Corvard.exe"), "-agent")
 	cmd.Dir = agentRoot
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow | createNewProcessGroup}
 	if err := cmd.Start(); err != nil {
@@ -183,8 +172,6 @@ func afterUpdate(ag *Agent) {
 			}
 			CleanLeftovers(rec, updatesDir())
 			_ = os.RemoveAll(filepath.Join(updatesDir(), rec.To)) // the downloaded zip is no longer needed
-			_ = os.RemoveAll(filepath.Join(filepath.Dir(rec.Backup), rec.To))
-			TidyOldHome(agentRoot, rec)
 			CleanAside(agentRoot)
 			_ = SaveRecord(lastRecordPath(), rec)
 			if len(failed) > 0 {

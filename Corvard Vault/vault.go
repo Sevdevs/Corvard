@@ -75,6 +75,11 @@ func (h *fileHeader) aad() []byte {
 	return []byte(fmt.Sprintf("%s/%d/%s/%d/%s/%s", h.App, h.Format, h.KDF.Name, h.KDF.Iterations, h.KDF.Salt, h.Cipher))
 }
 
+// appLabel names the app inside a vault file. It is part of the encryption's
+// checked data, so it must never change: a vault opens only with the label it
+// was made with.
+const appLabel = "corvard-vault"
+
 // Payload is the decrypted content.
 type Payload struct {
 	Entries  []Entry  `json:"entries"`
@@ -242,7 +247,7 @@ func readHeader(path string) (fileHeader, error) {
 	if err != nil {
 		return h, err
 	}
-	if json.Unmarshal(b, &h) != nil || h.Format != fileFormat || (h.App != appLabel && h.App != oldAppLabel) || h.KDF.Name != kdfName ||
+	if json.Unmarshal(b, &h) != nil || h.Format != fileFormat || h.App != appLabel || h.KDF.Name != kdfName ||
 		h.Cipher != "aes-256-gcm" || h.KDF.Iterations < minIter || h.KDF.Iterations > maxIter {
 		return h, ErrDamaged
 	}

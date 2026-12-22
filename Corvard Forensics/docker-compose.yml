@@ -67,7 +67,7 @@ services:
     <<: *app
     command: ["celery", "-A", "corvard.worker:celery_app", "beat", "--loglevel=WARNING", "--schedule=/app/data/celerybeat-schedule"]
 
-# CORVARD_STORE: set in .env by Corvard when there is data from before 2.0.
+# CORVARD_STORE and CORVARD_DB_NAME (in .env) use existing storage under another name.
 volumes:
   corvard-pg:
     name: ${CORVARD_STORE:-corvard-forensics_corvard}-pg

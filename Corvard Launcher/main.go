@@ -289,7 +289,7 @@ func freePort(docker string, a App) error {
 	if other == "" {
 		return nil
 	}
-	if !isOurs(other) {
+	if !strings.HasPrefix(strings.ToLower(other), "corvard") {
 		return fmt.Errorf("port %s is used by another Docker project ('%s'); stop it in Docker Desktop", port, other)
 	}
 	if msgBox(fmt.Sprintf("An older copy of Corvard (Docker project '%s') is still running on port %s, so %s can't start.\n\n"+
@@ -302,19 +302,6 @@ func freePort(docker string, a App) error {
 	}
 	ok("Stopped '%s'", other)
 	return nil
-}
-
-// retireOldHome removes the Corvard Home container from Corvard 1.0 (nginx in
-// Docker on port 8760): Home is now served by Corvard.exe itself.
-func retireOldHome(docker string) {
-	out, err := quiet(20*time.Second, "", docker, "ps", "-a", "-q", "--filter", "label=com.docker.compose.project="+strings.ToLower(oldBrand)+"-home")
-	if err != nil || strings.TrimSpace(out) == "" {
-		return
-	}
-	step("Removing the old Corvard Home container (Home now runs inside Corvard.exe)")
-	if out, err := quiet(2*time.Minute, "", docker, "compose", "-p", strings.ToLower(oldBrand)+"-home", "down"); err != nil {
-		bad("Could not remove it: %v %s", err, lastLines(out, 3))
-	}
 }
 
 // ---- native apps (Windows programs such as Corvard Console) -------------------
@@ -430,8 +417,7 @@ func front(root string, home *App, modules []App, problems []string, err error) 
 		os.Exit(1)
 	}
 	_ = cmd.Process.Release()
-	// Home normally answers within a second. The first time after updating
-	// from Corvard 1.0, the old Home container has to be stopped first.
+	// Home normally answers within a second.
 	deadline := time.Now().Add(2 * time.Minute)
 	for {
 		if v, up := alive(*home); up && v == home.Version {
@@ -451,12 +437,14 @@ func front(root string, home *App, modules []App, problems []string, err error) 
 	time.Sleep(2500 * time.Millisecond)
 }
 
-func agentLogPath(root string) string { return filepath.Join(homeDir(root), "logs", "corvard.log") }
+func agentLogPath(root string) string {
+	return filepath.Join(filepath.Join(root, "Corvard Home"), "logs", "corvard.log")
+}
 
 // stopAgentProcess ends an older control centre (Corvard.exe -agent) started
 // from this folder, so the new version can serve Home.
 func stopAgentProcess(root string) {
-	script := "Get-CimInstance Win32_Process -Filter \"Name='Corvard.exe' OR Name='" + oldBrand + ".exe'\" | Where-Object { $_.ExecutablePath -in @((Join-Path $env:CORVARD_ROOT 'Corvard.exe'), (Join-Path $env:CORVARD_ROOT '" + oldBrand + ".exe')) -and $_.CommandLine -match '-agent' -and $_.ProcessId -ne $PID } | " +
+	script := "Get-CimInstance Win32_Process -Filter \"Name='Corvard.exe'\" | Where-Object { $_.ExecutablePath -ieq (Join-Path $env:CORVARD_ROOT 'Corvard.exe') -and $_.CommandLine -match '-agent' -and $_.ProcessId -ne $PID } | " +
 		"ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
 	cmd.Env = append(os.Environ(), "CORVARD_ROOT="+root)
@@ -465,24 +453,13 @@ func stopAgentProcess(root string) {
 	time.Sleep(time.Second)
 }
 
-// listenHome takes Home's port. If Corvard 1.0's Home container still holds it,
-// that container is removed first.
+// listenHome takes Home's port.
 func listenHome() (net.Listener, error) {
-	addr := fmt.Sprintf("127.0.0.1:%d", homePort)
-	l, err := net.Listen("tcp", addr)
-	if err == nil {
-		return l, nil
+	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", homePort))
+	if err != nil {
+		return nil, fmt.Errorf("port %d is in use by another program: %v", homePort, err)
 	}
-	if docker := findDocker(); docker != "" && dockerReady(docker) {
-		retireOldHome(docker)
-		for i := 0; i < 20; i++ {
-			if l, err = net.Listen("tcp", addr); err == nil {
-				return l, nil
-			}
-			time.Sleep(500 * time.Millisecond)
-		}
-	}
-	return nil, fmt.Errorf("port %d is in use by another program: %v", homePort, err)
+	return l, nil
 }
 
 func runAgent(root string, home App, modules []App, problems []string) {
@@ -570,8 +547,6 @@ func startApps(ag *Agent) {
 					ag.Fail(a.ID, shortReason(err))
 				}
 			}
-		} else {
-			retireOldHome(docker)
 		}
 	}
 	startEach(ag, docker, App.dockerd)
@@ -642,9 +617,6 @@ func startOne(docker string, a App) error {
 	}
 	if err := freePort(docker, a); err != nil {
 		return startErr{"its port is used by another program", err}
-	}
-	if err := adoptOldData(a, func(args ...string) (string, error) { return quiet(5*time.Minute, "", docker, args...) }); err != nil {
-		return startErr{"its earlier data could not be checked", err}
 	}
 	// Docker Desktop's storage is a virtual disk that reports its maximum
 	// size, not the free space on the drive it lives on. Tell the apps the

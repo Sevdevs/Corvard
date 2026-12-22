@@ -2,7 +2,7 @@
 
 ## 2.15.0 (build 26.12.22.4)
 
-- The folder is now `Corvard Offense`, with `Corvard.bat`, `corvard.sh` and `corvardctl.py`. Engagements and scans from earlier versions are found and used where they are.
+- The folder is now `Corvard Offense`, with `Corvard.bat`, `corvard.sh` and `corvardctl.py`.
 
 ## 2.14.2 (build 26.12.22.3)
 

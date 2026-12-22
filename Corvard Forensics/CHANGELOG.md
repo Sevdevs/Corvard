@@ -2,11 +2,11 @@
 
 ## 3.0.0.dev17
 
-- The folder is now `Corvard Forensics`. Cases and evidence copies from earlier versions are found and used where they are.
+- The folder is now `Corvard Forensics`.
 
 ## 3.0.0.dev16 — Corvard
 
-- **The platform is now called Corvard.** Evidence collected earlier keeps the tool name recorded with it, and cases, custody records and keys are unchanged.
+- **The platform is called Corvard.**
 
 ## 3.0.0.dev15 — full check
 
