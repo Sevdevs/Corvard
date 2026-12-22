@@ -28,6 +28,6 @@ can send commands to the device through it.
 Build (from any OS, Go standard library only):
 
     python3 ../Wodan\ Launcher/make_resources.py 1.1.0 --product "Wodan Console" --filename WodanConsole.exe --description "Wodan Console: serial console" --out .
-    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=1.1.1" -o WodanConsole.exe .
+    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=1.1.2" -o WodanConsole.exe .
 
 `go run .` on Linux or macOS serves the same page with a simulated switch.

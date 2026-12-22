@@ -90,6 +90,6 @@ From any OS, Go 1.24 standard library only:
 
     python3 ../Wodan\ Launcher/make_resources.py 1.0.0 --product "Wodan Vault" --filename WodanVault.exe --description "Wodan Vault: encrypted secrets" --out .
     go test ./
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.0.0" -o WodanVault.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.0.1" -o WodanVault.exe .
 
 `go run .` on Linux or macOS serves the same page (copying uses the browser).
