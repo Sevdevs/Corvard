@@ -139,7 +139,7 @@ elif tool == "katana":
             f.write(json.dumps(r) + "\n")
             print(json.dumps(r), flush=True)
 elif tool == "sslyze":
-    if os.environ.get("WODAN_FAKE_SSLYZE") == "clean_noncompliant":
+    if os.environ.get("CORVARD_FAKE_SSLYZE") == "clean_noncompliant":
         # A healthy server with nothing to flag. Real sslyze still exits 1
         # here because the server isn't compliant with its default policy.
         data = {"server_scan_results": [{"server_location": {"hostname": "target.test", "port": 443},

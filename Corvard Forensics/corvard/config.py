@@ -1,4 +1,4 @@
-"""Runtime configuration, read from environment variables (prefix WODAN_)
+"""Runtime configuration, read from environment variables (prefix CORVARD_)
 or a .env file next to the code."""
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="WODAN_", env_file=str(ROOT / ".env"), extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="CORVARD_", env_file=str(ROOT / ".env"), extra="ignore")
 
-    database_url: str = "postgresql+psycopg://wodan:wodan@127.0.0.1:5434/wodan"
+    database_url: str = "postgresql+psycopg://corvard:corvard@127.0.0.1:5434/corvard"
     redis_url: str = "redis://127.0.0.1:6381/0"
 
     # Local tool: never listens publicly. 8770 so it can run beside Corvard 2.x.
@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     # Corvard's verified working copies, one folder per case.
     evidence_dir: Path = ROOT / "evidence-store"
     # Optional second read-only evidence folder, usually on an external drive
-    # holding images too large to copy (set WODAN_EXTERNAL_EVIDENCE for Docker).
+    # holding images too large to copy (set CORVARD_EXTERNAL_EVIDENCE for Docker).
     # Evidence from here is always analysed in place.
     external_dir: Path = ROOT / "evidence-external"
     # Leave at least this much free in the evidence store; larger evidence is

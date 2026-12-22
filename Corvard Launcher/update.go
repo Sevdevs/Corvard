@@ -3,10 +3,10 @@ package main
 // Updates. The control centre asks GitHub for the latest release of the
 // Corvard repository. A release carries three files:
 //
-//	wodan-<version>.zip       every program file of that version
-//	wodan-<version>.json      the manifest: version, notes, and the SHA-256
+//	corvard-<version>.zip       every program file of that version
+//	corvard-<version>.json      the manifest: version, notes, and the SHA-256
 //	                          of the zip and of every file in it
-//	wodan-<version>.json.sig  an Ed25519 signature of the manifest
+//	corvard-<version>.json.sig  an Ed25519 signature of the manifest
 //
 // Corvard only offers a release whose manifest is signed by the key built in
 // below, and only installs a zip whose every byte matches that manifest. It
@@ -41,7 +41,7 @@ import (
 // maintainer's computer, outside the repository).
 const releasePublicKeyB64 = "fwBGZAO6lfdbkhBcsTNdz0wM195IpFSmT76+2Qjx/qA="
 
-const defaultReleaseRepo = "Sevdevs/Wodan"
+const defaultReleaseRepo = "Sevdevs/Corvard"
 
 func releasePublicKey() ed25519.PublicKey {
 	b, err := base64.StdEncoding.DecodeString(releasePublicKeyB64)
@@ -75,7 +75,7 @@ type ManifestFile struct {
 var (
 	semverRE  = regexp.MustCompile(`^(\d{1,4})\.(\d{1,4})\.(\d{1,4})$`)
 	sha256RE  = regexp.MustCompile(`^[0-9a-f]{64}$`)
-	zipNameRE = regexp.MustCompile(`^(?:corvard|wodan)-\d{1,4}\.\d{1,4}\.\d{1,4}\.zip$`)
+	zipNameRE = regexp.MustCompile(`^corvard-\d{1,4}\.\d{1,4}\.\d{1,4}\.zip$`)
 )
 
 const maxReleaseZip = 2 << 30
@@ -107,28 +107,18 @@ func CompareVersions(a, b string) int {
 
 // Paths an update may never write, however a release is made: the examiner's
 // cases, evidence, keys, logs and settings, and Corvard's own update records.
-var protectedPrefixes = bothNames(
-	"Wodan Forensics/data/", "Wodan Forensics/evidence-store/", "Wodan Forensics/evidence-inbox/",
-	"Wodan Forensics/evidence-external/", "Wodan Forensics/.env",
-	"Wodan Offense/data/", "Wodan Offense/.env", "Wodan Offense/.venv/",
-	"Wodan Home/logs/", "Wodan Home/updates/", "Wodan Home/settings.json",
-	"Wodan Console/console-logs/", "Wodan Collect/Wodan-Collections/", "Wodan Vault/vault/",
-)
-
-// bothNames lists each path as given and with the app folder's new name.
-func bothNames(old ...string) []string {
-	var out []string
-	for _, p := range old {
-		top, rest, _ := strings.Cut(p, "/")
-		out = append(out, p, newFolderName(top)+"/"+rest)
-	}
-	return append(out, "Wodan Collect/Corvard-Collections/", "Corvard Collect/Corvard-Collections/")
+var protectedPrefixes = []string{
+	"Corvard Forensics/data/", "Corvard Forensics/evidence-store/", "Corvard Forensics/evidence-inbox/",
+	"Corvard Forensics/evidence-external/", "Corvard Forensics/.env",
+	"Corvard Offense/data/", "Corvard Offense/.env", "Corvard Offense/.venv/",
+	"Corvard Home/logs/", "Corvard Home/updates/", "Corvard Home/settings.json",
+	"Corvard Console/console-logs/", "Corvard Collect/Corvard-Collections/", "Corvard Collect/" + oldBrand + "-Collections/",
+	"Corvard Vault/vault/",
 }
 
 // SafeReleasePath checks a path from a release: relative, forward slashes,
-// inside the platform folder (Corvard.exe or Wodan.exe, README.md, docs/ or
-// one of the "Corvard <app>" or "Wodan <app>" folders), and never a protected
-// one.
+// inside the platform folder (Corvard.exe, README.md, docs/ or one of the
+// "Corvard <app>" folders), and never a protected one.
 func SafeReleasePath(p string) error {
 	switch {
 	case p == "" || len(p) > 240:
@@ -146,9 +136,9 @@ func SafeReleasePath(p string) error {
 	}
 	top := strings.SplitN(p, "/", 2)[0]
 	switch {
-	case p == "Corvard.exe" || p == "Wodan.exe" || p == "README.md":
+	case p == "Corvard.exe" || p == "README.md":
 	case top == "docs" && strings.Contains(p, "/"):
-	case (strings.HasPrefix(top, "Corvard ") || strings.HasPrefix(top, "Wodan ")) && strings.Contains(p, "/"):
+	case strings.HasPrefix(top, "Corvard ") && strings.Contains(p, "/"):
 	default:
 		return fmt.Errorf("%q: outside the Corvard program folders", p)
 	}
@@ -181,7 +171,7 @@ func VerifyManifest(raw, sig []byte, pub ed25519.PublicKey) (*Manifest, error) {
 		return nil, fmt.Errorf("release manifest format %d is newer than this Corvard understands", m.Format)
 	case !semverRE.MatchString(m.Version):
 		return nil, errors.New("the release has no proper version number")
-	case (m.Zip.Name != "corvard-"+m.Version+".zip" && m.Zip.Name != "wodan-"+m.Version+".zip") || !zipNameRE.MatchString(m.Zip.Name):
+	case m.Zip.Name != "corvard-"+m.Version+".zip" || !zipNameRE.MatchString(m.Zip.Name):
 		return nil, errors.New("the release's zip has an unexpected name")
 	case m.Zip.Size <= 0 || m.Zip.Size > maxReleaseZip || !sha256RE.MatchString(m.Zip.SHA256):
 		return nil, errors.New("the release's zip size or hash is missing")
@@ -206,16 +196,8 @@ func VerifyManifest(raw, sig []byte, pub ed25519.PublicKey) (*Manifest, error) {
 			return nil, fmt.Errorf("%q: both shipped and removed", r)
 		}
 	}
-	newNames, oldNames := seen["corvard.exe"] && seen["corvard home/version"], seen["wodan.exe"] && seen["wodan home/version"]
-	if !newNames && !oldNames {
-		return nil, errors.New("the release is missing the platform program or Corvard Home's version")
-	}
-	// One set of names or the other: a release holding both would leave two
-	// copies of an app, one of them without its data.
-	for p := range seen {
-		if (newNames && (p == "wodan.exe" || strings.HasPrefix(p, "wodan "))) || (!newNames && (p == "corvard.exe" || strings.HasPrefix(p, "corvard "))) {
-			return nil, fmt.Errorf("%q: the release mixes old and new names", p)
-		}
+	if !seen["corvard.exe"] || !seen["corvard home/version"] {
+		return nil, errors.New("the release is missing Corvard.exe or Corvard Home's version")
 	}
 	return &m, nil
 }
@@ -287,7 +269,7 @@ type UpdateRecord struct {
 	Existed   []string `json:"existed"`             // files that were replaced or removed (backed up)
 	Added     []string `json:"added"`               // files the update created
 	Leftovers []string `json:"leftovers,omitempty"` // running programs moved aside (deleted later)
-	Moved     []Move   `json:"moved,omitempty"`     // folders that got their new name
+	Moved     []Move   `json:"moved,omitempty"`     // folders that got their new name (by the update to 2.0)
 	Installed string   `json:"installed_utc"`
 	State     string   `json:"state"` // installed, kept, undone
 }
@@ -296,47 +278,6 @@ type UpdateRecord struct {
 type Move struct {
 	From string `json:"from"`
 	To   string `json:"to"`
-}
-
-// homeStays are Corvard Home's folders that are in use during an update (the
-// open log, the download and the backup). They stay under the old name;
-// TidyOldHome brings the logs over once the old backup isn't needed any more.
-var homeStays = map[string]bool{"logs": true, "updates": true}
-
-// planMoves lists the renames that bring root to the names release m uses.
-// The app folders move whole, so evidence, cases, settings and anything else
-// kept in them goes along; nothing is copied, whatever its size.
-func planMoves(root string, m *Manifest) ([]Move, error) {
-	ships := map[string]bool{}
-	for _, f := range m.Files {
-		top, _, _ := strings.Cut(f.Path, "/")
-		ships[strings.ToLower(top)] = true
-	}
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		return nil, err
-	}
-	var out []Move
-	for _, e := range entries {
-		to := newFolderName(e.Name())
-		if to == "" || !e.IsDir() || !ships[strings.ToLower(to)] {
-			continue
-		}
-		if e.Name() != oldBrand+" Home" {
-			out = append(out, Move{e.Name(), to})
-			continue
-		}
-		inside, err := os.ReadDir(filepath.Join(root, e.Name()))
-		if err != nil {
-			return nil, err
-		}
-		for _, x := range inside {
-			if !homeStays[strings.ToLower(x.Name())] && !strings.Contains(x.Name(), ".old-") {
-				out = append(out, Move{e.Name() + "/" + x.Name(), to + "/" + x.Name()})
-			}
-		}
-	}
-	return out, nil
 }
 
 // moveOne renames from to to inside root. It never replaces anything: an
@@ -366,21 +307,11 @@ func moveOne(root, from, to string) error {
 
 var moveTries, moveWait = 10, 500 * time.Millisecond
 
-// movedPath is where p is after the moves in rec.
-func (rec *UpdateRecord) movedPath(p string) string {
-	for _, mv := range rec.Moved {
-		if p == mv.From || strings.HasPrefix(p, mv.From+"/") {
-			return mv.To + p[len(mv.From):]
-		}
-	}
-	return p
-}
-
 func copyInto(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
-	tmp := dst + ".wodan-tmp"
+	tmp := dst + ".corvard-tmp"
 	if err := copyFile(src, tmp); err != nil {
 		os.Remove(tmp)
 		return err
@@ -389,7 +320,7 @@ func copyInto(src, dst string) error {
 }
 
 // replaceFile moves newPath over target. A program that is running (the
-// control centre's own Wodan.exe) can't be overwritten on Windows but can be
+// control centre's own Corvard.exe) can't be overwritten on Windows but can be
 // renamed, so it is moved aside first and deleted after the restart.
 func replaceFile(newPath, target string) (leftover string, err error) {
 	if err = os.Rename(newPath, target); err == nil {
@@ -414,10 +345,6 @@ func replaceFile(newPath, target string) (leftover string, err error) {
 func ApplyUpdate(root, zipPath string, m *Manifest, from, backupDir string) (rec *UpdateRecord, err error) {
 	rec = &UpdateRecord{From: from, To: m.Version, Backup: backupDir, Installed: time.Now().UTC().Format(time.RFC3339), State: "installed"}
 	_ = os.RemoveAll(backupDir)
-	moves, err := planMoves(root, m)
-	if err != nil {
-		return nil, err
-	}
 	defer func() {
 		if err != nil {
 			if e := RestoreBackup(root, rec); e != nil {
@@ -426,25 +353,11 @@ func ApplyUpdate(root, zipPath string, m *Manifest, from, backupDir string) (rec
 			rec = nil
 		}
 	}()
-	for _, mv := range moves {
-		if err = moveOne(root, mv.From, mv.To); err != nil {
-			return rec, err
-		}
-		rec.Moved = append(rec.Moved, mv)
-	}
-	paths, shipped := []string{}, map[string]bool{}
+	paths := []string{}
 	for _, f := range m.Files {
 		paths = append(paths, f.Path)
-		shipped[strings.ToLower(f.Path)] = true
 	}
-	// Files to remove are listed under the names the previous version had.
-	var remove []string
-	for _, r := range m.Remove {
-		if r = rec.movedPath(r); !shipped[strings.ToLower(r)] {
-			remove = append(remove, r)
-		}
-	}
-	paths = append(paths, remove...)
+	paths = append(paths, m.Remove...)
 	for _, p := range paths {
 		if err = SafeReleasePath(p); err != nil { // checked again: never trust a caller
 			return rec, err
@@ -455,7 +368,7 @@ func ApplyUpdate(root, zipPath string, m *Manifest, from, backupDir string) (rec
 				return rec, fmt.Errorf("backing up %s: %v", p, err)
 			}
 			rec.Existed = append(rec.Existed, p)
-		} else if !contains(remove, p) {
+		} else if !contains(m.Remove, p) {
 			rec.Added = append(rec.Added, p)
 		}
 	}
@@ -475,7 +388,7 @@ func ApplyUpdate(root, zipPath string, m *Manifest, from, backupDir string) (rec
 		if err = os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return rec, err
 		}
-		tmp := target + ".wodan-new"
+		tmp := target + ".corvard-new"
 		if err = extract(e, tmp); err != nil {
 			os.Remove(tmp)
 			return rec, fmt.Errorf("writing %s: %v", e.Name, err)
@@ -489,7 +402,7 @@ func ApplyUpdate(root, zipPath string, m *Manifest, from, backupDir string) (rec
 			rec.Leftovers = append(rec.Leftovers, left)
 		}
 	}
-	for _, r := range remove {
+	for _, r := range m.Remove {
 		t := filepath.Join(root, filepath.FromSlash(r))
 		if err2 := os.Remove(t); err2 != nil && !os.IsNotExist(err2) {
 			aside := fmt.Sprintf("%s.old-%d", t, time.Now().UnixNano())
@@ -522,13 +435,16 @@ func extract(e *zip.File, dst string) error {
 	return f.Close()
 }
 
+// restorable: a program file an update may put back or take away again.
+func restorable(p string) bool { return SafeReleasePath(p) == nil || p == oldBrand+".exe" }
+
 // RestoreBackup puts back the files an update replaced and removes the ones
 // it added, then gives the folders it renamed their old names back (with
 // whatever was added to them since).
 func RestoreBackup(root string, rec *UpdateRecord) error {
 	var errs []string
 	for _, p := range rec.Added {
-		if SafeReleasePath(p) != nil {
+		if !restorable(p) {
 			continue
 		}
 		t := filepath.Join(root, filepath.FromSlash(p))
@@ -540,11 +456,11 @@ func RestoreBackup(root string, rec *UpdateRecord) error {
 		}
 	}
 	for _, p := range rec.Existed {
-		if SafeReleasePath(p) != nil {
+		if !restorable(p) {
 			continue
 		}
 		t := filepath.Join(root, filepath.FromSlash(p))
-		tmp := t + ".wodan-new"
+		tmp := t + ".corvard-new"
 		if err := copyInto(filepath.Join(rec.Backup, filepath.FromSlash(p)), tmp); err != nil {
 			errs = append(errs, p)
 			continue
@@ -689,9 +605,6 @@ func (u *Updater) Latest(ctx context.Context) (*Available, error) {
 		urls[a.Name] = a.URL
 	}
 	base := "corvard-" + v
-	if urls[base+".json"] == "" {
-		base = "wodan-" + v // releases up to 1.6
-	}
 	if urls[base+".json"] == "" || urls[base+".json.sig"] == "" || urls[base+".zip"] == "" {
 		return nil, fmt.Errorf("release %s is missing its files", rel.Tag)
 	}
@@ -781,7 +694,7 @@ func (u *Updater) Download(ctx context.Context, a *Available, dir string, progre
 
 // ---- settings -------------------------------------------------------------------
 
-// Settings are this computer's update choices (Wodan Home/settings.json).
+// Settings are this computer's update choices (Corvard Home/settings.json).
 type Settings struct {
 	CheckUpdates bool   `json:"check_updates"`
 	Skipped      string `json:"skipped_version,omitempty"`
@@ -817,7 +730,7 @@ func (s Settings) ShouldOffer(version string, now time.Time) bool {
 	return true
 }
 
-// LoadRecord / SaveRecord keep the last install (Wodan Home/updates/last.json).
+// LoadRecord / SaveRecord keep the last install (Corvard Home/updates/last.json).
 func LoadRecord(p string) *UpdateRecord {
 	b, err := os.ReadFile(p)
 	if err != nil {
@@ -879,9 +792,9 @@ func trimNotes(s string) string {
 }
 
 // CleanAside deletes programs an earlier install or restore moved aside
-// ("Wodan.exe.old-…" and the like) once nothing runs them any more.
+// ("Corvard.exe.old-…" and the like) once nothing runs them any more.
 func CleanAside(root string) {
-	pats := []string{filepath.Join(root, "*.old-*"), filepath.Join(root, "Wodan *", "*.old-*"), filepath.Join(root, "Corvard *", "*.old-*")}
+	pats := []string{filepath.Join(root, "*.old-*"), filepath.Join(root, brand+" *", "*.old-*"), filepath.Join(root, oldBrand+" *", "*.old-*")}
 	for _, pat := range pats {
 		m, _ := filepath.Glob(pat)
 		for _, f := range m {
@@ -890,7 +803,7 @@ func CleanAside(root string) {
 	}
 }
 
-// TidyOldHome clears what an update left in "Wodan Home" once the backup
+// TidyOldHome clears what the update to 2.0 left in Home's old folder once the backup
 // there is no longer the one kept: old backups and downloads go, the logs
 // move to Corvard Home, and the folder goes if nothing else is in it.
 func TidyOldHome(root string, rec *UpdateRecord) {

@@ -11,15 +11,15 @@ RUN git clone --depth 1 --branch "${HAYABUSA_TAG}" https://github.com/Yamato-Sec
  && mkdir -p /rules && cd /rules && git init -q \
  && git remote add origin https://github.com/Yamato-Security/hayabusa-rules.git \
  && git fetch -q --depth 1 origin "${RULES_COMMIT}" && git checkout -q FETCH_HEAD \
- && printf '%s (%s)\n' "$(git rev-parse --short HEAD)" "$(git log -1 --format=%cs)" > .wodan-rules-version \
+ && printf '%s (%s)\n' "$(git rev-parse --short HEAD)" "$(git log -1 --format=%cs)" > .corvard-rules-version \
  && rm -rf .git
 
 # ---- runtime ------------------------------------------------------------------
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    WODAN_INBOX_DIR=/inbox WODAN_EVIDENCE_DIR=/evidence \
-    WODAN_DATA_DIR=/app/data WODAN_VOL_CACHE_DIR=/cache/volatility \
-    WODAN_HAYABUSA_PATH=/usr/local/bin/hayabusa WODAN_HAYABUSA_RULES_DIR=/opt/hayabusa/rules
+    CORVARD_INBOX_DIR=/inbox CORVARD_EVIDENCE_DIR=/evidence \
+    CORVARD_DATA_DIR=/app/data CORVARD_VOL_CACHE_DIR=/cache/volatility \
+    CORVARD_HAYABUSA_PATH=/usr/local/bin/hayabusa CORVARD_HAYABUSA_RULES_DIR=/opt/hayabusa/rules
 COPY --from=hayabusa /src/target/release/hayabusa /usr/local/bin/hayabusa
 COPY --from=hayabusa /rules /opt/hayabusa/rules
 # Pango and fonts for the PDF report (WeasyPrint)
@@ -33,9 +33,9 @@ RUN pip install -r /app/requirements.txt \
  && hayabusa help | head -1 \
  && target-query --version
 WORKDIR /app
-COPY wodan/ /app/wodan/
+COPY corvard/ /app/corvard/
 COPY frontend/ /app/frontend/
 COPY VERSION /app/VERSION
 RUN mkdir -p /app/data /evidence /cache/volatility /inbox
 EXPOSE 8770
-CMD ["uvicorn", "wodan.main:app", "--host", "0.0.0.0", "--port", "8770", "--log-level", "warning"]
+CMD ["uvicorn", "corvard.main:app", "--host", "0.0.0.0", "--port", "8770", "--log-level", "warning"]

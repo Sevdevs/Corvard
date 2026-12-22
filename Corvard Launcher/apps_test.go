@@ -32,9 +32,9 @@ func mkApp(t *testing.T, root, folder, manifest, version string, compose bool) {
 
 func TestDiscoverFindsHomeAndOrdersModules(t *testing.T) {
 	root := t.TempDir()
-	mkApp(t, root, "Corvard Home", `{"id":"home","role":"home","name":"Corvard Home","url":"http://127.0.0.1:8760/","health":"http://127.0.0.1:8760/healthz.json","project":"wodan-home"}`, "1.0.0", true)
-	mkApp(t, root, "Corvard Offense", `{"id":"offense","name":"Offense","order":2,"url":"u","health":"h","project":"wodan"}`, "2.13.1", true)
-	mkApp(t, root, "Corvard Forensics", `{"id":"forensics","name":"Forensics","order":1,"url":"u","health":"h","project":"wodan-forensics"}`, "3.0.0.dev1", true)
+	mkApp(t, root, "Corvard Home", `{"id":"home","role":"home","name":"Corvard Home","url":"http://127.0.0.1:8760/","health":"http://127.0.0.1:8760/healthz.json","project":"corvard-home"}`, "1.0.0", true)
+	mkApp(t, root, "Corvard Offense", `{"id":"offense","name":"Offense","order":2,"url":"u","health":"h","project":"corvard"}`, "2.13.1", true)
+	mkApp(t, root, "Corvard Forensics", `{"id":"forensics","name":"Forensics","order":1,"url":"u","health":"h","project":"corvard-forensics"}`, "3.0.0.dev1", true)
 	mkApp(t, root, "New folder", "", "", false)                                                          // ignored: not an app
 	mkApp(t, root, "Broken", `{"id":"x"`, "", true)                                                      // bad JSON
 	mkApp(t, root, "NoCompose", `{"id":"y","name":"Y","url":"u","health":"h","project":"p"}`, "", false) // missing compose
@@ -75,14 +75,14 @@ func TestCurrentNeedsMatchingVersion(t *testing.T) {
 }
 
 func TestPortAndHolder(t *testing.T) {
-	a := App{URL: "http://127.0.0.1:8770/", Project: "wodan-forensics"}
+	a := App{URL: "http://127.0.0.1:8770/", Project: "corvard-forensics"}
 	if a.port() != "8770" {
 		t.Fatalf("port %q", a.port())
 	}
-	if h := otherHolder("wodan-forensics\n", a.Project); h != "" {
+	if h := otherHolder("corvard-forensics\n", a.Project); h != "" {
 		t.Fatalf("own project is not a holder: %q", h)
 	}
-	if h := otherHolder("\nwodan-platform\r\n", a.Project); h != "wodan-platform" {
+	if h := otherHolder("\ncorvard-platform\r\n", a.Project); h != "corvard-platform" {
 		t.Fatalf("holder %q", h)
 	}
 }
@@ -93,7 +93,7 @@ func TestPathFallbacks(t *testing.T) {
 	if err := os.Mkdir(ext, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	a := App{Name: "Forensics", dir: dir, OptionalPaths: map[string]string{"WODAN_EXTERNAL_EVIDENCE": "./evidence-external"}}
+	a := App{Name: "Forensics", dir: dir, OptionalPaths: map[string]string{"CORVARD_EXTERNAL_EVIDENCE": "./evidence-external"}}
 	if env, notes := a.pathFallbacks(); len(env) != 0 || len(notes) != 0 {
 		t.Fatalf("no .env: %v %v", env, notes)
 	}
@@ -102,16 +102,16 @@ func TestPathFallbacks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write("# external drive\r\nWODAN_EXTERNAL_EVIDENCE=\"" + ext + "\"\r\n")
+	write("# external drive\r\nCORVARD_EXTERNAL_EVIDENCE=\"" + ext + "\"\r\n")
 	if env, _ := a.pathFallbacks(); len(env) != 0 {
 		t.Fatalf("present folder replaced: %v", env)
 	}
-	write("WODAN_EXTERNAL_EVIDENCE=" + filepath.Join(dir, "unplugged") + "\n")
+	write("CORVARD_EXTERNAL_EVIDENCE=" + filepath.Join(dir, "unplugged") + "\n")
 	env, notes := a.pathFallbacks()
-	if env["WODAN_EXTERNAL_EVIDENCE"] != "./evidence-external" || len(notes) != 1 {
+	if env["CORVARD_EXTERNAL_EVIDENCE"] != "./evidence-external" || len(notes) != 1 {
 		t.Fatalf("missing folder: %v %v", env, notes)
 	}
-	write("WODAN_EXTERNAL_EVIDENCE=drive\n") // relative to the app folder
+	write("CORVARD_EXTERNAL_EVIDENCE=drive\n") // relative to the app folder
 	if env, _ := a.pathFallbacks(); len(env) != 0 {
 		t.Fatalf("relative folder: %v", env)
 	}
@@ -119,7 +119,7 @@ func TestPathFallbacks(t *testing.T) {
 
 func TestDiscoverNativeAppsAndTools(t *testing.T) {
 	root := t.TempDir()
-	mkApp(t, root, "Corvard Home", `{"id":"home","role":"home","name":"Corvard Home","url":"u","health":"h","project":"wodan-home"}`, "1.1.0", true)
+	mkApp(t, root, "Corvard Home", `{"id":"home","role":"home","name":"Corvard Home","url":"u","health":"h","project":"corvard-home"}`, "1.1.0", true)
 	mkApp(t, root, "Corvard Console", `{"id":"console","name":"Console","order":3,"kind":"native","exe":"CorvardConsole.exe","args":["-background"],"url":"http://127.0.0.1:8790/","health":"http://127.0.0.1:8790/healthz"}`, "1.1.0", false)
 	os.WriteFile(filepath.Join(root, "Corvard Console", "CorvardConsole.exe"), []byte("x"), 0o644)
 	mkApp(t, root, "Corvard Collect", `{"id":"collect","name":"Collect","order":4,"kind":"tool","exe":"CorvardCollect.exe"}`, "1.0.2", false)

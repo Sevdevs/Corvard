@@ -1,3 +1,3 @@
-module wodan-vault
+module corvard-vault
 
 go 1.24

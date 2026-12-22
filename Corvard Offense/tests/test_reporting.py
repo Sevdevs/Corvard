@@ -1,6 +1,6 @@
 import io
 
-from wodan import reporting
+from corvard import reporting
 
 DATA = {
     "scan": {"target": "lab.test", "engines": ["httpx", "nuclei"], "status": "completed",
@@ -53,7 +53,7 @@ def test_docx_report_is_a_valid_openxml_document():
 
 # ---- white-label branding ----------------------------------------------
 
-def test_report_defaults_to_wodan_branding():
+def test_report_defaults_to_corvard_branding():
     html = reporting.build_html(DATA)
     assert "Corvard" in html                       # default company + generator credit
     assert "--brand:#5c38f0" in html             # default accent

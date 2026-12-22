@@ -117,7 +117,7 @@ def wait_healthy(timeout=300):
 
 def cmd_start(args):
     ensure_docker()
-    env = {"WODAN_INSTALL_EXPLOIT_TOOLS": "true"} if args.exploit_tools else {}
+    env = {"CORVARD_INSTALL_EXPLOIT_TOOLS": "true"} if args.exploit_tools else {}
     if args.exploit_tools:
         say("Building with exploit tools (Metasploit + OWASP ZAP) — the first build is large.")
     else:
@@ -164,7 +164,7 @@ def cmd_update(args):
         run(["git", "pull", "--ff-only"], check=False)
     else:
         say("Not a git checkout — skipping pull.")
-    env = {"WODAN_INSTALL_EXPLOIT_TOOLS": "true"} if args.exploit_tools else {}
+    env = {"CORVARD_INSTALL_EXPLOIT_TOOLS": "true"} if args.exploit_tools else {}
     ensure_docker()
     run(compose("up", "-d", "--build"), env=env)
     wait_healthy()

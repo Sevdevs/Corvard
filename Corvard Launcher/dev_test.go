@@ -1,6 +1,6 @@
 package main
 
-// go test -run TestDevServer with WODAN_DEV=<seconds> serves Corvard Home with
+// go test -run TestDevServer with CORVARD_DEV=<seconds> serves Corvard Home with
 // pretend apps on 127.0.0.1:8760, for looking at the page in a browser.
 
 import (
@@ -16,9 +16,9 @@ import (
 )
 
 func TestDevServer(t *testing.T) {
-	secs, _ := strconv.Atoi(os.Getenv("WODAN_DEV"))
+	secs, _ := strconv.Atoi(os.Getenv("CORVARD_DEV"))
 	if secs <= 0 {
-		t.Skip("set WODAN_DEV=<seconds> to run")
+		t.Skip("set CORVARD_DEV=<seconds> to run")
 	}
 	home := App{ID: "home", Role: "home", Version: "1.1.0", dir: filepath.Join("..", "Corvard Home")}
 	mods := []App{

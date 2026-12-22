@@ -15,7 +15,7 @@ the moment you double-click Corvard.exe and shows each app coming online.
   Alt+1 to Alt+9 jump to an app). Apps include it from
   `http://127.0.0.1:8760/nav.js`; it shows nothing when Corvard isn't running.
 - `logs/corvard.log`: what the control centre did (starting, stopping, problems).
-- To add an app: give its folder a `wodan-app.json` (copy one from Corvard
+- To add an app: give its folder a `corvard-app.json` (copy one from Corvard
   Forensics). Apps come in three kinds (`kind`): Docker apps (the default),
   native Windows programs started in the background (Corvard Console), and tools
   you run yourself (Corvard Collect). Tile icons are in `ICONS` in

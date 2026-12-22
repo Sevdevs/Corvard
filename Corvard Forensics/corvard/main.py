@@ -39,17 +39,17 @@ def _allowed_hosts() -> set[str]:
 
 @app.middleware("http")
 async def local_only_guard(request: Request, call_next):
-    # Reject anything not addressed to the loopback host (DNS-rebinding guard).
     host = (request.headers.get("host") or "").lower()
     if host not in _allowed_hosts():
         return JSONResponse({"detail": "Corvard only accepts requests addressed to localhost."}, status_code=403)
-    # Browsers say where a request comes from: another website (or another
-    # local app) must not reach the API, not even with a plain link or image.
+    # Browsers say where a request comes from. Another website (or another
+    # local app) must not reach the API, not even with a plain link or image:
+    # some reads, such as building a report, are recorded in the chain of custody.
     site = request.headers.get("sec-fetch-site", "")
     if request.url.path.startswith("/api/") and site not in ("", "same-origin", "none"):
         return JSONResponse({"detail": "Requests from other websites are not accepted."}, status_code=403)
     if request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS"):
-        supplied = request.headers.get("x-wodan-token", "")
+        supplied = request.headers.get("x-corvard-token", "")
         if not hmac.compare_digest(supplied, CSRF_TOKEN):
             return JSONResponse({"detail": "Missing or invalid local security token. Reload the page."}, status_code=403)
     response = await call_next(request)
@@ -75,8 +75,14 @@ async def invalid_request(_: Request, exc: RequestValidationError):
 
 @app.get("/healthz", include_in_schema=False)
 async def healthz():
-    """Cheap liveness check for Corvard.exe and the Corvard home screen."""
     return {"ok": True, "version": __version__}
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    from fastapi.responses import FileResponse
+
+    return FileResponse(FRONTEND / "corvard.svg", media_type="image/svg+xml")
 
 
 app.include_router(router)
@@ -86,5 +92,5 @@ app.mount("/static", StaticFiles(directory=str(FRONTEND)), name="static")
 @app.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def index():
     html = (FRONTEND / "index.html").read_text(encoding="utf-8")
-    html = html.replace("__WODAN_TOKEN__", CSRF_TOKEN).replace("__WODAN_VERSION__", __version__)
+    html = html.replace("__CORVARD_TOKEN__", CSRF_TOKEN).replace("__CORVARD_VERSION__", __version__)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})

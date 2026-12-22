@@ -7,10 +7,10 @@ import contextlib
 from sqlalchemy import event, select
 from sqlalchemy.exc import IntegrityError
 
-from wodan import notify, orchestrator
-from wodan.db import get_engine, session_scope
-from wodan.engines.base import AssetData, EngineResult, FindingData
-from wodan.models import Asset, EngineRun, Finding, Scan, utcnow
+from corvard import notify, orchestrator
+from corvard.db import get_engine, session_scope
+from corvard.engines.base import AssetData, EngineResult, FindingData
+from corvard.models import Asset, EngineRun, Finding, Scan, utcnow
 
 
 @contextlib.contextmanager
@@ -257,7 +257,7 @@ def test_scan_list_query_count_is_flat(app_client, engagement):
 
 
 def test_stream_snapshot_uses_eager_runs(app_client, engagement):
-    from wodan.api import _recent_scans, scan_out
+    from corvard.api import _recent_scans, scan_out
 
     for _ in range(5):
         _new_scan(engagement["id"])
@@ -277,7 +277,7 @@ def _old_log(path, n):
 
 
 def test_log_tail_matches_whole_file_read(tmp_path):
-    from wodan.api import _tail_log_lines
+    from corvard.api import _tail_log_lines
 
     parts = []
     for i in range(700):
@@ -301,7 +301,7 @@ def test_log_tail_matches_whole_file_read(tmp_path):
 # ---- notify: no sinks means no database work ------------------------------
 
 def test_notify_without_sinks_skips_database(app_client, engagement):
-    from wodan.config import Settings
+    from corvard.config import Settings
 
     scan_id, _ = _new_scan(engagement["id"])
     s = Settings(

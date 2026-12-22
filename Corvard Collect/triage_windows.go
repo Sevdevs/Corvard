@@ -130,7 +130,7 @@ func CollectTriage(dest, drive string, log func(string, ...any)) (*Output, *Tria
 	info := &TriageInfo{Source: source, Counts: map[string]int{}}
 	tw := &triageWriter{zw: zip.NewWriter(hw), info: info, log: log}
 	list := func(dir string) ([]os.DirEntry, error) { return os.ReadDir(root + filepath.FromSlash(dir)) }
-	tmp, _ := os.MkdirTemp("", "wodan-triage")
+	tmp, _ := os.MkdirTemp("", "corvard-triage")
 	defer os.RemoveAll(tmp)
 
 	for _, tg := range Targets {

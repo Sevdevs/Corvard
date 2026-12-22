@@ -21,7 +21,7 @@ const pass = "correct horse battery"
 
 func testVault(t *testing.T) *Vault {
 	t.Helper()
-	v := NewVault(filepath.Join(t.TempDir(), "vault", "wodan.vault"))
+	v := NewVault(filepath.Join(t.TempDir(), "vault", "corvard.vault"))
 	if err := v.Create(pass); err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestDamagedFileFallsBackToBackup(t *testing.T) {
 	v.Save(Entry{Title: "first", Secret: "1"}, true)
 	v.Save(Entry{Title: "second", Secret: "2"}, true) // .bak now holds the vault with "first" only
 	v.Lock()
-	os.WriteFile(v.path, []byte(`{"format":1,"app":"wodan-vault"`), 0o600) // a save cut off half way
+	os.WriteFile(v.path, []byte(`{"format":1,"app":"corvard-vault"`), 0o600) // a save cut off half way
 	if err := v.Unlock(pass); err != nil {
 		t.Fatal(err)
 	}

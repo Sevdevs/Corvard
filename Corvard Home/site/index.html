@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Corvard</title>
-<link rel="icon" href="wodan.svg" type="image/svg+xml">
+<link rel="icon" href="corvard.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script>try { const t = localStorage.getItem("wodan-home-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<script>try { const t = localStorage.getItem("corvard-home-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
 <style>
   :root {
     --bg: #0d0b16; --glow: rgba(98, 64, 255, .28); --glow2: rgba(150, 70, 255, .10);
@@ -221,7 +221,7 @@ let S = null, lastRender = "", lastBanner = "", stopping = false, updating = "",
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { ...opts, cache: "no-store",
-    headers: { "X-Wodan-Token": TOKEN, ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+    headers: { "X-Corvard-Token": TOKEN, ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
   if (r.status === 403) { location.reload(); throw new Error("reloading"); } // Corvard was restarted: new page token
   const data = await r.json().catch(() => ({}));
   if (!r.ok && !("ok" in data)) throw new Error(data.error || r.statusText);
@@ -448,8 +448,8 @@ async function doStop() {
 /* ---- collect ------------------------------------------------------------- */
 function openDialog(html) { $("#dlgBody").innerHTML = html; const d = $("#dlg"); if (!d.open) d.showModal(); openDialog.at = Date.now(); }
 function closeDialog() { $("#dlg").close(); }
-const remembered = k => { try { return localStorage.getItem("wodan-collect-" + k) || ""; } catch (e) { return ""; } };
-const remember = (k, v) => { try { localStorage.setItem("wodan-collect-" + k, v); } catch (e) {} };
+const remembered = k => { try { return localStorage.getItem("corvard-collect-" + k) || ""; } catch (e) { return ""; } };
+const remember = (k, v) => { try { localStorage.setItem("corvard-collect-" + k, v); } catch (e) {} };
 
 function jobFields() {
   return `<div class="row"><div class="field"><label>Examiner</label><input name="examiner" maxlength="100" required value="${esc(remembered("examiner"))}" placeholder="Your name"></div>
@@ -567,7 +567,7 @@ document.addEventListener("click", async e => {
   if (t.closest("#theme")) {
     const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("wodan-home-theme", next); } catch (err) {}
+    try { localStorage.setItem("corvard-home-theme", next); } catch (err) {}
   }
 });
 document.addEventListener("change", async e => {

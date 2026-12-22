@@ -72,7 +72,7 @@ type fileHeader struct {
 }
 
 func (h *fileHeader) aad() []byte {
-	return []byte(fmt.Sprintf("wodan-vault/%d/%s/%d/%s/%s", h.Format, h.KDF.Name, h.KDF.Iterations, h.KDF.Salt, h.Cipher))
+	return []byte(fmt.Sprintf("%s/%d/%s/%d/%s/%s", h.App, h.Format, h.KDF.Name, h.KDF.Iterations, h.KDF.Salt, h.Cipher))
 }
 
 // Payload is the decrypted content.
@@ -222,7 +222,7 @@ func newKey(pass string, iter int) (fileHeader, []byte, error) {
 	if err != nil {
 		return h, nil, err
 	}
-	h = fileHeader{Format: fileFormat, App: "wodan-vault", Cipher: "aes-256-gcm"}
+	h = fileHeader{Format: fileFormat, App: appLabel, Cipher: "aes-256-gcm"}
 	h.KDF.Name, h.KDF.Iterations, h.KDF.Salt = kdfName, iter, base64.StdEncoding.EncodeToString(salt)
 	return h, key, nil
 }
@@ -242,7 +242,7 @@ func readHeader(path string) (fileHeader, error) {
 	if err != nil {
 		return h, err
 	}
-	if json.Unmarshal(b, &h) != nil || h.Format != fileFormat || h.App != "wodan-vault" || h.KDF.Name != kdfName ||
+	if json.Unmarshal(b, &h) != nil || h.Format != fileFormat || (h.App != appLabel && h.App != oldAppLabel) || h.KDF.Name != kdfName ||
 		h.Cipher != "aes-256-gcm" || h.KDF.Iterations < minIter || h.KDF.Iterations > maxIter {
 		return h, ErrDamaged
 	}

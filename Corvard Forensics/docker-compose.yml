@@ -1,27 +1,27 @@
 # Corvard platform. Started by Corvard.exe (or: docker compose up -d --build).
 # The UI is published to 127.0.0.1 only. Database and queue are internal.
-name: wodan-forensics
+name: corvard-forensics
 
 x-app: &app
   build: .
-  image: wodan-forensics:local
+  image: corvard-forensics:local
   restart: unless-stopped
   environment:
-    WODAN_DATABASE_URL: postgresql+psycopg://wodan:${WODAN_DB_PASSWORD:-wodan}@postgres:5432/wodan
-    WODAN_REDIS_URL: redis://redis:6379/0
-    WODAN_EXTERNAL_DIR: /external
+    CORVARD_DATABASE_URL: postgresql+psycopg://${CORVARD_DB_NAME:-corvard}:${CORVARD_DB_PASSWORD:-corvard}@postgres:5432/${CORVARD_DB_NAME:-corvard}
+    CORVARD_REDIS_URL: redis://redis:6379/0
+    CORVARD_EXTERNAL_DIR: /external
     # Real free space on the drive holding Docker's disk, measured by Corvard.exe.
-    WODAN_HOST_FREE_BYTES: ${WODAN_HOST_FREE_BYTES:-0}
+    CORVARD_HOST_FREE_BYTES: ${CORVARD_HOST_FREE_BYTES:-0}
   volumes:
-    - wodan-data:/app/data
-    - wodan-evidence:/evidence
-    - wodan-volcache:/cache/volatility
+    - corvard-data:/app/data
+    - corvard-evidence:/evidence
+    - corvard-volcache:/cache/volatility
     - ./evidence-inbox:/inbox:ro        # originals are never writable by Corvard
     # Optional second evidence folder, e.g. an external drive with disk images
-    # too large to copy. Set WODAN_EXTERNAL_EVIDENCE in .env (E:/Corvard-Collections).
+    # too large to copy. Set CORVARD_EXTERNAL_EVIDENCE in .env (E:/Corvard-Collections).
     # Read-only like the inbox; evidence from here is analysed in place.
     - type: bind
-      source: ${WODAN_EXTERNAL_EVIDENCE:-./evidence-external}
+      source: ${CORVARD_EXTERNAL_EVIDENCE:-./evidence-external}
       target: /external
       read_only: true
   depends_on:
@@ -33,12 +33,12 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: wodan
-      POSTGRES_PASSWORD: ${WODAN_DB_PASSWORD:-wodan}
-      POSTGRES_DB: wodan
-    volumes: [wodan-pg:/var/lib/postgresql/data]
+      POSTGRES_USER: ${CORVARD_DB_NAME:-corvard}
+      POSTGRES_PASSWORD: ${CORVARD_DB_PASSWORD:-corvard}
+      POSTGRES_DB: ${CORVARD_DB_NAME:-corvard}
+    volumes: [corvard-pg:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U wodan -d wodan"]
+      test: ["CMD-SHELL", "pg_isready -U ${CORVARD_DB_NAME:-corvard} -d ${CORVARD_DB_NAME:-corvard}"]
       interval: 3s
       timeout: 3s
       retries: 30
@@ -47,7 +47,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
-    volumes: [wodan-redis:/data]
+    volumes: [corvard-redis:/data]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -56,20 +56,26 @@ services:
 
   api:
     <<: *app
-    command: ["uvicorn", "wodan.main:app", "--host", "0.0.0.0", "--port", "8770", "--log-level", "warning"]
+    command: ["uvicorn", "corvard.main:app", "--host", "0.0.0.0", "--port", "8770", "--log-level", "warning"]
     ports: ["127.0.0.1:8770:8770"]
 
   worker:
     <<: *app
-    command: ["celery", "-A", "wodan.worker:celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    command: ["celery", "-A", "corvard.worker:celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
 
   beat:
     <<: *app
-    command: ["celery", "-A", "wodan.worker:celery_app", "beat", "--loglevel=WARNING", "--schedule=/app/data/celerybeat-schedule"]
+    command: ["celery", "-A", "corvard.worker:celery_app", "beat", "--loglevel=WARNING", "--schedule=/app/data/celerybeat-schedule"]
 
+# CORVARD_STORE: set in .env by Corvard when there is data from before 2.0.
 volumes:
-  wodan-pg:
-  wodan-redis:
-  wodan-data:
-  wodan-evidence:
-  wodan-volcache:
+  corvard-pg:
+    name: ${CORVARD_STORE:-corvard-forensics_corvard}-pg
+  corvard-redis:
+    name: ${CORVARD_STORE:-corvard-forensics_corvard}-redis
+  corvard-data:
+    name: ${CORVARD_STORE:-corvard-forensics_corvard}-data
+  corvard-evidence:
+    name: ${CORVARD_STORE:-corvard-forensics_corvard}-evidence
+  corvard-volcache:
+    name: ${CORVARD_STORE:-corvard-forensics_corvard}-volcache

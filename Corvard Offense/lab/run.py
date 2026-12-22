@@ -29,7 +29,7 @@ import time
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 LAB_COMPOSE = "docker-compose.lab.yml"
-LAB_NET = "wodanlab"
+LAB_NET = "corvardlab"
 INCON = REPO / "lab" / "_incontainer"
 
 
@@ -116,7 +116,7 @@ def main():
     if not args.skip_stack:
         print("[1/6] Building + starting the Corvard stack (exploit tools baked in)")
         # The exploit tools are a build-time arg; set it before build.
-        run(dc("up", "-d", *build), env={"WODAN_INSTALL_EXPLOIT_TOOLS": "true"})
+        run(dc("up", "-d", *build), env={"CORVARD_INSTALL_EXPLOIT_TOOLS": "true"})
     else:
         print("[1/6] Reusing the running Corvard stack (--skip-stack)")
 

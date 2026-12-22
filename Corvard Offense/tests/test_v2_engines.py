@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from wodan.engines import ENGINE_CLASSES, get_engine
-from wodan.engines.base import EngineContext, EngineSkip
+from corvard.engines import ENGINE_CLASSES, get_engine
+from corvard.engines.base import EngineContext, EngineSkip
 
 
 def ctx(tmp_path, **kw):

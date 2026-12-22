@@ -27,7 +27,7 @@ foreach ($t in $toolset) {
     Write-Host ""
     Write-Host "== $($t.Name) ==" -ForegroundColor Cyan
     $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$($t.Repo)/releases/latest" `
-                                 -Headers @{ "User-Agent" = "wodan-installer" }
+                                 -Headers @{ "User-Agent" = "corvard-installer" }
     $asset = $release.assets | Where-Object { $_.name -match "windows_amd64\.zip$" } | Select-Object -First 1
     if (-not $asset) { Write-Warning "No Windows x64 build in $($release.tag_name); skipping."; continue }
 
@@ -54,7 +54,7 @@ foreach ($t in $toolset) {
         Write-Warning "Release has no checksums file; continuing without verification."
     }
 
-    $extract = Join-Path $env:TEMP ("wodan-tool-" + $t.Name)
+    $extract = Join-Path $env:TEMP ("corvard-tool-" + $t.Name)
     if (Test-Path $extract) { Remove-Item -Recurse -Force $extract }
     Expand-Archive -Path $zip -DestinationPath $extract -Force
     $exe = Get-ChildItem -Path $extract -Recurse -Filter "$($t.Name).exe" | Select-Object -First 1
@@ -71,7 +71,7 @@ Write-Host ""
 Write-Host "== gowitness ==" -ForegroundColor Cyan
 try {
     $gw = Invoke-RestMethod -Uri "https://api.github.com/repos/sensepost/gowitness/releases/latest" `
-                            -Headers @{ "User-Agent" = "wodan-installer" }
+                            -Headers @{ "User-Agent" = "corvard-installer" }
     $gwAsset = $gw.assets | Where-Object { $_.name -match "windows-amd64\.exe$" } | Select-Object -First 1
     if ($gwAsset) {
         Write-Host "Downloading $($gwAsset.name) ($($gw.tag_name))..."

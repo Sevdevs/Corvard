@@ -1,46 +1,12 @@
 package main
 
 import (
-	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
-
-func newNameFiles(version string) map[string]string {
-	return map[string]string{
-		"Corvard.exe":                          "MZ launcher " + version,
-		"Corvard Home/VERSION":                 version + "\n",
-		"Corvard Home/corvard-app.json":        `{"id":"home","role":"home","name":"Corvard Home"}`,
-		"Corvard Home/site/index.html":         "<p>home " + version + "</p>",
-		"Corvard Forensics/wodan/api.py":       "print('" + version + "')",
-		"Corvard Forensics/docker-compose.yml": "name: wodan-forensics",
-		"Corvard Vault/CorvardVault.exe":       "MZ vault " + version,
-	}
-}
-
-// oldInstall is a platform folder with the old names and someone's data in it.
-func oldInstall(t *testing.T) (root string, data map[string]string) {
-	root = t.TempDir()
-	data = map[string]string{ // path without the brand -> contents
-		"Forensics/.env": "WODAN_DB_PASSWORD=x", "Forensics/evidence-inbox/PC1/memory.raw": "EVIDENCE",
-		"Forensics/evidence-store/a/disk.e01": "STORE", "Forensics/my own notes.txt": "MINE",
-		"Vault/vault/wodan.vault": "SECRETS", "Vault/vault/wodan.vault.bak": "SECRETS-OLD",
-		"Collect/Wodan-Collections/PC1/collection.json": "{}", "Home/settings.json": `{"check_updates":false}`,
-	}
-	for p, c := range data {
-		writeAt(t, root, "Wodan "+p, c)
-	}
-	for p, c := range map[string]string{
-		"Wodan.exe": "MZ launcher 1.6.0", "README.md": "old", "Wodan Home/VERSION": "1.6.0\n", "Wodan Home/wodan-app.json": `{"id":"home"}`,
-		"Wodan Home/site/index.html": "<p>home 1.6.0</p>", "Wodan Home/logs/wodan.log": "log", "Wodan Forensics/wodan/api.py": "print('1.6.0')",
-		"Wodan Forensics/wodan/gone.py": "gone", "Wodan Vault/WodanVault.exe": "MZ vault 1.6.0", "Wodan Collect/WodanCollect.exe": "MZ collect",
-	} {
-		writeAt(t, root, p, c)
-	}
-	return
-}
 
 func writeAt(t *testing.T, root, p, c string) {
 	t.Helper()
@@ -53,179 +19,50 @@ func writeAt(t *testing.T, root, p, c string) {
 	}
 }
 
-func snapshot(root string) map[string]string {
-	out := map[string]string{}
-	filepath.Walk(root, func(p string, fi os.FileInfo, err error) error {
-		if err == nil && fi.Mode().IsRegular() {
-			b, _ := os.ReadFile(p)
-			rel, _ := filepath.Rel(root, p)
-			if r := filepath.ToSlash(rel); !strings.HasPrefix(r, "Wodan Home/updates/") {
-				out[r] = string(b)
-			}
-		}
-		return nil
-	})
-	return out
-}
-
-func same(t *testing.T, what string, got, want map[string]string) {
-	t.Helper()
-	for p, c := range want {
-		if got[p] != c {
-			t.Errorf("%s: %s is %q, want %q", what, p, got[p], c)
-		}
+// Going back to the version from before 2.0: the folders get their old names
+// again, with whatever was added since.
+func TestGoingBackRestoresOldFolders(t *testing.T) {
+	root := t.TempDir()
+	old := oldBrand + " "
+	backup := filepath.Join(root, old+"Home", "updates", "backup-1.6.0")
+	writeAt(t, root, "Corvard.exe", "2")
+	writeAt(t, root, "Corvard Forensics/corvard/api.py", "2")
+	writeAt(t, root, "Corvard Forensics/evidence-inbox/PC2/memory.raw", "EVIDENCE")
+	writeAt(t, root, "Corvard Home/VERSION", "2.0.0")
+	writeAt(t, backup, oldBrand+".exe", "1")
+	writeAt(t, backup, "Corvard Home/VERSION", "1.6.0")
+	rec := &UpdateRecord{From: "1.6.0", To: "2.0.0", Backup: backup, Added: []string{"Corvard.exe", "Corvard Forensics/corvard/api.py"},
+		Existed: []string{oldBrand + ".exe", "Corvard Home/VERSION"},
+		Moved:   []Move{{old + "Forensics", "Corvard Forensics"}, {old + "Home/VERSION", "Corvard Home/VERSION"}}}
+	if mainExe(root) != "Corvard.exe" || homeDir(root) != filepath.Join(root, "Corvard Home") {
+		t.Fatal("today's names not used")
 	}
-	for p := range got {
-		if _, ok := want[p]; !ok {
-			t.Errorf("%s: unexpected %s", what, p)
-		}
-	}
-}
-
-var oldPrograms = []string{"Wodan.exe", "Wodan Home/VERSION", "Wodan Home/wodan-app.json", "Wodan Home/site/index.html",
-	"Wodan Forensics/wodan/api.py", "Wodan Forensics/wodan/gone.py", "Wodan Vault/WodanVault.exe", "Wodan Collect/WodanCollect.exe"}
-
-func newNameRelease(t *testing.T) (*Manifest, string) {
-	pub, priv := keypair(t)
-	files := newNameFiles("2.0.0")
-	files["Corvard Collect/CorvardCollect.exe"] = "MZ collect 2"
-	r := makeRelease(t, "2.0.0", files, priv, func(m *Manifest) { m.Zip.Name = "corvard-2.0.0.zip"; m.Remove = oldPrograms })
-	m, err := VerifyManifest(r.manifest, r.sig, pub)
-	if err != nil {
-		t.Fatal(err)
-	}
-	zp := writeTemp(t, r.zip)
-	if err := CheckZip(zp, m); err != nil {
-		t.Fatal(err)
-	}
-	return m, zp
-}
-
-func TestUpdateToNewNamesKeepsData(t *testing.T) {
-	root, data := oldInstall(t)
-	before := snapshot(root)
-	m, zp := newNameRelease(t)
-	if mainExe(root) != "Wodan.exe" || filepath.Base(homeDir(root)) != "Wodan Home" {
-		t.Fatal("old names not recognised")
-	}
-	rec, err := ApplyUpdate(root, zp, m, "1.6.0", filepath.Join(root, "Wodan Home", "updates", "backup-1.6.0"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	after := snapshot(root)
-	for p, c := range data {
-		if after["Corvard "+p] != c {
-			t.Errorf("%s was not carried over: %q", p, after["Corvard "+p])
-		}
-	}
-	for p := range after {
-		if strings.HasPrefix(p, "Wodan") && p != "Wodan Home/logs/wodan.log" {
-			t.Errorf("left under the old name: %s", p)
-		}
-		if strings.Contains(p, "gone.py") || strings.HasSuffix(p, "/WodanVault.exe") || strings.HasSuffix(p, "/WodanCollect.exe") {
-			t.Errorf("old program file still there: %s", p)
-		}
-	}
-	if mainExe(root) != "Corvard.exe" || filepath.Base(homeDir(root)) != "Corvard Home" {
-		t.Fatal("new names not recognised")
-	}
-	// The record survives a restart, and going back also keeps evidence added since.
-	last := filepath.Join(homeDir(root), "updates", "last.json")
-	if err := SaveRecord(last, rec); err != nil {
-		t.Fatal(err)
-	}
-	rec = LoadRecord(last)
 	TidyOldHome(root, rec)
-	if _, err := os.Stat(rec.Backup); err != nil {
-		t.Fatal("the backup needed for going back was tidied away")
-	}
-	writeAt(t, root, "Corvard Forensics/evidence-inbox/PC2/memory.raw", "NEW EVIDENCE")
 	if err := RestoreBackup(root, rec); err != nil {
 		t.Fatal(err)
 	}
-	before["Wodan Forensics/evidence-inbox/PC2/memory.raw"] = "NEW EVIDENCE"
-	got := snapshot(root)
-	delete(got, "Corvard Home/updates/last.json")
-	same(t, "after going back", got, before)
-	if mainExe(root) != "Wodan.exe" || filepath.Base(homeDir(root)) != "Wodan Home" {
-		t.Fatal("not back to the old names")
-	}
-}
-
-// Whatever goes wrong part-way, everything is as it was.
-func TestFailedMoveChangesNothing(t *testing.T) {
-	defer func(n int) { moveTries = n }(moveTries)
-	moveTries = 1
-	breakIt := map[string]func(root string){
-		"new folder already there": func(root string) { writeAt(t, root, "Corvard Vault/vault/wodan.vault", "OTHER") },
-		"home file in the way":     func(root string) { writeAt(t, root, "Corvard Home/settings.json", "OTHER") },
-		"write fails":              func(root string) { writeAt(t, root, "Wodan Home/site", "in the way") },
-	}
-	for name, brk := range breakIt {
-		root, _ := oldInstall(t)
-		if name == "write fails" {
-			os.RemoveAll(filepath.Join(root, "Wodan Home", "site"))
-		}
-		brk(root)
-		before := snapshot(root)
-		m, zp := newNameRelease(t)
-		if _, err := ApplyUpdate(root, zp, m, "1.6.0", filepath.Join(root, "Wodan Home", "updates", "backup-1.6.0")); err == nil {
-			t.Fatalf("%s: installed anyway", name)
-		}
-		same(t, name, snapshot(root), before)
-	}
-}
-
-func TestNamesInReleases(t *testing.T) {
-	pub, priv := keypair(t)
-	mixed := newNameFiles("2.0.0")
-	mixed["Wodan Vault/x"] = "x"
-	r := makeRelease(t, "2.0.0", mixed, priv, func(m *Manifest) { m.Zip.Name = "corvard-2.0.0.zip" })
-	if _, err := VerifyManifest(r.manifest, r.sig, pub); err == nil || !strings.Contains(err.Error(), "mixes") {
-		t.Fatalf("mixed names accepted: %v", err)
-	}
-	for _, p := range protectedPrefixes {
-		if SafeReleasePath(strings.TrimSuffix(p, "/")) == nil {
-			t.Errorf("%s isn't protected", p)
-		}
-	}
-	for _, bad := range []string{"Corvard Forensics/data/wodan.db", "corvard vault/VAULT/x", "Corvard Forensics/.env", "Corvard Home/settings.json",
-		"Corvard Collect/Corvard-Collections/x", "Corvard Collect/Wodan-Collections/x", "Corvard", "Corvard Home"} {
-		if SafeReleasePath(bad) == nil {
-			t.Errorf("%s accepted", bad)
-		}
-	}
-	// Found on GitHub under the new file names.
-	files := newNameFiles("2.0.0")
-	r = makeRelease(t, "2.0.0", files, priv, func(m *Manifest) { m.Zip.Name = "corvard-2.0.0.zip" })
-	srv, _ := fakeGitHub(t, "v2.0.0", r, func(a map[string][]byte) {
-		for _, x := range []string{".zip", ".json", ".json.sig"} {
-			a["corvard-2.0.0"+x] = a["wodan-2.0.0"+x]
-			delete(a, "wodan-2.0.0"+x)
-		}
-	})
-	a, err := testUpdater(srv, pub, "1.6.0").Latest(context.Background())
-	if err != nil || a == nil || a.Version != "2.0.0" {
-		t.Fatalf("corvard-named release: %+v %v", a, err)
+	if read(t, root, old+"Forensics/evidence-inbox/PC2/memory.raw") != "EVIDENCE" || read(t, root, old+"Home/VERSION") != "1.6.0" ||
+		read(t, root, oldBrand+".exe") != "1" || mainExe(root) != oldBrand+".exe" || homeDir(root) != filepath.Join(root, old+"Home") {
+		t.Fatal("not back as it was")
 	}
 }
 
 func TestTidyOldHome(t *testing.T) {
 	root := t.TempDir()
 	writeAt(t, root, "Corvard Home/VERSION", "2.0.0")
-	writeAt(t, root, "Wodan Home/updates/backup-1.6.0/x", "x")
-	writeAt(t, root, "Wodan Home/logs/wodan.log", "log")
+	writeAt(t, root, oldBrand+" Home/updates/backup-1.6.0/x", "x")
+	writeAt(t, root, oldBrand+" Home/logs/x.log", "log")
 	TidyOldHome(root, &UpdateRecord{Backup: filepath.Join(root, "Corvard Home", "updates", "backup-2.0.0")})
-	if dirExists(filepath.Join(root, "Wodan Home")) || read(t, root, "Corvard Home/logs/before-corvard/wodan.log") != "log" {
+	if dirExists(filepath.Join(root, oldBrand+" Home")) || read(t, root, "Corvard Home/logs/before-corvard/x.log") != "log" {
 		t.Fatal("old Home not tidied")
 	}
 }
 
 func TestFollowRename(t *testing.T) {
 	root := t.TempDir()
-	writeAt(t, root, "Corvard Collect/Wodan-Collections/x", "x")
-	want := filepath.Join(root, "Corvard Collect", "Wodan-Collections")
-	if got := followRename(filepath.Join(root, "Wodan Collect", "Wodan-Collections")); got != want {
+	writeAt(t, root, "Corvard Collect/Evidence/x", "x")
+	want := filepath.Join(root, "Corvard Collect", "Evidence")
+	if got := followRename(filepath.Join(root, oldBrand+" Collect", "Evidence")); got != want {
 		t.Fatalf("got %q", got)
 	}
 	if followRename(want) != want || followRename(filepath.Join(root, "nope")) != "" {
@@ -237,13 +74,78 @@ func TestDataLeftInOldFoldersIsReported(t *testing.T) {
 	root := t.TempDir()
 	mkApp(t, root, "Corvard Home", `{"id":"home","role":"home","name":"Corvard Home","url":"u","health":"h"}`, "2.0.0", true)
 	writeAt(t, root, "Corvard Home/site/index.html", "x")
-	writeAt(t, root, "Wodan Forensics/evidence-inbox/README.txt", "only the read-me")
+	writeAt(t, root, oldBrand+" Forensics/evidence-inbox/README.txt", "only the read-me")
 	if _, _, problems, _ := discover(root); len(problems) != 0 {
 		t.Fatalf("nothing is left behind, but: %v", problems)
 	}
-	writeAt(t, root, "Wodan Forensics/evidence-inbox/PC1/memory.raw", "x")
-	writeAt(t, root, "Wodan Vault/vault/wodan.vault", "x")
-	if _, _, problems, _ := discover(root); len(problems) != 2 || !strings.Contains(strings.Join(problems, " "), "Wodan Vault") {
+	writeAt(t, root, oldBrand+" Forensics/evidence-inbox/PC1/memory.raw", "x")
+	writeAt(t, root, oldBrand+" Vault/vault/x.vault", "x")
+	if _, _, problems, _ := discover(root); len(problems) != 2 || !strings.Contains(strings.Join(problems, " "), oldBrand+" Vault") {
 		t.Fatalf("problems: %v", problems)
+	}
+}
+
+func TestAdoptOldData(t *testing.T) {
+	name := strings.ToLower(oldBrand)
+	run := func(id, env, volumes, running string, fail string) (App, string, []string, error) {
+		a := App{ID: id, dir: t.TempDir()}
+		if env != "" {
+			writeAt(t, a.dir, ".env", env)
+		}
+		var calls []string
+		err := adoptOldData(a, func(args ...string) (string, error) {
+			c := strings.Join(args, " ")
+			calls = append(calls, c)
+			if fail != "" && strings.HasPrefix(c, fail) {
+				return "daemon error", errors.New("exit status 1")
+			}
+			if args[0] == "volume" {
+				return volumes, nil
+			}
+			return running, nil
+		})
+		b, _ := os.ReadFile(filepath.Join(a.dir, ".env"))
+		return a, string(b), calls, err
+	}
+	// Fresh install: nothing is written.
+	if _, env, _, err := run("forensics", "", "other_pg\ncorvard-forensics_corvard-pg\n", "", ""); err != nil || env != "" {
+		t.Fatalf("fresh: %v %q", err, env)
+	}
+	// Earlier data: used, with the earlier settings; the old containers go first.
+	vols := name + "-forensics_" + name + "-pg\n" + name + "_" + name + "-pg\n"
+	up := strings.ToUpper(oldBrand)
+	a, env, calls, err := run("forensics", up+"_DB_PASSWORD='s3 cr$t'\r\n"+up+"_EXTERNAL_EVIDENCE=E:/x", vols, "abc123\n", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := readDotEnv(filepath.Join(a.dir, ".env"))
+	if got["CORVARD_STORE"] != name+"-forensics_"+name || got["CORVARD_DB_NAME"] != name || got["CORVARD_DB_PASSWORD"] != "s3 cr$t" ||
+		got["CORVARD_EXTERNAL_EVIDENCE"] != "E:/x" || got[up+"_DB_PASSWORD"] != "s3 cr$t" {
+		t.Fatalf("settings: %s", env)
+	}
+	if calls[len(calls)-1] != "compose -p "+name+"-forensics down" {
+		t.Fatalf("calls: %v", calls)
+	}
+	// Once only.
+	if err := adoptOldData(a, func(args ...string) (string, error) {
+		if args[0] == "volume" {
+			return vols, nil
+		}
+		return "", nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := os.ReadFile(filepath.Join(a.dir, ".env")); string(again) != env {
+		t.Fatalf("written twice: %s", again)
+	}
+	a, _, _, _ = run("offense", "", vols, "", "")
+	if got := readDotEnv(filepath.Join(a.dir, ".env")); got["CORVARD_STORE"] != name+"_"+name || got["CORVARD_DB_PASSWORD"] != name {
+		t.Fatalf("offense: %v", got)
+	}
+	// Unclear: don't start on empty storage.
+	for _, fail := range []string{"volume", "ps", "compose"} {
+		if _, env, _, err := run("offense", "", vols, "abc", fail); err == nil || env != "" {
+			t.Fatalf("%s failed, but: %v %q", fail, err, env)
+		}
 	}
 }

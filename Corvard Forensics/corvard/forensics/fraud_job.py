@@ -81,7 +81,7 @@ def run_fraud_analysis(job_id: str, evidence_id: str) -> dict:
                                  + ", ".join(f"{t}:{tiers.get(t, 0)}" for t in ("P1", "P2", "P3", "P4"))
                                  + (f"; checked against {len(employees)} employee account(s)" if employees else "")
                                  + reviews.note(kept, earlier))
-        integrity.record_artifacts(job_id, evidence_id, case_id, [(report, "wodan fraud tests")])
+        integrity.record_artifacts(job_id, evidence_id, case_id, [(report, "corvard fraud tests")])
         integrity.seal_pending()
         jobs.finish(job_id, f"{len(found)} finding(s); {len(flags)} of {len(txns)} transactions flagged")
         return {"findings": len(found)}

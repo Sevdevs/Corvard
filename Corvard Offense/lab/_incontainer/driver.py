@@ -42,7 +42,7 @@ def make_api(token):
         data = json.dumps(body).encode() if body is not None else None
         req = urllib.request.Request(
             BASE + path, data=data, method=method,
-            headers={"X-Wodan-Token": token, "Content-Type": "application/json"})
+            headers={"X-Corvard-Token": token, "Content-Type": "application/json"})
         try:
             r = urllib.request.urlopen(req, timeout=60)
             return r.status, json.loads(r.read().decode("utf-8", "replace") or "null")
@@ -142,7 +142,7 @@ def main():
     log(f"targets: {targets}")
 
     html = urllib.request.urlopen(BASE + "/", timeout=30).read().decode("utf-8", "replace")
-    token = re.search(r'name="wodan-token" content="([^"]+)"', html).group(1)
+    token = re.search(r'name="corvard-token" content="([^"]+)"', html).group(1)
     api = make_api(token)
 
     scope = list(targets.values())
@@ -155,7 +155,7 @@ def main():
     for label, sid in sids.items():
         if sid:
             exploit(api, sid, label, want={"zap", "metasploit"})
-    log(f"\nWODAN LAB TEST DONE {time.strftime('%H:%M:%S')}")
+    log(f"\nCORVARD LAB TEST DONE {time.strftime('%H:%M:%S')}")
 
 
 main()

@@ -1,4 +1,4 @@
-from wodan.scope import is_ip, is_valid_target, normalize_target, target_matches
+from corvard.scope import is_ip, is_valid_target, normalize_target, target_matches
 
 
 def test_normalize_strips_scheme_port_and_path():

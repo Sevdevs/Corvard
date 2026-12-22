@@ -1,0 +1,12 @@
+{
+ "format": 1,
+ "app": "wodan-vault",
+ "kdf": {
+  "name": "pbkdf2-sha256",
+  "iterations": 600000,
+  "salt": "gQTlCQkmOkMn90aZDhz3Fg=="
+ },
+ "cipher": "aes-256-gcm",
+ "nonce": "wUXw66MKy82DG+5m",
+ "data": "xY6nGk8UcDdRHjE9Pzh1PdubAOrJdECE/kfAMU4Nh2k9w0+Ip1mKGnocX2s2bonEcfxdRAbuA4EyxcI5pEtlkb4orsQY6UPoqrKZNqtpF8RZGWTvwOjc+LLlIZw1+l3IAfKcre8U9HapVE2vZ6/nPpQe3gj4Dw=="
+}

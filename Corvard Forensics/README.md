@@ -87,7 +87,7 @@ The approval limit is taken from the data (the most common round ceiling). On cl
 
 **Large evidence, analysed in place.** Disk images are often too large to copy into Corvard's evidence store (it lives in Docker's storage on the system drive). Keep them on an external drive and point Corvard at that folder: create a file named `.env` in the Corvard Forensics folder containing
 
-    WODAN_EXTERNAL_EVIDENCE=E:/Corvard-Collections
+    CORVARD_EXTERNAL_EVIDENCE=E:/Corvard-Collections
 
 and open Corvard.exe again. The folder is mounted read-only, and its files appear in the evidence inbox marked **External**. Evidence from there, and any file larger than the free space in the evidence store, is hashed once (SHA-256 and MD5), checked against the acquisition record, sealed, and analysed directly from the read-only original instead of being copied. Re-verify re-hashes the original; large items are re-hashed as a background job. If the drive is not connected, Corvard says so instead of reporting a failed verification, and the launcher starts Forensics without the external folder.
 
@@ -104,7 +104,7 @@ pip install -r requirements.txt pytest httpx
 python -m pytest            # SQLite, tasks inline, a fake Volatility replaying real output shapes
 ```
 
-`wodan-app.json` describes this app to the platform launcher (name, tile, URL, health check, Docker project). Corvard.exe's source is in the `Corvard Launcher` folder.
+`corvard-app.json` describes this app to the platform launcher (name, tile, URL, health check, Docker project). Corvard.exe's source is in the `Corvard Launcher` folder.
 
 ## Licences of bundled tools
 

@@ -1,7 +1,5 @@
 # Corvard Platform
 
-*Formerly Wodan.*
-
 A local security workbench for Windows: digital forensics, authorised
 penetration testing, serial console access to network gear, and evidence
 collection, behind one launcher. Everything runs on this computer and listens
@@ -14,14 +12,14 @@ forensic case from collection to report, a penetration test, the serial console 
 ## Get it
 
 ```
-git clone https://github.com/Sevdevs/Wodan.git
+git clone https://github.com/Sevdevs/Corvard.git
 ```
 
 Then install Docker Desktop and double-click `Corvard.exe` in the folder.
 (Corvard Offense, the first Corvard app, now lives in `Corvard Offense/`, with its full history.)
 
 Or download `corvard-<version>.zip` from the latest
-[release](https://github.com/Sevdevs/Wodan/releases/latest) and unzip it.
+[release](https://github.com/Sevdevs/Corvard/releases/latest) and unzip it.
 
 ## Updates
 

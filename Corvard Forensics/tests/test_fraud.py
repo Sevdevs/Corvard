@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import put
-from wodan.forensics import fraud
+from corvard.forensics import fraud
 
 DATA = Path(__file__).with_name("data") / "fraud"
 

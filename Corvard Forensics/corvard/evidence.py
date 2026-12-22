@@ -108,7 +108,7 @@ def collection_hint(path: Path, cache: dict) -> dict | None:
         return None
     host = rec.get("host") or {}
     sha = str(out.get("sha256") or "").lower()
-    return {"tool": f"{rec.get('tool') or 'Wodan Collect'} {rec.get('version') or ''}".strip(),
+    return {"tool": f"{rec.get('tool') or 'Corvard Collect'} {rec.get('version') or ''}".strip(),
             "method": str(out.get("method") or ""), "kind": out.get("kind") if out.get("kind") in ("memory", "triage", "disk") else None,
             "examiner": str(rec.get("examiner") or ""), "case_reference": str(rec.get("case_reference") or ""),
             "hostname": str(host.get("hostname") or ""), "os": str(host.get("os") or ""),
@@ -164,7 +164,7 @@ def list_collections(limit: int = 500) -> list[dict]:
                         "domain": str(host.get("domain") or ""),
                         "examiner": str(rec.get("examiner") or ""), "case_reference": str(rec.get("case_reference") or ""),
                         "notes": str(rec.get("notes") or ""),
-                        "tool": f"{rec.get('tool') or 'Wodan Collect'} {rec.get('version') or ''}".strip(),
+                        "tool": f"{rec.get('tool') or 'Corvard Collect'} {rec.get('version') or ''}".strip(),
                         "started_utc": _utc(rec.get("started_utc")), "finished_utc": _utc(rec.get("finished_utc")),
                         "complete": bool(_utc(rec.get("finished_utc"))),
                         "warnings": [str(w) for w in (rec.get("warnings") or [])][:50] if isinstance(rec.get("warnings"), list) else [],

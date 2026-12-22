@@ -8,7 +8,7 @@ program files git tracks (never cases, evidence, settings or logs); the
 manifest lists every file with its size and SHA-256. Sign the manifest with
 sign.py (on the computer holding the release key), then check everything with
 
-    cd "Corvard Launcher" && WODAN_RELEASE=../dist go test -run TestReleaseFiles .
+    cd "Corvard Launcher" && CORVARD_RELEASE=../dist go test -run TestReleaseFiles .
 
 which runs the same checks Corvard itself runs before installing an update.
 """
@@ -128,7 +128,7 @@ def main():
     print(f"{zip_name}: {len(files)} files, {total / 1e6:.1f} MB (zip {manifest['zip']['size'] / 1e6:.1f} MB, sha256 {manifest['zip']['sha256']})")
     if remove:
         print(f"removes {len(remove)} file(s) the previous version had: " + ", ".join(remove))
-    print(f"next: sign {os.path.basename(man_path)} with sign.py, then check with WODAN_RELEASE")
+    print(f"next: sign {os.path.basename(man_path)} with sign.py, then check with CORVARD_RELEASE")
 
 
 if __name__ == "__main__":

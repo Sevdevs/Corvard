@@ -47,7 +47,7 @@ func collectHere(mods []App, job CollectJob) error {
 	}
 	host, _ := os.Hostname()
 	job.Created, job.By = time.Now().UTC().Format(time.RFC3339), "Corvard Home on "+host
-	f, err := os.CreateTemp("", "wodan-collect-job-*.json")
+	f, err := os.CreateTemp("", "corvard-collect-job-*.json")
 	if err != nil {
 		return err
 	}

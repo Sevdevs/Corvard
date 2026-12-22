@@ -117,7 +117,7 @@ func call(t *testing.T, srv *httptest.Server, method, path, body string, hdr map
 	return resp.StatusCode, m
 }
 
-func tok(ag *Agent) map[string]string { return map[string]string{"X-Wodan-Token": ag.Token} }
+func tok(ag *Agent) map[string]string { return map[string]string{"X-Corvard-Token": ag.Token} }
 
 func TestHomePageCarriesTokenAndOnlySiteFilesAreServed(t *testing.T) {
 	ag, _, srv := newTestAgent(t)
@@ -143,7 +143,7 @@ func TestAPINeedsTokenAndHomeOrigin(t *testing.T) {
 	if code, _ := call(t, srv, "GET", "/api/state", "", nil); code != 403 {
 		t.Fatalf("no token: %d", code)
 	}
-	if code, _ := call(t, srv, "POST", "/api/stop", "", map[string]string{"X-Wodan-Token": "nope"}); code != 403 {
+	if code, _ := call(t, srv, "POST", "/api/stop", "", map[string]string{"X-Corvard-Token": "nope"}); code != 403 {
 		t.Fatalf("wrong token: %d", code)
 	}
 	evil := tok(ag)
@@ -317,7 +317,7 @@ func TestCollectOutputPrefersExternalFolder(t *testing.T) {
 		t.Fatalf("no .env: %s", d)
 	}
 	ext := filepath.Join(root, "ext")
-	os.WriteFile(filepath.Join(fdir, ".env"), []byte("WODAN_EXTERNAL_EVIDENCE="+ext+"\n"), 0o644)
+	os.WriteFile(filepath.Join(fdir, ".env"), []byte("CORVARD_EXTERNAL_EVIDENCE="+ext+"\n"), 0o644)
 	if d, _ := collectOutput(mods); d != filepath.Join(fdir, "evidence-inbox") {
 		t.Fatalf("missing external drive should fall back: %s", d)
 	}

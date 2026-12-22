@@ -1,14 +1,5 @@
 package main
 
-// Corvard was called Wodan until version 1.6. The programs, folders and
-// release files of older installs carry the old name, so everything that
-// looks for a file by name accepts both, and an update to a version with the
-// new names moves the old folders over (moveFolders in update.go).
-//
-// Some names inside keep "wodan" for good, because data made by earlier
-// versions depends on them: the Docker projects, volumes and database, the
-// WODAN_ settings, the evidence key label and the vault file format.
-
 import (
 	"os"
 	"path/filepath"
@@ -16,12 +7,17 @@ import (
 )
 
 const (
-	brand    = "Corvard"
+	brand = "Corvard"
+
+	// The platform's name until 1.6. Installs from then have programs and
+	// folders called after it, and their Docker data (cases, evidence copies,
+	// engagements) is stored under it. This is the only place it is needed: to
+	// go back to such a version, and to find that data (olddata.go).
 	oldBrand = "Wodan"
 )
 
-// mainExe is the platform program in root: Corvard.exe, or Wodan.exe in a
-// folder that hasn't been moved to the new names.
+// mainExe is the platform program in root: Corvard.exe, or the old one after
+// going back to a version from before 2.0.
 func mainExe(root string) string {
 	if fileExists(filepath.Join(root, brand+".exe")) {
 		return brand + ".exe"
@@ -37,7 +33,7 @@ func homeDir(root string) string {
 	return filepath.Join(root, oldBrand+" Home")
 }
 
-// newFolderName turns "Wodan Forensics" into "Corvard Forensics"; "" for any
+// newFolderName turns an app folder's old name into "Corvard Forensics"; "" for any
 // other name.
 func newFolderName(name string) string {
 	if rest, ok := strings.CutPrefix(name, oldBrand+" "); ok && rest != "" {
@@ -67,23 +63,24 @@ func followRename(p string) string {
 }
 
 // leftBehind names old-named folders in root that still hold someone's
-// evidence, vault or settings. An update moves these; unzipping a new version
-// over an old folder, or a git pull, doesn't.
+// evidence, vault or settings: unzipping version 2 over an earlier one, or a
+// git pull, leaves them there.
 func leftBehind(root string) (out []string) {
 	for _, pre := range protectedPrefixes {
-		top, _, _ := strings.Cut(pre, "/")
-		if !strings.HasPrefix(top, oldBrand+" ") || top == oldBrand+" Home" || contains(out, top) {
+		top, rest, _ := strings.Cut(pre, "/")
+		old := oldBrand + strings.TrimPrefix(top, brand)
+		if top == brand+" Home" || contains(out, old) {
 			continue
 		}
-		p := filepath.Join(root, filepath.FromSlash(pre))
+		p := filepath.Join(root, old, filepath.FromSlash(rest))
 		if fileExists(p) {
-			out = append(out, top)
+			out = append(out, old)
 			continue
 		}
 		entries, _ := os.ReadDir(p)
 		for _, e := range entries {
 			if e.Name() != "README.txt" {
-				out = append(out, top)
+				out = append(out, old)
 				break
 			}
 		}

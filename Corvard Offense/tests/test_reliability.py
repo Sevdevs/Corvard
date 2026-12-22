@@ -6,9 +6,9 @@ import datetime as dt
 import pytest
 from sqlalchemy import select, update
 
-from wodan.db import session_scope
-from wodan.engines.base import AssetData, EngineResult, FindingData
-from wodan.models import EngineRun, ExploitRun, Finding, Scan, utcnow
+from corvard.db import session_scope
+from corvard.engines.base import AssetData, EngineResult, FindingData
+from corvard.models import EngineRun, ExploitRun, Finding, Scan, utcnow
 
 
 def _scan(target, status="completed", engines=("nuclei",), age_minutes=0, run_status="completed", **kw):
@@ -23,7 +23,7 @@ def _scan(target, status="completed", engines=("nuclei",), age_minutes=0, run_st
 
 
 def _store(scan_id, engine, *findings, assets=()):
-    from wodan.orchestrator import persist_results
+    from corvard.orchestrator import persist_results
 
     with session_scope() as s:
         run_id = s.scalar(select(EngineRun.id).where(EngineRun.scan_id == scan_id, EngineRun.engine == engine))
@@ -41,7 +41,7 @@ def _status(scan_id):
 
 @pytest.fixture()
 def requeued(monkeypatch):
-    from wodan import worker
+    from corvard import worker
 
     sent = []
     monkeypatch.setattr(worker.run_scan, "delay", lambda sid: sent.append(sid))
@@ -53,7 +53,7 @@ def requeued(monkeypatch):
 
 
 def test_a_scan_waiting_its_turn_is_never_interrupted(app_client, requeued):
-    from wodan.orchestrator import reap_stale_scans
+    from corvard.orchestrator import reap_stale_scans
 
     _scan("busy.test", status="running", run_status="running", heartbeat_at=utcnow(), worker_id="other:1")
     waiting = _scan("waiting.test", status="queued", run_status="pending", age_minutes=90)
@@ -62,7 +62,7 @@ def test_a_scan_waiting_its_turn_is_never_interrupted(app_client, requeued):
 
 
 def test_a_lost_queued_scan_is_queued_again_once(app_client, requeued):
-    from wodan.orchestrator import reap_stale_scans
+    from corvard.orchestrator import reap_stale_scans
 
     lost = _scan("lost.test", status="queued", run_status="pending", age_minutes=90)
     fresh = _scan("fresh.test", status="queued", run_status="pending")
@@ -73,13 +73,13 @@ def test_a_lost_queued_scan_is_queued_again_once(app_client, requeued):
 
 
 def test_a_quiet_tool_keeps_its_scan_alive(app_client, monkeypatch, tmp_path):
-    from wodan import orchestrator as o
+    from corvard import orchestrator as o
 
     sid = _scan("quiet.test", status="running", run_status="running", heartbeat_at=utcnow() - dt.timedelta(hours=1))
 
     def quiet(cmd, *, should_cancel, **kw):
         should_cancel()
-        from wodan.engines.base import ProcessOutcome
+        from corvard.engines.base import ProcessOutcome
 
         return ProcessOutcome(0, "completed", [])
 
@@ -96,7 +96,7 @@ def test_a_quiet_tool_keeps_its_scan_alive(app_client, monkeypatch, tmp_path):
 
 
 def test_an_exploit_action_that_lost_its_worker_is_released(app_client):
-    from wodan.orchestrator import reap_stale_scans
+    from corvard.orchestrator import reap_stale_scans
 
     with session_scope() as s:
         old = ExploitRun(tool="zap", action="x", target="t.test", status="running", started_at=utcnow() - dt.timedelta(hours=2))
@@ -120,7 +120,7 @@ def test_odd_tool_output_is_kept(app_client):
 
 
 def test_an_engine_that_breaks_says_why(app_client, engagement, monkeypatch):
-    from wodan import orchestrator as o
+    from corvard import orchestrator as o
 
     def boom(*a, **k):
         raise RuntimeError("disk full")
@@ -198,8 +198,8 @@ def test_a_failed_scan_is_not_a_baseline(app_client):
 def test_gowitness_gets_the_login_with_its_own_flag(tmp_path):
     from pathlib import Path
 
-    from wodan.engines import get_engine
-    from wodan.engines.base import EngineContext
+    from corvard.engines import get_engine
+    from corvard.engines.base import EngineContext
 
     ctx = EngineContext(target="t.test", host="t.test", is_ip=False, options={}, workdir=tmp_path, wordlist=Path("x"),
                         upstream={"live_urls": ["http://t.test"]}, auth_headers=["Cookie: a=b"])
@@ -223,8 +223,8 @@ def test_bad_requests_are_refused_not_crashes(app_client):
 def test_httpx_probes_the_name_and_port_that_were_typed(tmp_path, target, host, is_ip, where):
     from pathlib import Path
 
-    from wodan.engines import get_engine
-    from wodan.engines.base import EngineContext
+    from corvard.engines import get_engine
+    from corvard.engines.base import EngineContext
 
     ctx = EngineContext(target=target, host=host, is_ip=is_ip, options={"ports": "80,443"}, workdir=tmp_path, wordlist=Path("x"))
     cmd = get_engine("httpx").build_command(ctx, Path("httpx"))
@@ -236,7 +236,7 @@ def test_httpx_probes_the_name_and_port_that_were_typed(tmp_path, target, host, 
     ("::1", None), ("[::1]:8765", 8765), ("[::1]", None), ("http://host:99999", None), ("host:abc", None), ("", None),
 ])
 def test_target_port(value, port):
-    from wodan.scope import target_port
+    from corvard.scope import target_port
 
     assert target_port(value) == port
 
@@ -245,8 +245,8 @@ def _ffuf(tmp_path, *results):
     import json
     from pathlib import Path
 
-    from wodan.engines import get_engine
-    from wodan.engines.base import EngineContext
+    from corvard.engines import get_engine
+    from corvard.engines.base import EngineContext
 
     rows = [{"url": "http://t.test" + p, "status": st, "length": ln, "words": w, "lines": 1} for p, st, ln, w in results]
     (tmp_path / "ffuf.json").write_text(json.dumps({"results": rows}))
@@ -255,24 +255,24 @@ def _ffuf(tmp_path, *results):
 
 
 def test_a_site_that_refuses_everything_has_no_hidden_paths(tmp_path):
-    assert _ffuf(tmp_path, ("/wodan-nx-b/wodan-nx-41c", 403, 64, 7), ("/.git/HEAD", 403, 64, 7), ("/api/v1", 403, 64, 7),
+    assert _ffuf(tmp_path, ("/corvard-nx-b/corvard-nx-41c", 403, 64, 7), ("/.git/HEAD", 403, 64, 7), ("/api/v1", 403, 64, 7),
                  ("/admin/login", 200, 64, 7), ("/server", 403, 80, 7)) == ["/admin/login [200]", "/server [403]"]
 
 
 def test_a_catch_all_page_that_repeats_the_address_is_not_a_finding(tmp_path):
-    assert _ffuf(tmp_path, ("/wodan-nx-a", 200, 70, 9), ("/wodan-nx-c.php", 200, 74, 9), ("/.env", 200, 62, 9),
+    assert _ffuf(tmp_path, ("/corvard-nx-a", 200, 70, 9), ("/corvard-nx-c.php", 200, 74, 9), ("/.env", 200, 62, 9),
                  ("/login", 200, 400, 31)) == ["/login [200]"]
 
 
 def test_refusing_every_dot_path_says_nothing_about_other_paths(tmp_path):
-    assert _ffuf(tmp_path, ("/.wodan-nx-5t", 403, 64, 7), ("/.git/HEAD", 403, 64, 7), ("/admin", 403, 64, 7)) == ["/admin [403]"]
+    assert _ffuf(tmp_path, ("/.corvard-nx-5t", 403, 64, 7), ("/.git/HEAD", 403, 64, 7), ("/admin", 403, 64, 7)) == ["/admin [403]"]
 
 
 def test_ffuf_asks_for_made_up_paths_before_the_wordlist(tmp_path):
     from pathlib import Path
 
-    from wodan.engines import get_engine
-    from wodan.engines.base import EngineContext
+    from corvard.engines import get_engine
+    from corvard.engines.base import EngineContext
 
     words = tmp_path / "list.txt"
     words.write_bytes(b"admin\ncaf\xe9\n")
@@ -280,4 +280,4 @@ def test_ffuf_asks_for_made_up_paths_before_the_wordlist(tmp_path):
                         upstream={"live_urls": ["http://t.test"]})
     get_engine("ffuf").build_command(ctx, Path("ffuf"))
     sent = (tmp_path / "ffuf-words.txt").read_bytes()
-    assert sent.startswith(b"wodan-nx-") and sent.endswith(b"admin\ncaf\xe9\n")
+    assert sent.startswith(b"corvard-nx-") and sent.endswith(b"admin\ncaf\xe9\n")

@@ -109,7 +109,7 @@
   <span class="grow"></span>
   <span class="chip" id="state"><span class="dot"></span><span id="stateText">Locked</span></span>
   <button class="btn" id="lockBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Lock</button>
-  <span id="wodan-switcher"></span>
+  <span id="corvard-switcher"></span>
 </header>
 <div id="app" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
@@ -374,7 +374,7 @@ function settingsDialog() {
       <input type="password" name="new2" placeholder="New master password again" autocomplete="new-password" required style="margin-top:8px">
       <div class="err" id="merr"></div><div class="actions" style="margin-top:6px"><button class="btn">Change</button></div></form>
     <h3 style="font-size:15px;margin:18px 0 4px">Backup</h3>
-    <p class="hint">Downloads the encrypted vault file. It opens only with your master password, so it is safe to keep on a USB drive or in cloud storage. To restore, put it in <span class="mono">Corvard Vault\\vault</span> as <span class="mono">wodan.vault</span>.</p>
+    <p class="hint">Downloads the encrypted vault file. It opens only with your master password, so it is safe to keep on a USB drive or in cloud storage. To restore, put it in <span class="mono">Corvard Vault\\vault</span> as <span class="mono">corvard.vault</span>.</p>
     <button class="btn" id="backupBtn">Download encrypted backup</button>
     <h3 style="font-size:15px;margin:18px 0 4px">How it protects your secrets</h3>
     <p class="hint">The vault is one file, encrypted with AES-256-GCM. The key comes from your master password through PBKDF2-SHA256 with 600,000 rounds, so every guess at the password is slow. Changing any part of the file makes it refuse to open. Corvard Vault only answers this PC, and only a page that has been unlocked with your master password can read entries; reloading the page asks for it again. Version ${esc(S.version)}.</p>
@@ -383,7 +383,7 @@ function settingsDialog() {
 async function downloadBackup() {
   const r = await fetch("/api/backup", { headers: { "X-Token": TOKEN, "X-Session": SESSION }, cache: "no-store" });
   if (!r.ok) return toast("Couldn't make the backup");
-  const name = (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "wodan-vault-backup.vault";
+  const name = (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "corvard-vault-backup.vault";
   const url = URL.createObjectURL(await r.blob());
   const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);

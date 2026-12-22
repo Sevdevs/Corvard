@@ -16,7 +16,7 @@ def _collection(root, folder, files, finished=True, extra_outputs=()):
                         "md5": hashlib.md5(data).hexdigest(), "method": f"{kind} method",
                         "started_utc": "2026-12-14T10:00:00Z", "finished_utc": "2026-12-14T10:05:00Z"})
     outputs += list(extra_outputs)
-    rec = {"tool": "Wodan Collect", "version": "1.1.0", "examiner": "Heinz", "case_reference": "WF-2026-0001",
+    rec = {"tool": "Corvard Collect", "version": "1.1.0", "examiner": "Heinz", "case_reference": "WF-2026-0001",
            "host": {"hostname": "WKS-07", "os": "Windows 11 Pro 10.0.26100"},
            "started_utc": "2026-12-14T10:00:00Z", "outputs": outputs, "warnings": ["27733 pages unreadable"]}
     if finished:
@@ -47,7 +47,7 @@ def test_whole_collection_added_in_one_go(app_client, case, external):
     assert sorted(a["label"] for a in got["added"]) == ["WKS-07 disk 1", "WKS-07 memory"]
     assert [s["file"] for s in got["skipped"]] == ["gone.raw"]
     for a in got["added"]:
-        assert a["acquired_by"] == "Heinz" and a["acquisition_tool"] == "Wodan Collect 1.1.0"
+        assert a["acquired_by"] == "Heinz" and a["acquisition_tool"] == "Corvard Collect 1.1.0"
         assert a["source_device"].startswith("WKS-07 (Windows 11")
         assert a["acquired_at"].startswith("2026-12-14T10:05:00")
         acts = actions(app_client, a["id"])

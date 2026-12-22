@@ -15,7 +15,7 @@ def _by_engine(findings, engine):
 # ---- security -------------------------------------------------------------
 
 def test_mutations_require_the_local_token(app_client):
-    from wodan.main import app
+    from corvard.main import app
 
     with TestClient(app, base_url="http://127.0.0.1:8765") as bare:
         r = bare.post("/api/engagements", json={"client_name": "x", "authorized_by": "y", "scope": ["a.test"]})
@@ -36,7 +36,7 @@ def test_other_websites_cannot_reach_the_api(app_client):
 
 
 def test_csv_cells_cannot_become_spreadsheet_formulas():
-    from wodan.api import _csv_safe
+    from corvard.api import _csv_safe
 
     for evil in ("=HYPERLINK(\"http://x\")", "+1+1", "-2+3", "@SUM(A1)", "\tx", "\rx"):
         assert _csv_safe(evil).startswith("'"), evil
@@ -97,7 +97,7 @@ def test_sslyze_nonzero_exit_with_clean_report_completes_not_failed(app_client, 
     # Regression (seen live on rakazo): sslyze exits 1 when a server isn't
     # compliant with its default TLS policy, even though the scan ran and the
     # TLS is clean. The run must complete with zero findings, not fail.
-    monkeypatch.setenv("WODAN_FAKE_SSLYZE", "clean_noncompliant")
+    monkeypatch.setenv("CORVARD_FAKE_SSLYZE", "clean_noncompliant")
     r = app_client.post("/api/scans", json={"target": "target.test", "engines": ["httpx", "sslyze"]})
     scan = app_client.get(f"/api/scans/{r.json()['id']}").json()
     runs = {run["engine"]: run for run in scan["runs"]}
@@ -173,14 +173,14 @@ def test_integrations_status_and_test_without_config(app_client):
 
 
 def test_download_name_is_filename_safe():
-    from wodan.api import _download_name
+    from corvard.api import _download_name
 
-    name = _download_name("wodan", "https://app.example.com:8443/a/b", "abcdef1234567890")
+    name = _download_name("corvard", "https://app.example.com:8443/a/b", "abcdef1234567890")
     assert "/" not in name and ":" not in name and '"' not in name
-    assert name.startswith("wodan-") and name.endswith("-abcdef12")
+    assert name.startswith("corvard-") and name.endswith("-abcdef12")
     # A target that slugs to nothing still yields a usable name.
-    assert _download_name("wodan", "", "xy").startswith("wodan-scan-")
-    assert _download_name("wodan", "///", "xy").startswith("wodan-scan-")
+    assert _download_name("corvard", "", "xy").startswith("corvard-scan-")
+    assert _download_name("corvard", "///", "xy").startswith("corvard-scan-")
 
 
 def test_findings_list_keeps_most_severe_when_capped(app_client, engagement, invocations):
@@ -200,7 +200,7 @@ def test_ip_target_skips_subfinder_but_completes(app_client, engagement):
 
 
 def test_missing_tool_marks_scan_partial_not_hung(app_client, engagement):
-    tools = os.environ["WODAN_TOOLS_DIR"]
+    tools = os.environ["CORVARD_TOOLS_DIR"]
     hidden = os.path.join(tools, "ffuf.hidden")
     os.rename(os.path.join(tools, "ffuf"), hidden)
     try:
@@ -249,9 +249,9 @@ def test_run_log_is_readable(app_client, engagement):
 # ---- lifecycle ------------------------------------------------------------
 
 def _queued_scan(target="target.test", engines=("nmap",)):
-    from wodan.db import session_scope
-    from wodan.engines import ENGINE_CLASSES
-    from wodan.models import Engagement, EngineRun, Scan
+    from corvard.db import session_scope
+    from corvard.engines import ENGINE_CLASSES
+    from corvard.models import Engagement, EngineRun, Scan
     from sqlalchemy import select
 
     with session_scope() as s:
@@ -265,7 +265,7 @@ def _queued_scan(target="target.test", engines=("nmap",)):
 
 
 def test_stop_kills_running_tools_and_keeps_scan_stopped(app_client, engagement):
-    from wodan.orchestrator import execute_scan
+    from corvard.orchestrator import execute_scan
 
     scan_id = _queued_scan(engines=("nmap", "nuclei"))
     os.environ["FAKE_SLOW"] = "3"
@@ -289,7 +289,7 @@ def test_stop_kills_running_tools_and_keeps_scan_stopped(app_client, engagement)
 
 
 def test_engagement_revoked_while_queued_blocks_execution(app_client, engagement):
-    from wodan.orchestrator import execute_scan
+    from corvard.orchestrator import execute_scan
 
     scan_id = _queued_scan()
     for e in app_client.get("/api/engagements").json():
@@ -301,12 +301,12 @@ def test_engagement_revoked_while_queued_blocks_execution(app_client, engagement
 
 
 def test_orphaned_running_scan_is_recovered(app_client, engagement):
-    from wodan.db import session_scope
-    from wodan.models import Scan
-    from wodan.orchestrator import recover_orphans
+    from corvard.db import session_scope
+    from corvard.models import Scan
+    from corvard.orchestrator import recover_orphans
 
     import datetime as dt
-    from wodan.models import utcnow
+    from corvard.models import utcnow
 
     scan_id = _queued_scan()
     with session_scope() as s:
@@ -321,15 +321,15 @@ def test_orphaned_running_scan_is_recovered(app_client, engagement):
 
 def test_health_reports_version(app_client):
     data = app_client.get("/api/system/health").json()
-    from wodan import __version__
+    from corvard import __version__
 
     assert data["version"] == __version__ and data["database"] is True
 
 
 def test_index_injects_token_and_version(app_client):
     html = app_client.get("/").text
-    from wodan import __version__
-    from wodan.main import CSRF_TOKEN
+    from corvard import __version__
+    from corvard.main import CSRF_TOKEN
 
     assert CSRF_TOKEN in html and __version__ in html
 
@@ -373,7 +373,7 @@ def test_without_httpx_stage_two_tries_both_schemes(app_client, engagement, invo
     assert "https://target.test" in args and "http://target.test" in args
 
 
-def test_report_shows_the_wodan_mark_without_a_company_logo(app_client, engagement):
+def test_report_shows_the_corvard_mark_without_a_company_logo(app_client, engagement):
     scan = app_client.post("/api/scans", json={"target": "target.test", "engines": ["nmap"]}).json()
     html = app_client.get(f"/api/scans/{scan['id']}/report?format=html").text
     assert '<div class="mark"><svg' in html and 'viewBox="-2 0 122 122"' in html

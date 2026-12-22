@@ -5,8 +5,8 @@ import datetime as dt
 
 from sqlalchemy import select
 
-from wodan.db import session_scope
-from wodan.models import Scan, utcnow
+from corvard.db import session_scope
+from corvard.models import Scan, utcnow
 
 
 def _mk_scan(target="target.test", status="running", heartbeat_age=None, engagement_id=None):
@@ -22,7 +22,7 @@ def _mk_scan(target="target.test", status="running", heartbeat_age=None, engagem
 
 
 def test_reaper_reclaims_stale_but_spares_live_scans(app_client):
-    from wodan.orchestrator import reap_stale_scans
+    from corvard.orchestrator import reap_stale_scans
 
     fresh = _mk_scan(heartbeat_age=5)      # heartbeating -> alive
     stale = _mk_scan(heartbeat_age=10_000)  # silent for hours -> orphaned
@@ -35,7 +35,7 @@ def test_reaper_reclaims_stale_but_spares_live_scans(app_client):
 
 
 def test_reaper_reclaims_scan_that_never_heartbeat(app_client):
-    from wodan.orchestrator import reap_stale_scans
+    from corvard.orchestrator import reap_stale_scans
 
     # No heartbeat, started long ago: a worker that died on launch.
     orphan = _mk_scan(status="running", heartbeat_age=None)
@@ -47,7 +47,7 @@ def test_reaper_reclaims_scan_that_never_heartbeat(app_client):
 
 
 def test_per_client_cap_blocks_extra_scans(app_client, monkeypatch):
-    import wodan.api as api
+    import corvard.api as api
 
     # A dedicated engagement with a unique target, so the engagement matched
     # for this client is unambiguous in the shared test session.
@@ -85,5 +85,5 @@ def test_queue_endpoint_lists_running_and_queued(app_client, engagement, invocat
 
 
 def api_max():
-    from wodan.api import MAX_ACTIVE_SCANS
+    from corvard.api import MAX_ACTIVE_SCANS
     return MAX_ACTIVE_SCANS

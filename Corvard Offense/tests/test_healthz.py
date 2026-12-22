@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from wodan import __version__
-from wodan.main import app
+from corvard import __version__
+from corvard.main import app
 
 
 def test_healthz_is_public_and_reports_version():

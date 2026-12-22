@@ -12,13 +12,13 @@ import json, re, sys, time, urllib.request
 BASE = "http://localhost:8765"
 
 html = urllib.request.urlopen(BASE + "/", timeout=30).read().decode()
-TOKEN = re.search(r'name="wodan-token" content="([^"]+)"', html).group(1)
+TOKEN = re.search(r'name="corvard-token" content="([^"]+)"', html).group(1)
 
 
 def api(m, p, body=None, raw=False):
     req = urllib.request.Request(
         BASE + p, data=json.dumps(body).encode() if body is not None else None, method=m,
-        headers={"X-Wodan-Token": TOKEN, "Content-Type": "application/json"})
+        headers={"X-Corvard-Token": TOKEN, "Content-Type": "application/json"})
     r = urllib.request.urlopen(req, timeout=120)
     b = r.read().decode("utf-8", "replace")
     return b if raw else json.loads(b or "null")
@@ -50,8 +50,8 @@ def _expected_version():
         pass
     try:
         sys.path.insert(0, "/app")
-        import wodan
-        return wodan.__version__
+        import corvard
+        return corvard.__version__
     except Exception:
         return None
 

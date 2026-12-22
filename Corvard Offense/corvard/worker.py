@@ -1,7 +1,7 @@
 """Celery application and tasks.
 
 Start a worker with:
-    python -m celery -A wodan.worker worker --pool=threads --concurrency=2 -l info
+    python -m celery -A corvard.worker worker --pool=threads --concurrency=2 -l info
 
 The threads pool is used because the heavy lifting happens in the external
 tool processes; it is also the pool that works reliably on Windows."""
@@ -16,7 +16,7 @@ from .db import init_db
 
 settings = get_settings()
 
-celery_app = Celery("wodan", broker=settings.redis_url)
+celery_app = Celery("corvard", broker=settings.redis_url)
 celery_app.conf.update(
     task_ignore_result=True,
     worker_prefetch_multiplier=1,
@@ -28,58 +28,58 @@ celery_app.conf.update(
     # Beat checks for due recurring scans every minute. Run beat in its own
     # service (docker compose) so multiple workers never double-fire it.
     beat_schedule={
-        "wodan-schedule-tick": {"task": "wodan.schedule_tick", "schedule": 60.0},
+        "corvard-schedule-tick": {"task": "corvard.schedule_tick", "schedule": 60.0},
         # Reclaim scans whose worker went silent, so horizontal scaling is safe.
-        "wodan-reap-tick": {"task": "wodan.reap_tick", "schedule": 60.0},
+        "corvard-reap-tick": {"task": "corvard.reap_tick", "schedule": 60.0},
         # Seal new audit events into the tamper-evident chain.
-        "wodan-seal-tick": {"task": "wodan.seal_tick", "schedule": 60.0},
+        "corvard-seal-tick": {"task": "corvard.seal_tick", "schedule": 60.0},
         # Refresh CISA KEV / FIRST EPSS when older than intel_max_age_hours.
-        "wodan-intel-tick": {"task": "wodan.intel_tick", "schedule": 6 * 3600.0},
+        "corvard-intel-tick": {"task": "corvard.intel_tick", "schedule": 6 * 3600.0},
     },
 )
 
 
-@celery_app.task(name="wodan.run_scan")
+@celery_app.task(name="corvard.run_scan")
 def run_scan(scan_id: str) -> None:
     from .orchestrator import execute_scan
 
     execute_scan(scan_id)
 
 
-@celery_app.task(name="wodan.run_exploit")
+@celery_app.task(name="corvard.run_exploit")
 def run_exploit(run_id: str) -> None:
     from .exploit_runner import run_exploit as _run
 
     _run(run_id)
 
 
-@celery_app.task(name="wodan.reap_tick")
+@celery_app.task(name="corvard.reap_tick")
 def reap_tick() -> None:
     from .orchestrator import reap_stale_scans
 
     reaped = reap_stale_scans()
     if reaped:
-        print(f"[wodan] reaper reclaimed {reaped} stale scan(s).")
+        print(f"[corvard] reaper reclaimed {reaped} stale scan(s).")
 
 
-@celery_app.task(name="wodan.schedule_tick")
+@celery_app.task(name="corvard.schedule_tick")
 def schedule_tick() -> None:
     from .scheduler import run_due_schedules
 
     fired = run_due_schedules()
     if fired:
-        print(f"[wodan] scheduler started {len(fired)} scan(s): "
+        print(f"[corvard] scheduler started {len(fired)} scan(s): "
               f"{', '.join(f['scan_id'][:8] for f in fired)}")
 
 
-@celery_app.task(name="wodan.seal_tick")
+@celery_app.task(name="corvard.seal_tick")
 def seal_tick() -> None:
     from .integrity import seal_pending
 
     seal_pending()
 
 
-@celery_app.task(name="wodan.intel_tick")
+@celery_app.task(name="corvard.intel_tick")
 def intel_tick(force: bool = False) -> dict:
     from .intel import refresh_all
 
@@ -87,7 +87,7 @@ def intel_tick(force: bool = False) -> dict:
     for name in ("kev", "epss"):
         r = result.get(name) or {}
         if r and not r.get("ok", True):
-            print(f"[wodan] {name} refresh failed (cached data kept): {r.get('error')}")
+            print(f"[corvard] {name} refresh failed (cached data kept): {r.get('error')}")
     return result
 
 
@@ -98,15 +98,15 @@ def _on_worker_ready(**_):
     init_db()
     recovered = recover_orphans()
     if recovered:
-        print(f"[wodan] Marked {recovered} orphaned scan(s) as interrupted.")
+        print(f"[corvard] Marked {recovered} orphaned scan(s) as interrupted.")
     try:
         from .integrity import seal_pending
 
         sealed = seal_pending()
         if sealed:
-            print(f"[wodan] Sealed {sealed} audit event(s) into the evidence chain.")
+            print(f"[corvard] Sealed {sealed} audit event(s) into the evidence chain.")
     except Exception as exc:
-        print(f"[wodan] Could not seal the audit log: {exc}")
+        print(f"[corvard] Could not seal the audit log: {exc}")
     # Fetch threat intel in the background rather than delaying readiness.
     try:
         intel_tick.delay()

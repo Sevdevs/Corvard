@@ -16,9 +16,9 @@ import (
 	"time"
 )
 
-const manifestName = "wodan-app.json"
+const manifestName = "corvard-app.json"
 
-// App is one Corvard app folder, as described by its wodan-app.json.
+// App is one Corvard app folder, as described by its corvard-app.json.
 type App struct {
 	ID          string `json:"id"`
 	Role        string `json:"role,omitempty"`
@@ -283,4 +283,13 @@ func virtualizationProblem(report string) error {
 	return startErr{"virtualization is off in this PC's BIOS", errors.New("Docker can't run because virtualization is turned off in this PC's BIOS/UEFI settings. " +
 		"Restart into the BIOS (usually Del or F2 while the PC starts), turn on SVM Mode (AMD) or Intel Virtualization Technology (Intel), save, and open Corvard.exe again. " +
 		"This is often switched off by a BIOS update or reset")}
+}
+
+// lastLines keeps the end of a command's output for the activity list.
+func lastLines(s string, n int) string {
+	lines := strings.Split(strings.TrimRight(strings.ReplaceAll(s, "\r\n", "\n"), "\n"), "\n")
+	if len(lines) > n {
+		lines = lines[len(lines)-n:]
+	}
+	return strings.Join(lines, "\n")
 }

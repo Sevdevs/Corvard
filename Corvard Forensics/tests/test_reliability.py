@@ -3,9 +3,9 @@
 from sqlalchemy import select
 
 from tests.test_memory import analyse, findings
-from wodan.db import session_scope
-from wodan.forensics.models import Finding, LogDetection, MemProcess
-from wodan.models import EvidenceItem
+from corvard.db import session_scope
+from corvard.forensics.models import Finding, LogDetection, MemProcess
+from corvard.models import EvidenceItem
 
 
 def _review(app_client, f, status, notes=""):

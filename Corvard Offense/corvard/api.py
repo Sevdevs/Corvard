@@ -601,7 +601,7 @@ def export_scan(scan_id: str, format: str = Query("json", pattern="^(json|csv)$"
     findings = [finding_out(f) for f in rows]
     name = _download_name("corvard", scan.target, scan_id)
     if format == "json":
-        body = json.dumps({"wodan_version": __version__, "scan": scan_out(scan), "findings": findings}, indent=2)
+        body = json.dumps({"corvard_version": __version__, "scan": scan_out(scan), "findings": findings}, indent=2)
         return Response(body, media_type="application/json",
                         headers={"Content-Disposition": f'attachment; filename="{name}.json"'})
     buf = io.StringIO()
@@ -1265,7 +1265,7 @@ def integrations_test():
 
     s = get_settings()
     if not any(configured_integrations(s).values()):
-        raise HTTPException(422, "No integrations are configured. Set the relevant WODAN_* settings first.")
+        raise HTTPException(422, "No integrations are configured. Set the relevant CORVARD_* settings first.")
     return {"results": send_test(s)}
 
 

@@ -1,7 +1,7 @@
 """Compliance mapping: OWASP Top 10, CWE, ISO 27001, POPIA."""
-from wodan import compliance
-from wodan.db import session_scope
-from wodan.models import Finding
+from corvard import compliance
+from corvard.db import session_scope
+from corvard.models import Finding
 
 
 def c(**kw):

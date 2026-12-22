@@ -1,6 +1,6 @@
 package main
 
-// WODAN_RELEASE=<folder> go test -run TestReleaseFiles . checks a release
+// CORVARD_RELEASE=<folder> go test -run TestReleaseFiles . checks a release
 // before it is published, with the same code and the same built-in key that
 // Corvard uses before installing an update.
 
@@ -13,12 +13,12 @@ import (
 )
 
 func TestReleaseFiles(t *testing.T) {
-	dir := os.Getenv("WODAN_RELEASE")
+	dir := os.Getenv("CORVARD_RELEASE")
 	if dir == "" {
-		t.Skip("set WODAN_RELEASE=<folder with corvard-<version>.zip, .json and .json.sig>")
+		t.Skip("set CORVARD_RELEASE=<folder with corvard-<version>.zip, .json and .json.sig>")
 	}
 	mans, _ := filepath.Glob(filepath.Join(dir, "corvard-*.json"))
-	if old, _ := filepath.Glob(filepath.Join(dir, "wodan-*.json")); len(mans) == 0 {
+	if old, _ := filepath.Glob(filepath.Join(dir, "corvard-*.json")); len(mans) == 0 {
 		mans = old
 	}
 	if len(mans) != 1 {
@@ -33,7 +33,7 @@ func TestReleaseFiles(t *testing.T) {
 		t.Fatal("not signed yet: ", err)
 	}
 	pub := releasePublicKey()
-	if k := os.Getenv("WODAN_RELEASE_PUB"); k != "" { // only for trying the release tools with a throwaway key
+	if k := os.Getenv("CORVARD_RELEASE_PUB"); k != "" { // only for trying the release tools with a throwaway key
 		b, _ := base64.StdEncoding.DecodeString(k)
 		pub = ed25519.PublicKey(b)
 		t.Log("checking against a throwaway key, not the Corvard release key")
@@ -45,7 +45,7 @@ func TestReleaseFiles(t *testing.T) {
 	if err := CheckZip(filepath.Join(dir, m.Zip.Name), m); err != nil {
 		t.Fatal(err)
 	}
-	if root := os.Getenv("WODAN_RELEASE_TRY"); root != "" {
+	if root := os.Getenv("CORVARD_RELEASE_TRY"); root != "" {
 		tryInstall(t, root, filepath.Join(dir, m.Zip.Name), m)
 	}
 	t.Logf("Corvard %s: signature good, %d files, zip %d bytes matches", m.Version, len(m.Files), m.Zip.Size)

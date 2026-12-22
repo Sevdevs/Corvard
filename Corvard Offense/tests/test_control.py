@@ -3,18 +3,18 @@ import subprocess
 import sys
 import time
 
-from wodan import control
+from corvard import control
 
 
 def test_classify_recognises_web_app_and_worker():
-    assert control.classify([r"C:\w\.venv\Scripts\python.exe", "-m", "wodan"]) == "web app"
-    assert control.classify(["python", "-m", "wodan", "--no-browser"]) == "web app"
-    assert control.classify(["python", "-m", "celery", "-A", "wodan.worker", "worker", "--pool=threads"]) == "worker"
+    assert control.classify([r"C:\w\.venv\Scripts\python.exe", "-m", "corvard"]) == "web app"
+    assert control.classify(["python", "-m", "corvard", "--no-browser"]) == "web app"
+    assert control.classify(["python", "-m", "celery", "-A", "corvard.worker", "worker", "--pool=threads"]) == "worker"
 
 
 def test_classify_ignores_control_commands_and_other_programs():
-    assert control.classify(["python", "-m", "wodan", "stop"]) is None
-    assert control.classify(["python", "-m", "wodan", "takeover"]) is None
+    assert control.classify(["python", "-m", "corvard", "stop"]) is None
+    assert control.classify(["python", "-m", "corvard", "takeover"]) is None
     assert control.classify(["python", "-m", "celery", "-A", "otherapp", "worker"]) is None
     assert control.classify(["cmd.exe", "/c", "start_windows.bat"]) is None
     assert control.classify([]) is None
@@ -29,7 +29,7 @@ def test_stop_all_kills_a_running_worker_lookalike(tmp_path):
         "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
         "time.sleep(60)\n"
     )
-    proc = subprocess.Popen([sys.executable, str(script), "celery", "-A", "wodan.worker", "worker"])
+    proc = subprocess.Popen([sys.executable, str(script), "celery", "-A", "corvard.worker", "worker"])
     time.sleep(1.0)
     import psutil
 

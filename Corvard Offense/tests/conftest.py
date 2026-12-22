@@ -11,16 +11,16 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-TMP = Path(tempfile.mkdtemp(prefix="wodan-test-"))
+TMP = Path(tempfile.mkdtemp(prefix="corvard-test-"))
 TOOLS = TMP / "tools"
 TOOLS.mkdir()
 
 os.environ.update(
-    WODAN_DATABASE_URL=os.environ.get("WODAN_TEST_DATABASE_URL", f"sqlite:///{TMP / 'wodan.db'}"),
-    WODAN_DATA_DIR=str(TMP / "data"),
-    WODAN_TOOLS_DIR=str(TOOLS),
-    WODAN_TASK_ALWAYS_EAGER="true",
-    WODAN_REDIS_URL="redis://127.0.0.1:1/0",
+    CORVARD_DATABASE_URL=os.environ.get("CORVARD_TEST_DATABASE_URL", f"sqlite:///{TMP / 'corvard.db'}"),
+    CORVARD_DATA_DIR=str(TMP / "data"),
+    CORVARD_TOOLS_DIR=str(TOOLS),
+    CORVARD_TASK_ALWAYS_EAGER="true",
+    CORVARD_REDIS_URL="redis://127.0.0.1:1/0",
     FAKE_TOOL_LOG=str(TMP / "invocations.jsonl"),
 )
 sys.path.insert(0, str(ROOT))
@@ -38,10 +38,10 @@ for name in ("nmap", "subfinder", "httpx", "nuclei", "ffuf",
 def app_client():
     from fastapi.testclient import TestClient
 
-    from wodan.main import CSRF_TOKEN, app
+    from corvard.main import CSRF_TOKEN, app
 
     with TestClient(app, base_url="http://127.0.0.1:8765") as client:
-        client.headers.update({"X-Wodan-Token": CSRF_TOKEN})
+        client.headers.update({"X-Corvard-Token": CSRF_TOKEN})
         yield client
 
 

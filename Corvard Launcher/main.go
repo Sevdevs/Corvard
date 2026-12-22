@@ -3,7 +3,7 @@
 // Corvard.exe: one-click launcher for the whole Corvard platform on Windows.
 //
 // It lives in the Corvard Platform folder. Every subfolder holding a
-// wodan-app.json is a Corvard app. Double-clicking Corvard.exe:
+// corvard-app.json is a Corvard app. Double-clicking Corvard.exe:
 //   - starts the Corvard control centre (this same program, run as
 //     "Corvard.exe -agent", in the background with no window) unless it is
 //     already running;
@@ -181,15 +181,6 @@ func quiet(timeout time.Duration, dir, name string, args ...string) (string, err
 	return buf.String(), err
 }
 
-// lastLines keeps the end of a command's output for the activity list.
-func lastLines(s string, n int) string {
-	lines := strings.Split(strings.TrimRight(strings.ReplaceAll(s, "\r\n", "\n"), "\n"), "\n")
-	if len(lines) > n {
-		lines = lines[len(lines)-n:]
-	}
-	return strings.Join(lines, "\n")
-}
-
 func compose(a App, args ...string) []string {
 	return append([]string{"compose", "-f", filepath.Join(a.dir, "docker-compose.yml"), "-p", a.Project}, args...)
 }
@@ -298,7 +289,7 @@ func freePort(docker string, a App) error {
 	if other == "" {
 		return nil
 	}
-	if !strings.HasPrefix(strings.ToLower(other), "wodan") {
+	if !isOurs(other) {
 		return fmt.Errorf("port %s is used by another Docker project ('%s'); stop it in Docker Desktop", port, other)
 	}
 	if msgBox(fmt.Sprintf("An older copy of Corvard (Docker project '%s') is still running on port %s, so %s can't start.\n\n"+
@@ -316,12 +307,12 @@ func freePort(docker string, a App) error {
 // retireOldHome removes the Corvard Home container from Corvard 1.0 (nginx in
 // Docker on port 8760): Home is now served by Corvard.exe itself.
 func retireOldHome(docker string) {
-	out, err := quiet(20*time.Second, "", docker, "ps", "-a", "-q", "--filter", "label=com.docker.compose.project=wodan-home")
+	out, err := quiet(20*time.Second, "", docker, "ps", "-a", "-q", "--filter", "label=com.docker.compose.project="+strings.ToLower(oldBrand)+"-home")
 	if err != nil || strings.TrimSpace(out) == "" {
 		return
 	}
 	step("Removing the old Corvard Home container (Home now runs inside Corvard.exe)")
-	if out, err := quiet(2*time.Minute, "", docker, "compose", "-p", "wodan-home", "down"); err != nil {
+	if out, err := quiet(2*time.Minute, "", docker, "compose", "-p", strings.ToLower(oldBrand)+"-home", "down"); err != nil {
 		bad("Could not remove it: %v %s", err, lastLines(out, 3))
 	}
 }
@@ -358,10 +349,10 @@ func startNative(a App) error {
 func stopNative(a App) error {
 	exe := filepath.Join(a.dir, a.Exe)
 	// PowerShell matches on the full path; taskkill alone could only match the name.
-	script := "$p = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -ieq $env:WODAN_STOP_EXE }; " +
+	script := "$p = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path -ieq $env:CORVARD_STOP_EXE }; " +
 		"if ($p) { $p | Stop-Process -Force -ErrorAction Stop; $p | Wait-Process -Timeout 10 -ErrorAction SilentlyContinue }"
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
-	cmd.Env = append(os.Environ(), "WODAN_STOP_EXE="+exe)
+	cmd.Env = append(os.Environ(), "CORVARD_STOP_EXE="+exe)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	var buf bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &buf, &buf
@@ -465,10 +456,10 @@ func agentLogPath(root string) string { return filepath.Join(homeDir(root), "log
 // stopAgentProcess ends an older control centre (Corvard.exe -agent) started
 // from this folder, so the new version can serve Home.
 func stopAgentProcess(root string) {
-	script := "Get-CimInstance Win32_Process -Filter \"Name='Corvard.exe' OR Name='Wodan.exe'\" | Where-Object { $_.ExecutablePath -in @((Join-Path $env:WODAN_ROOT 'Corvard.exe'), (Join-Path $env:WODAN_ROOT 'Wodan.exe')) -and $_.CommandLine -match '-agent' -and $_.ProcessId -ne $PID } | " +
+	script := "Get-CimInstance Win32_Process -Filter \"Name='Corvard.exe' OR Name='" + oldBrand + ".exe'\" | Where-Object { $_.ExecutablePath -in @((Join-Path $env:CORVARD_ROOT 'Corvard.exe'), (Join-Path $env:CORVARD_ROOT '" + oldBrand + ".exe')) -and $_.CommandLine -match '-agent' -and $_.ProcessId -ne $PID } | " +
 		"ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
-	cmd.Env = append(os.Environ(), "WODAN_ROOT="+root)
+	cmd.Env = append(os.Environ(), "CORVARD_ROOT="+root)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	_ = cmd.Run()
 	time.Sleep(time.Second)
@@ -652,11 +643,14 @@ func startOne(docker string, a App) error {
 	if err := freePort(docker, a); err != nil {
 		return startErr{"its port is used by another program", err}
 	}
+	if err := adoptOldData(a, func(args ...string) (string, error) { return quiet(5*time.Minute, "", docker, args...) }); err != nil {
+		return startErr{"its earlier data could not be checked", err}
+	}
 	// Docker Desktop's storage is a virtual disk that reports its maximum
 	// size, not the free space on the drive it lives on. Tell the apps the
 	// real free space, so they never copy more than that drive can hold.
 	if free := dockerDriveFree(); free > 0 {
-		os.Setenv("WODAN_HOST_FREE_BYTES", strconv.FormatUint(free, 10))
+		os.Setenv("CORVARD_HOST_FREE_BYTES", strconv.FormatUint(free, 10))
 	}
 	// A folder on an external drive that isn't connected would stop Docker
 	// from starting the app at all: start it without that folder instead.

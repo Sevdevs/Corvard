@@ -5,7 +5,7 @@ fingerprints of every artifact an analysis produces.
   hash, the event's contents). Changing, deleting or re-ordering a sealed event
   breaks the chain at that point.
 * The key lives outside the database (data_dir/evidence.key or
-  WODAN_EVIDENCE_KEY), so database access alone can't forge valid links.
+  CORVARD_EVIDENCE_KEY), so database access alone can't forge valid links.
 * Reports print the chain head (seq + hash). An anchor printed in an earlier
   report that no longer matches proves history was rewritten after it.
 
@@ -67,6 +67,8 @@ def _key() -> bytes:
 
 
 def key_fingerprint() -> str:
+    # The label is as it was in the first version: it only makes the short id
+    # printed in reports, and reports already issued must keep matching.
     return hashlib.sha256(b"wodan-evidence-key|" + _key()).hexdigest()[:16]
 
 

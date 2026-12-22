@@ -11,13 +11,13 @@ import (
 )
 
 // Outside Windows (for development): no native clipboard, the page copies
-// with the browser. WODAN_VAULT_FILE and WODAN_VAULT_TOKEN may be set.
+// with the browser. CORVARD_VAULT_FILE and CORVARD_VAULT_TOKEN may be set.
 func main() {
-	path := os.Getenv("WODAN_VAULT_FILE")
+	path := os.Getenv("CORVARD_VAULT_FILE")
 	if path == "" {
-		path = "vault/wodan.vault"
+		path = vaultPath("vault")
 	}
-	tok := os.Getenv("WODAN_VAULT_TOKEN")
+	tok := os.Getenv("CORVARD_VAULT_TOKEN")
 	if tok == "" {
 		tok = newToken()
 	}

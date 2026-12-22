@@ -34,7 +34,7 @@ dedicated manager (Bitwarden, KeePassXC) does more.
 
 ## How it is protected
 
-- One file, `vault\wodan.vault`, encrypted with AES-256-GCM. The key is
+- One file, `vault\corvard.vault`, encrypted with AES-256-GCM. The key is
   derived from the master password with PBKDF2-HMAC-SHA256, 600,000 rounds
   and a random 16-byte salt (Go's standard library; Argon2id would resist
   graphics-card guessing better but needs an outside library). The header
@@ -42,18 +42,18 @@ dedicated manager (Bitwarden, KeePassXC) does more.
   changing any of it makes the file refuse to open, and files claiming fewer
   than 100,000 rounds are refused.
 - Saves can't lose the vault, even if the power goes in the middle of one:
-  the new version is written to `wodan.vault.new` and flushed to disk, the
-  current one is copied to `wodan.vault.bak`, then the new file replaces the
+  the new version is written to `corvard.vault.new` and flushed to disk, the
+  current one is copied to `corvard.vault.bak`, then the new file replaces the
   old in one step. If the vault file is missing, or won't open (a damaged
   file looks like a wrong password to AES-GCM), the complete `.new` or the
   `.bak` is opened instead when it opens with the same password and was made
   under the current master password (recorded, not secret, in
-  `wodan.vault.id`), so a damaged file never rolls back a password change.
-  The damaged file is kept aside as `wodan.vault.damaged-<time>`. A vault is
+  `corvard.vault.id`), so a damaged file never rolls back a password change.
+  The damaged file is kept aside as `corvard.vault.damaged-<time>`. A vault is
   never offered for creation over any of these files. A save that fails
   changes nothing, in memory or on disk, and saves past 64 MB are refused so
   the vault always opens again.
-- Changing the master password also replaces `wodan.vault.bak`, so the old
+- Changing the master password also replaces `corvard.vault.bak`, so the old
   password stops opening it. Backups you downloaded earlier, and any
   `.damaged-` file, still open with the old password: delete them if that
   matters.

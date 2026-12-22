@@ -2,11 +2,11 @@
 
 ## 2.15.0 (build 26.12.22.4)
 
-- The folder is now `Corvard Offense`, with `Corvard.bat`, `corvard.sh` and `corvardctl.py`. The Docker project, database and volumes keep their names, so every engagement and scan is still there.
+- The folder is now `Corvard Offense`, with `Corvard.bat`, `corvard.sh` and `corvardctl.py`. Engagements and scans from earlier versions are found and used where they are.
 
 ## 2.14.2 (build 26.12.22.3)
 
-- **Wodan is now Corvard**: the screens, reports and download names. Engagements, scans, keys and the `WODAN_` settings are unchanged.
+- **The platform is now called Corvard**: the screens, reports and download names.
 
 ## 2.14.1 (build 26.12.22.2)
 
@@ -16,7 +16,7 @@
   isn't in the httpx port list.
 - **Far fewer false alarms from ffuf.** On a site that refuses every address, or
   answers every address with the same page, made-up paths such as `/.git/HEAD`
-  and `/.env` were reported. Wodan now checks how the site answers addresses
+  and `/.env` were reported. Corvard now checks how the site answers addresses
   that don't exist and leaves out results that look the same.
 
 ## 2.14.0 (build 26.12.22.1)
@@ -29,7 +29,7 @@ A full check of Offense with the real scanners, PostgreSQL and a browser.
 - **A scan is no longer marked interrupted while a tool works quietly** for more
   than 5 minutes.
 - **Screenshots work again.** gowitness saves JPEG files unless told otherwise and
-  Wodan only looked for PNG, so none ever reached a finding or a report. Scans
+  Corvard only looked for PNG, so none ever reached a finding or a report. Scans
   with a login also failed, because gowitness calls its header option
   `--chrome-header`. Screenshots now fit the page in the Word report.
 - **Settings in `.env` reach the app.** Notifications (Slack, webhook, email, Jira,
@@ -51,7 +51,7 @@ A full check of Offense with the real scanners, PostgreSQL and a browser.
 
 ## 2.13.4 (build 26.12.14.3)
 
-- Reports without a company logo show the Wodan "W" in their brand mark,
+- Reports without a company logo show the Corvard "W" in their brand mark,
   instead of an empty purple square.
 
 ## 2.13.3 (build 26.12.14.2)
@@ -61,25 +61,25 @@ A full check of Offense with the real scanners, PostgreSQL and a browser.
   carriage return is now prefixed with an apostrophe, so Excel and LibreOffice
   show it as text instead of running it.
 - **Other websites can't reach the API**, not even with a plain link or image
-  (`Sec-Fetch-Site` must say the request comes from Wodan's own page).
+  (`Sec-Fetch-Site` must say the request comes from Corvard's own page).
 
 ## 2.13.2 (build 26.12.14.1)
 
-- **Wodan app switcher** in the top bar (Alt+W, or Alt+1 to Alt+9 to jump straight
-  to an app): moves between Wodan Home, Forensics, Offense and Console. It comes
-  from Wodan.exe (http://127.0.0.1:8760/nav.js) and shows nothing when Wodan.exe
+- **Corvard app switcher** in the top bar (Alt+W, or Alt+1 to Alt+9 to jump straight
+  to an app): moves between Corvard Home, Forensics, Offense and Console. It comes
+  from Corvard.exe (http://127.0.0.1:8760/nav.js) and shows nothing when Corvard.exe
   isn't running.
 
 ## 2.13.1 (build 26.12.13.2)
 
-Part of the Wodan platform.
+Part of the Corvard platform.
 
-- Wodan Offense is now one app on the Wodan platform. `Wodan.exe` starts every
-  Wodan app, and the Wodan home screen at http://127.0.0.1:8760 lets you pick one.
-- The Wodan logo and a new **All Wodan apps** button lead back to the home screen.
+- Corvard Offense is now one app on the Corvard platform. `Corvard.exe` starts every
+  Corvard app, and the Corvard home screen at http://127.0.0.1:8760 lets you pick one.
+- The Corvard logo and a new **All Corvard apps** button lead back to the home screen.
 - `GET /healthz`: a cheap liveness check (`{"ok": true, "version": ...}`) for
   the launcher and the home screen.
-- `wodan-app.json` describes this app to the platform launcher.
+- `corvard-app.json` describes this app to the platform launcher.
 
 ## 2.13.0 (build 26.12.13.1)
 
@@ -95,7 +95,7 @@ Compliance mapping, cleaner findings, and a one-command launcher.
   of the same finding (stable by fingerprint across scans) to its latest
   occurrence with a sighting count, instead of one row per scan. A scan-scoped
   view is unchanged.
-- **Unified launcher.** `wodanctl.py` with `Wodan.bat` / `wodan.sh` wrappers:
+- **Unified launcher.** `corvardctl.py` with `Corvard.bat` / `corvard.sh` wrappers:
   one Docker-only entry point (`start`, `stop`, `status`, `logs`, `update`,
   `lab`). `start` builds the stack, waits until healthy and opens the UI.
 - **Reproducible lab + CI.** `lab/run.py` stands up vulnerable targets and
@@ -109,7 +109,7 @@ Two features: rank findings by evidence of exploitation, and make the record
 of a test provably untampered.
 
 - **Exploitability priority (P1–P4) with plain-English reasons.** Each open
-  finding is tiered by rules a client can follow: P1 if Wodan exploited it with
+  finding is tiered by rules a client can follow: P1 if Corvard exploited it with
   Metasploit or the CVE is in CISA's Known Exploited Vulnerabilities (KEV)
   catalog; P2 for critical/high, EPSS ≥ 10%, or a ZAP active-scan verification;
   P3 for medium or EPSS ≥ 1%; P4 otherwise. ZAP's "confirmed" means serious alerts
@@ -234,7 +234,7 @@ a self-built OpenSSL 1.0.1f Heartbleed server and DVWA.
   while a bare module *search* stays inconclusive. Evidence now shows
   Metasploit's own status lines instead of the raw binary leak dump. Verified
   end-to-end: a live module run against the Heartbleed target leaks 64 KB and
-  Wodan records a **confirmed** verdict.
+  Corvard records a **confirmed** verdict.
 
 ## 2.11.0 (build 26.12.09.2)
 
@@ -275,7 +275,7 @@ verification actions actually run instead of reporting the tool is missing.
   symlinking `msfconsole` and `zap.sh` onto PATH. The existing
   `ExploitExecutor` discovery finds them with no code change.
 - docker-compose passes it through for all three services (they share the
-  `wodan:local` image): set `WODAN_INSTALL_EXPLOIT_TOOLS=true` and
+  `corvard:local` image): set `CORVARD_INSTALL_EXPLOIT_TOOLS=true` and
   `docker compose build`. Documented in `.env.example`.
 - Off by default on purpose: enabling it adds ~2 GB to the image and a wider
   Ruby/JRE footprint. The slim default image is unchanged, and a launch there
@@ -315,13 +315,13 @@ Scale — safe horizontal workers, per-client fairness, and a queue view.
 - **Horizontal workers.** Each scan now records the worker running it and a
   heartbeat (bumped on every progress write, so even a long engine keeps the
   scan alive). A new heartbeat reaper (`reap_stale_scans`, beat task
-  `wodan.reap_tick`, every 60s) reclaims only scans whose worker has gone
-  silent past `WODAN_SCAN_STALE_SECONDS` (default 300). Worker startup now
+  `corvard.reap_tick`, every 60s) reclaims only scans whose worker has gone
+  silent past `CORVARD_SCAN_STALE_SECONDS` (default 300). Worker startup now
   delegates to the reaper instead of blanket-interrupting every running scan —
   so `docker compose up -d --scale worker=N`, and restarting any worker, never
   clobbers scans that are live on other workers. Leftover tool processes are
   killed only on the host that owned the scan.
-- **Per-client rate limit.** `WODAN_MAX_ACTIVE_SCANS_PER_CLIENT` (0 = off) caps
+- **Per-client rate limit.** `CORVARD_MAX_ACTIVE_SCANS_PER_CLIENT` (0 = off) caps
   active (queued + running) scans per engagement, enforced in both the manual
   submit path and the scheduler, so one client can't monopolise the queue. A
   scheduled run that would exceed the cap is deferred to the next tick, not
@@ -340,16 +340,16 @@ Integrations — a finished scan can now reach the places a team actually works:
 Slack, a generic webhook (Teams/custom), email, and ticket trackers (Jira,
 Azure DevOps).
 
-- New `wodan/notify.py`. When a scan reaches a terminal state, `finalize_scan`
+- New `corvard/notify.py`. When a scan reaches a terminal state, `finalize_scan`
   dispatches a summary (counts by severity, target, status) to every
   configured sink; Jira and ADO open one Bug per finding at or above
-  `WODAN_NOTIFY_MIN_SEVERITY`. `WODAN_NOTIFY_ON_STATUS` controls which end
+  `CORVARD_NOTIFY_MIN_SEVERITY`. `CORVARD_NOTIFY_ON_STATUS` controls which end
   states notify (default completed + partial).
 - All network I/O goes through two small functions (`_http_post`,
   `_smtp_send`), so delivery is fully testable without real traffic. Delivery
   is best-effort: a failing sink is written to the audit trail and never
   touches the scan's own status.
-- Secrets (SMTP password, Jira/ADO tokens) are configured via `WODAN_*`
+- Secrets (SMTP password, Jira/ADO tokens) are configured via `CORVARD_*`
   settings only — never stored in the database and never returned by the API.
 - New endpoints: `GET /api/integrations` (which sinks are configured, no
   secrets) and `POST /api/integrations/test` (fire a harmless test message).
@@ -360,11 +360,11 @@ Azure DevOps).
 
 ## 2.6.0 (build 26.12.08.2)
 
-Operator-driven exploit execution — Wodan can now *launch* the ZAP and
+Operator-driven exploit execution — Corvard can now *launch* the ZAP and
 Metasploit actions it used to only suggest, while keeping the human firmly in
-the loop. Nothing changed about the core rule: Wodan never auto-exploits.
+the loop. Nothing changed about the core rule: Corvard never auto-exploits.
 
-- New `wodan/exploit_exec.py` (executors) and `wodan/exploit_runner.py`
+- New `corvard/exploit_exec.py` (executors) and `corvard/exploit_runner.py`
   (runner). A launch locates the real tool (`msfconsole`, `zap.sh`), builds a
   scoped command, runs it under the shared cancellable/time-limited process
   runner, and reads a plain verdict (`confirmed` / `not_confirmed` /
@@ -373,7 +373,7 @@ the loop. Nothing changed about the core rule: Wodan never auto-exploits.
   - The target is taken from the **finding**, never from the request — the
     operator chooses *which* suggestion to run, not *what* to run it against,
     so an action can't be steered outside the finding's own host/URL.
-  - Only a suggestion Wodan itself generated for that finding can be launched
+  - Only a suggestion Corvard itself generated for that finding can be launched
     (`suggestion_index` into `suggest_for_finding`); arbitrary module strings
     are impossible.
   - Scope is re-checked at launch **and** again in the runner at fire time,
@@ -394,7 +394,7 @@ the loop. Nothing changed about the core rule: Wodan never auto-exploits.
 Authenticated web-app testing — so a scan can reach the logged-in surface of
 an app, not just its public pages.
 
-- New `wodan/webauth.py`: a tool-agnostic HTTP-auth model. A session cookie, a
+- New `corvard/webauth.py`: a tool-agnostic HTTP-auth model. A session cookie, a
   bearer/JWT token and custom API-key headers all normalise to one validated
   list of request headers (`normalize_auth`). Header names are checked against
   the RFC token grammar and every value is scanned for CR/LF and other control
@@ -405,7 +405,7 @@ an app, not just its public pages.
   `EngineContext.header_args()`. Recon/TLS/port engines ignore them. Tools on
   PATH need no change; the credentials are supplied per scan under
   `options.auth` (`bearer`, `cookie`, `headers`).
-- Secrets never leak into what Wodan persists or shows: the recorded command
+- Secrets never leak into what Corvard persists or shows: the recorded command
   in the audit log and UI is run through `redact_command` (values become
   `<redacted>`), and the API echoes only the header *names*
   (`redacted_options`) — never the token or cookie — for both scans and
@@ -422,7 +422,7 @@ Scheduled scans — the scheduling half of the diffing feature, so a client can
 be re-assessed automatically on a fixed cadence and each run diffs against the
 last.
 
-- New `wodan/scheduler.py`: `run_due_schedules()` finds active, due schedules,
+- New `corvard/scheduler.py`: `run_due_schedules()` finds active, due schedules,
   respects the `MAX_ACTIVE_SCANS` capacity cap, and advances each schedule's
   clock *before* the authorisation check so a denied run can't re-fire in a
   tight loop. Every fire re-runs the exact same scope + in-date-engagement
@@ -435,7 +435,7 @@ last.
   `PATCH/DELETE /api/schedules/{id}`. Creating a schedule requires the target
   to be authorised *now* (same validation as a scan); `interval_hours`
   defaults to weekly, `start_now` optional.
-- Celery beat ticks `wodan.schedule_tick` every 60s; a `beat` service added to
+- Celery beat ticks `corvard.schedule_tick` every 60s; a `beat` service added to
   docker-compose (single replica).
 - Tests: +4 (schedule CRUD, due-fire, expired-engagement denial, unauthorised
   rejection), isolation-hardened with per-test targets. 98 total.
@@ -446,7 +446,7 @@ Scan-to-scan diffing and a re-test report — so a repeat engagement shows a
 client what actually changed. (The scheduling half of this feature follows
 in the next build.)
 
-- New `wodan/diffing.py`: pure `diff_findings()` matches findings across two
+- New `corvard/diffing.py`: pure `diff_findings()` matches findings across two
   scans by fingerprint and returns new / fixed / still-open sets with
   per-severity counts. Dismissed findings don't count as fixed or still-open.
 - `GET /api/scans/{id}/diff` compares a scan against the most recent earlier
@@ -462,16 +462,16 @@ in the next build.)
 ## 2.2.0 (build 26.12.06.1)
 
 White-label reporting, so a consultancy can put its own identity on client
-reports instead of Wodan's.
+reports instead of Corvard's.
 
 - Report company name, logo, accent colour and a contact line are now
-  configurable (`WODAN_REPORT_COMPANY`, `WODAN_REPORT_LOGO`,
-  `WODAN_REPORT_ACCENT`, `WODAN_REPORT_CONTACT`) and flow into both the HTML
+  configurable (`CORVARD_REPORT_COMPANY`, `CORVARD_REPORT_LOGO`,
+  `CORVARD_REPORT_ACCENT`, `CORVARD_REPORT_CONTACT`) and flow into both the HTML
   and Word reports. The logo is embedded in the HTML and inserted into the
   Word document; a missing or unreadable logo falls back to the default mark
   and never breaks the report.
-- Defaults keep Wodan's own branding, so existing behaviour is unchanged.
-- A small 'generated with Wodan' credit remains in the footer.
+- Defaults keep Corvard's own branding, so existing behaviour is unchanged.
+- A small 'generated with Corvard' credit remains in the footer.
 - Tests: +5 (default branding, applied branding, blank-value fallback, logo
   embedding + bad-path fallback, Word company name). 88 total.
 
@@ -485,7 +485,7 @@ the container, not a blocked Windows app).
 
 - New `Dockerfile`: a slim Debian image with the nine scanner tools baked in
   (pinned, checksum-verified via `tools/fetch_tools.sh`), nmap, chromium for
-  gowitness, and the app in a venv. Not Kali — just the tools Wodan uses, so
+  gowitness, and the app in a venv. Not Kali — just the tools Corvard uses, so
   it stays small and the bundled-tool licensing is contained.
 - `docker-compose.yml` now runs postgres, redis, the api and the worker from
   one `docker compose up -d --build`. The API is published to 127.0.0.1 only,
@@ -496,7 +496,7 @@ the container, not a blocked Windows app).
   existing `which` fallback, so no engine code was touched.
 - `start_windows.bat` / `stop_windows.bat` now drive compose; added
   `start.sh` for macOS/Linux. The DB password is parameterised
-  (`WODAN_DB_PASSWORD`, defaults to `wodan`).
+  (`CORVARD_DB_PASSWORD`, defaults to `corvard`).
 
 ## 2.0.5 (build 26.12.06)
 
@@ -559,7 +559,7 @@ site (rakazo.jcbscomputer.co.za).
 - **Fixed: sslyze runs were marked "failed" on perfectly healthy servers.**
   sslyze exits with code 1 when a server isn't compliant with its default
   "intermediate" TLS policy — even when the TLS is clean and the scan
-  completed and wrote a full report. Wodan treated any non-zero exit with no
+  completed and wrote a full report. Corvard treated any non-zero exit with no
   findings as a failure and discarded the result. Engines can now confirm
   from their own output artifact that a run completed (`produced_valid_output`),
   so a benign non-zero exit no longer shows the operator a false failure. A
@@ -615,7 +615,7 @@ Exploit and Report, and four new recon/scan tools join the pipeline.
   assets and screenshots.
 
 ### Exploit section (operator-driven)
-- Wodan maps confirmed, in-scope findings to the tool and module that fits
+- Corvard maps confirmed, in-scope findings to the tool and module that fits
   (e.g. Heartbleed → a Metasploit module, an admin panel → a ZAP active scan),
   ranked worst-first, with a risk label on each. Every suggestion stays inside
   the engagement scope. Nothing is exploited automatically. Launching (ZAP +
@@ -631,29 +631,29 @@ Exploit and Report, and four new recon/scan tools join the pipeline.
 
 Fixes from the first full scan of the local WordPress lab.
 
-- **`localhost` targets now work.** subfinder, httpx and Nuclei resolve names with their own DNS client, which on Windows can't resolve `localhost` ("no address found for host"). httpx therefore found nothing and Nuclei and ffuf were skipped. Wodan now hands every tool `127.0.0.1` when the target is `localhost`.
+- **`localhost` targets now work.** subfinder, httpx and Nuclei resolve names with their own DNS client, which on Windows can't resolve `localhost` ("no address found for host"). httpx therefore found nothing and Nuclei and ffuf were skipped. Corvard now hands every tool `127.0.0.1` when the target is `localhost`.
 - **Nuclei no longer abandons a confirmed-live target.** When httpx has confirmed the service is up, Nuclei runs with `-nmhe`, so a few errors (here, a WordPress redirect to `localhost`) can't make it drop the host part-way. The lab scan had ended at 28% of its templates.
 - **ffuf redirects are no longer treated as discoveries.** A 3xx response on a sensitive-looking path (`/.git/HEAD`, `/actuator/env`, ...) is now info, not low. WordPress and many other apps redirect any unknown path, so a redirect doesn't prove the file exists.
 
 ## 26.11.30.2
 
-- **Stopping Wodan now works under Windows Terminal.** `stop_windows.bat` used to find Wodan's windows by title. When Windows Terminal hosts the console, those titles belong to the terminal, so the stop matched nothing and Wodan kept running. Stopping is now done by `python -m wodan stop`, which finds Wodan's web app and worker by their own command lines, from any release, and kills them together with any running scan tools.
-- **Starting a release replaces the one already running.** `start_windows.bat` now runs `python -m wodan takeover` before launching, stopping any Wodan from this or another release folder. Previously, starting a new release while an old one ran left two scan workers sharing one queue, so the old code could pick up new scans.
-- **New `python -m wodan status` command.** It lists the Wodan processes that are running and which folder each one is running from.
+- **Stopping Corvard now works under Windows Terminal.** `stop_windows.bat` used to find Corvard's windows by title. When Windows Terminal hosts the console, those titles belong to the terminal, so the stop matched nothing and Corvard kept running. Stopping is now done by `python -m corvard stop`, which finds Corvard's web app and worker by their own command lines, from any release, and kills them together with any running scan tools.
+- **Starting a release replaces the one already running.** `start_windows.bat` now runs `python -m corvard takeover` before launching, stopping any Corvard from this or another release folder. Previously, starting a new release while an old one ran left two scan workers sharing one queue, so the old code could pick up new scans.
+- **New `python -m corvard status` command.** It lists the Corvard processes that are running and which folder each one is running from.
 
 ## 26.11.30.1
 
 Fixes found during the first live scan, against `vulnweb.com` and `testphp.vulnweb.com`, neither of which responded from this network.
 
-- **Nmap now says when nothing answered.** Nmap no longer runs with `--open`, which dropped the host from its output entirely when no port was open. Wodan now records an explicit finding: "No ports responded: host unreachable or fully firewalled", or "No open ports found" when ports are closed rather than silently filtered. An empty result can no longer pass for a clean host.
+- **Nmap now says when nothing answered.** Nmap no longer runs with `--open`, which dropped the host from its output entirely when no port was open. Corvard now records an explicit finding: "No ports responded: host unreachable or fully firewalled", or "No open ports found" when ports are closed rather than silently filtered. An empty result can no longer pass for a clean host.
 - **Nuclei and ffuf skip dead targets.** When httpx runs and finds no live web service, Nuclei and ffuf are marked skipped with the reason, instead of spending minutes collecting timeouts (ffuf had logged 287 errors from 287 requests).
 - **Both schemes tried without httpx.** When httpx isn't selected, Nuclei and ffuf now try both `https://` and `http://` rather than assuming HTTPS.
 - **Skipped tools show neutrally.** A skipped tool's reason is now shown in normal text instead of red error styling.
-- Window titles are now `Wodan [version]`. The title-based stop this was meant to fix turned out not to work under Windows Terminal; see 26.11.30.2.
+- Window titles are now `Corvard [version]`. The title-based stop this was meant to fix turned out not to work under Windows Terminal; see 26.11.30.2.
 
 ## 26.11.30 — first release of the rebuild
 
-Ground-up rewrite of Wodan. Nothing is carried over from Wodan-Universal except the safety model, which was ported and strengthened.
+Ground-up rewrite of Corvard. Nothing is carried over from Corvard-Universal except the safety model, which was ported and strengthened.
 
 ### Engines
 - Replaced OWASP Nettacker with five specialist tools: subfinder, Nmap, httpx, Nuclei and ffuf.

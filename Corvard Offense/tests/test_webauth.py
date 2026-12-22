@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from wodan.engines import get_engine
-from wodan.engines.base import EngineContext
-from wodan.webauth import (
+from corvard.engines import get_engine
+from corvard.engines.base import EngineContext
+from corvard.webauth import (
     normalize_auth,
     redact_command,
     redacted_options,

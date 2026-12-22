@@ -1,3 +1,3 @@
-module wodan-launcher
+module corvard-launcher
 
 go 1.22

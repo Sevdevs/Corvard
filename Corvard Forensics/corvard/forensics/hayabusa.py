@@ -57,7 +57,7 @@ def version() -> str:
 
 def rules_version() -> str:
     """The rules commit baked into the image (written at build time), if known."""
-    p = get_settings().hayabusa_rules_dir / ".wodan-rules-version"
+    p = get_settings().hayabusa_rules_dir / ".corvard-rules-version"
     try:
         return p.read_text().strip()
     except OSError:

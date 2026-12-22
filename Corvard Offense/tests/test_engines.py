@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from wodan.engines import get_engine
-from wodan.engines.base import EngineContext, run_process, strip_ansi
+from corvard.engines import get_engine
+from corvard.engines.base import EngineContext, run_process, strip_ansi
 
 
 def ctx(tmp_path, **kw):

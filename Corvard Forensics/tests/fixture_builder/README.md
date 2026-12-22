@@ -7,8 +7,8 @@ The optional integration tests run the real tools. They are skipped unless their
 
 | Test | Variables |
 |---|---|
-| Hayabusa | `WODAN_REAL_HAYABUSA` (binary), `WODAN_REAL_RULES` (hayabusa-rules checkout), `WODAN_REAL_EVTX` (EVTX-ATTACK-SAMPLES) |
-| Dissect | `WODAN_REAL_DISSECT` (folder with target-info/query/fs), `WODAN_REAL_IMAGES` (triage.zip, disk.raw, evidence.E01) |
+| Hayabusa | `CORVARD_REAL_HAYABUSA` (binary), `CORVARD_REAL_RULES` (hayabusa-rules checkout), `CORVARD_REAL_EVTX` (EVTX-ATTACK-SAMPLES) |
+| Dissect | `CORVARD_REAL_DISSECT` (folder with target-info/query/fs), `CORVARD_REAL_IMAGES` (triage.zip, disk.raw, evidence.E01) |
 
 `build_windows_fixture.py` builds the triage collection:
 1. It takes real registry hives from regipy (MIT) and real prefetch files from Eric Zimmerman's Prefetch tests (MIT).

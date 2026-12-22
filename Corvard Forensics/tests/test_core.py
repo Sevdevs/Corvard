@@ -7,10 +7,10 @@ import stat
 from sqlalchemy import select
 
 from tests.conftest import CASE, put
-from wodan import integrity
-from wodan.config import get_settings
-from wodan.db import session_scope
-from wodan.models import AuditEvent, AuditSeal, EvidenceItem
+from corvard import integrity
+from corvard.config import get_settings
+from corvard.db import session_scope
+from corvard.models import AuditEvent, AuditSeal, EvidenceItem
 
 
 def custody(app_client, evidence_id):
@@ -38,7 +38,7 @@ def test_case_numbers_are_unique(app_client):
 
 
 def test_mutations_need_the_local_token(app_client):
-    r = app_client.post("/api/cases", json=CASE, headers={"X-Wodan-Token": "nope"})
+    r = app_client.post("/api/cases", json=CASE, headers={"X-Corvard-Token": "nope"})
     assert r.status_code == 403
     r = app_client.get("/api/cases", headers={"Host": "evil.example"})
     assert r.status_code == 403
@@ -174,8 +174,8 @@ def test_health_and_dashboard(app_client):
 
 
 def test_jobs_cut_off_by_a_restart_are_marked_failed(app_client, case, inbox):
-    from wodan import jobs
-    from wodan.models import Job
+    from corvard import jobs
+    from corvard.models import Job
 
     put(inbox, "orphan.bin", b"orphan")
     item_id = app_client.post(f"/api/cases/{case['id']}/evidence",
@@ -191,14 +191,14 @@ def test_jobs_cut_off_by_a_restart_are_marked_failed(app_client, case, inbox):
     assert "memory analysis interrupted" in [c["action"] for c in custody(app_client, item_id)]
 
 
-def test_wodan_collect_record_prefills_and_matches(app_client, case, inbox):
+def test_corvard_collect_record_prefills_and_matches(app_client, case, inbox):
     import json as _json
     mem = os.urandom(8192)
     folder = f"Corvard-Collections/WKS-1_{case['id']}"
     put(inbox, f"{folder}/memory.raw", mem)
     put(inbox, f"{folder}/notes.txt", b"not an output")
     sha = hashlib.sha256(mem).hexdigest()
-    rec = {"tool": "Wodan Collect", "version": "1.0.0", "examiner": "H. Jager", "case_reference": "WF-2026-0042",
+    rec = {"tool": "Corvard Collect", "version": "1.0.0", "examiner": "H. Jager", "case_reference": "WF-2026-0042",
            "host": {"hostname": "WKS-1", "os": "Windows 11 Pro"},
            "outputs": [{"file": "memory.raw", "kind": "memory", "sha256": sha.upper(), "md5": "x",
                         "method": "WinPmem driver (PTE mode)", "finished_utc": "2026-12-13T19:00:00Z"}]}
@@ -206,7 +206,7 @@ def test_wodan_collect_record_prefills_and_matches(app_client, case, inbox):
     files = {f["path"]: f for f in app_client.get("/api/inbox").json()["files"]}
     hint = files[f"{folder}/memory.raw"]["collection"]
     assert hint["kind"] == "memory" and hint["sha256"] == sha and hint["examiner"] == "H. Jager"
-    assert hint["hostname"] == "WKS-1" and hint["tool"] == "Wodan Collect 1.0.0" and hint["case_reference"] == "WF-2026-0042"
+    assert hint["hostname"] == "WKS-1" and hint["tool"] == "Corvard Collect 1.0.0" and hint["case_reference"] == "WF-2026-0042"
     assert files[f"{folder}/notes.txt"]["collection"] is None, "only files the record lists"
     r = app_client.post(f"/api/cases/{case['id']}/evidence", json={
         "inbox_path": f"{folder}/memory.raw", "label": "WKS-1 memory", "kind": "memory", "acquired_by": hint["examiner"],

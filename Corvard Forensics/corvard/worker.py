@@ -1,6 +1,6 @@
 """Celery application and tasks.
 
-    python -m celery -A wodan.worker worker --pool=threads --concurrency=2 -l info
+    python -m celery -A corvard.worker worker --pool=threads --concurrency=2 -l info
 
 Threads pool: the heavy lifting happens in external tool processes (Volatility)
 and in file I/O, both of which release the GIL."""
@@ -15,7 +15,7 @@ from .db import init_db
 
 settings = get_settings()
 
-celery_app = Celery("wodan_platform", broker=settings.redis_url)
+celery_app = Celery("corvard_platform", broker=settings.redis_url)
 celery_app.conf.update(
     task_ignore_result=True,
     worker_prefetch_multiplier=1,
@@ -24,11 +24,11 @@ celery_app.conf.update(
     task_always_eager=settings.task_always_eager,
     task_eager_propagates=True,
     worker_hijack_root_logger=False,
-    beat_schedule={"wodan-seal-tick": {"task": "wodan.seal_tick", "schedule": 60.0}},
+    beat_schedule={"corvard-seal-tick": {"task": "corvard.seal_tick", "schedule": 60.0}},
 )
 
 
-@celery_app.task(name="wodan.intake")
+@celery_app.task(name="corvard.intake")
 def intake(job_id: str, evidence_id: str, analyse_after: bool = False) -> None:
     from .evidence import run_intake
 
@@ -39,7 +39,7 @@ def intake(job_id: str, evidence_id: str, analyse_after: bool = False) -> None:
         queue_analysis(evidence_id)
 
 
-@celery_app.task(name="wodan.reverify")
+@celery_app.task(name="corvard.reverify")
 def reverify(job_id: str, evidence_id: str) -> None:
     """Re-hash large evidence in the background (hours for a disk image)."""
     from . import jobs
@@ -58,35 +58,35 @@ def reverify(job_id: str, evidence_id: str) -> None:
         jobs.finish(job_id, r["detail"])
 
 
-@celery_app.task(name="wodan.analyse_memory")
+@celery_app.task(name="corvard.analyse_memory")
 def analyse_memory(job_id: str, evidence_id: str) -> None:
     from .forensics.analyze import run_memory_analysis
 
     run_memory_analysis(job_id, evidence_id)
 
 
-@celery_app.task(name="wodan.analyse_logs")
+@celery_app.task(name="corvard.analyse_logs")
 def analyse_logs(job_id: str, evidence_id: str) -> None:
     from .forensics.logs import run_logs_analysis
 
     run_logs_analysis(job_id, evidence_id)
 
 
-@celery_app.task(name="wodan.analyse_target")
+@celery_app.task(name="corvard.analyse_target")
 def analyse_target(job_id: str, evidence_id: str) -> None:
     from .forensics.disk import run_target_analysis
 
     run_target_analysis(job_id, evidence_id)
 
 
-@celery_app.task(name="wodan.analyse_fraud")
+@celery_app.task(name="corvard.analyse_fraud")
 def analyse_fraud(job_id: str, evidence_id: str) -> None:
     from .forensics.fraud_job import run_fraud_analysis
 
     run_fraud_analysis(job_id, evidence_id)
 
 
-@celery_app.task(name="wodan.seal_tick")
+@celery_app.task(name="corvard.seal_tick")
 def seal_tick() -> None:
     from .integrity import seal_pending
 

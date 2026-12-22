@@ -1,8 +1,8 @@
 import datetime as dt
 
-from wodan import scheduler
-from wodan.db import session_scope
-from wodan.models import Schedule
+from corvard import scheduler
+from corvard.db import session_scope
+from corvard.models import Schedule
 
 
 def _engagement(app_client, scope):

@@ -11,9 +11,9 @@ from tests.conftest import put
 from tests.test_fraud import DATA
 from tests.test_fraud import add as add_ledger
 from tests.test_memory import analyse
-from wodan import reporting
-from wodan.db import session_scope
-from wodan.forensics.models import Finding
+from corvard import reporting
+from corvard.db import session_scope
+from corvard.forensics.models import Finding
 
 SECTIONS = ("Case and authority", "Summary", "Evidence inventory", "Findings", "Key events",
             "Methodology and tools", "Chain of custody", "Integrity")

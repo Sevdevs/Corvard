@@ -358,7 +358,7 @@ def execute_scan(scan_id: str) -> None:
                     _update_run(run_id, status="stopped", progress_label="Stopped", finished_at=utcnow())
                 continue
             snapshot = dict(upstream)
-            with ThreadPoolExecutor(max_workers=len(stage_runs), thread_name_prefix=f"wodan-{scan_id[:6]}") as pool:
+            with ThreadPoolExecutor(max_workers=len(stage_runs), thread_name_prefix=f"corvard-{scan_id[:6]}") as pool:
                 futures = [
                     pool.submit(_run_engine, scan_id, run_id, engine_id, target, options, workdir, snapshot)
                     for run_id, engine_id, _ in stage_runs

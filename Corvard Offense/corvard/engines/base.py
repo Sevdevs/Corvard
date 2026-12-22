@@ -369,7 +369,7 @@ def run_process(
         finally:
             done.set()
 
-    t = threading.Thread(target=reader, name=f"wodan-reader-{proc.pid}", daemon=True)
+    t = threading.Thread(target=reader, name=f"corvard-reader-{proc.pid}", daemon=True)
     t.start()
 
     deadline = time.monotonic() + max(1.0, timeout_seconds)

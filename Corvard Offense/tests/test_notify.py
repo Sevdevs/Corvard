@@ -3,8 +3,8 @@ Slack / webhook / email / Jira / ADO with the network stubbed out."""
 
 import pytest
 
-from wodan import notify
-from wodan.config import Settings
+from corvard import notify
+from corvard.config import Settings
 
 
 def _settings(**over):
@@ -63,7 +63,7 @@ def test_dispatch_sends_to_all_configured_sinks(app_client, engagement, invocati
     s = _settings(slack_webhook="https://hooks.slack/x",
                   webhook_url="https://hook.example/wh",
                   smtp_host="smtp.example", notify_email_to="sec@example.test",
-                  notify_email_from="wodan@example.test",
+                  notify_email_from="corvard@example.test",
                   jira_url="https://a.atlassian.net", jira_user="u", jira_token="t", jira_project="SEC",
                   notify_min_severity="high")
     results = notify.dispatch_scan_complete(scan["id"], settings=s)

@@ -1,11 +1,11 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set /p WODAN_VER=<VERSION
-title Corvard [%WODAN_VER%]
+set /p CORVARD_VER=<VERSION
+title Corvard [%CORVARD_VER%]
 
 echo.
-echo   CORVARD %WODAN_VER%
+echo   CORVARD %CORVARD_VER%
 echo   -------------------------------
 echo.
 
@@ -29,7 +29,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo Corvard %WODAN_VER% is running at http://127.0.0.1:8765
+echo Corvard %CORVARD_VER% is running at http://127.0.0.1:8765
 echo Use stop_windows.bat to shut it down. Your data is kept between runs.
 timeout /t 3 >nul
 start "" http://127.0.0.1:8765

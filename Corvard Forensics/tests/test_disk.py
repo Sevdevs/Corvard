@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import put
-from wodan.config import get_settings
-from wodan.evidence import ewf_segments
-from wodan.forensics import artefacts
+from corvard.config import get_settings
+from corvard.evidence import ewf_segments
+from corvard.forensics import artefacts
 
 DATA = Path(__file__).with_name("data") / "dissect"
 
@@ -163,8 +163,8 @@ def test_split_e01_segments_are_taken_in_hashed_and_reverified(app_client, case,
 
 
 def app_client_stored(ev_id):
-    from wodan.db import session_scope
-    from wodan.models import EvidenceItem
+    from corvard.db import session_scope
+    from corvard.models import EvidenceItem
     with session_scope() as s:
         return s.get(EvidenceItem, ev_id).stored_path
 
@@ -295,12 +295,12 @@ def test_where_labels():
     assert artefacts._where(r"C:\Users\x\AppData\Local\Temp\a.exe") == "a Temp folder"
 
 
-@pytest.mark.skipif(not os.environ.get("WODAN_REAL_DISSECT"), reason="set WODAN_REAL_DISSECT=bin dir and WODAN_REAL_IMAGES")
+@pytest.mark.skipif(not os.environ.get("CORVARD_REAL_DISSECT"), reason="set CORVARD_REAL_DISSECT=bin dir and CORVARD_REAL_IMAGES")
 @pytest.mark.parametrize("image", ["triage.zip", "disk.raw", "evidence.E01"])
 def test_real_dissect_on_real_images(image, monkeypatch):
     """Real Dissect on real formats: a triage zip, a raw MBR+NTFS disk and an E01 (built from the same artefacts)."""
-    from wodan.forensics import dissect
-    bindir, images = Path(os.environ["WODAN_REAL_DISSECT"]), Path(os.environ["WODAN_REAL_IMAGES"])
+    from corvard.forensics import dissect
+    bindir, images = Path(os.environ["CORVARD_REAL_DISSECT"]), Path(os.environ["CORVARD_REAL_IMAGES"])
     s = get_settings()
     for attr, tool in (("dissect_info", "target-info"), ("dissect_query", "target-query"), ("dissect_fs", "target-fs")):
         monkeypatch.setattr(s, attr, str(bindir / tool))

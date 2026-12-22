@@ -1,4 +1,4 @@
-"""Launch the Corvard API + UI:  python -m wodan"""
+"""Launch the Corvard API + UI:  python -m corvard"""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def main() -> int:
         control.stop_all()
         return 0
     if command:
-        print(f"Unknown command: {command}. Use: python -m wodan [stop|takeover|status]")
+        print(f"Unknown command: {command}. Use: python -m corvard [stop|takeover|status]")
         return 2
 
     settings = get_settings()
@@ -50,13 +50,13 @@ def main() -> int:
         # This is exactly the "which copy am I talking to?" trap: say so loudly
         # instead of letting an old instance silently keep serving.
         print(f"Port {settings.port} is already in use. Another Corvard (or another program) is running.")
-        print("Close it first, or set WODAN_PORT to a different port in .env.")
+        print("Close it first, or set CORVARD_PORT to a different port in .env.")
         return 1
     url = f"http://127.0.0.1:{settings.port}"
     print(f"\n  Corvard {__version__}  ->  {url}\n")
     if "--no-browser" not in sys.argv:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
-    uvicorn.run("wodan.main:app", host=settings.host, port=settings.port, log_level="warning")
+    uvicorn.run("corvard.main:app", host=settings.host, port=settings.port, log_level="warning")
     return 0
 
 

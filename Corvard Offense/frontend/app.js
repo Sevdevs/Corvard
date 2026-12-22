@@ -4,8 +4,8 @@
  *  Corvard front end - vanilla JS single-page app, live via SSE.
  * ===================================================================== */
 
-const TOKEN = document.querySelector('meta[name="wodan-token"]').content;
-const VERSION = document.querySelector('meta[name="wodan-version"]').content;
+const TOKEN = document.querySelector('meta[name="corvard-token"]').content;
+const VERSION = document.querySelector('meta[name="corvard-version"]').content;
 
 const SEVERITIES = ["critical", "high", "medium", "low", "info"];
 const SEV_COLOR = { critical: "var(--sev-critical)", high: "var(--sev-high)", medium: "var(--sev-medium)", low: "var(--sev-low)", info: "var(--sev-info)" };
@@ -140,7 +140,7 @@ function priorityCompare(a, b) {
 const statusBadge = s => `<span class="badge st-${esc(s)}"><span class="dot"></span>${esc(String(s).replace("_", " "))}</span>`;
 
 async function api(path, opts = {}) {
-  const init = { method: opts.method || "GET", headers: { "X-Wodan-Token": TOKEN } };
+  const init = { method: opts.method || "GET", headers: { "X-Corvard-Token": TOKEN } };
   if (opts.body !== undefined) {
     init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(opts.body);
@@ -595,7 +595,7 @@ function renderExploit() {
     </div>
     ${data.plan.length && data.tools && Object.values(data.tools).some(v => !v) ? `<div class="card" style="margin-bottom:16px;border-color:color-mix(in srgb,var(--warning) 40%,transparent)">
       <div class="card-title" style="color:var(--warning)">${ICON.info}${[["metasploit", "Metasploit"], ["zap", "OWASP ZAP"]].filter(([k]) => data.tools[k] === false).map(([, n]) => n).join(" and ")} not installed</div>
-      <div class="muted">They are optional because of their size (about 3 GB). To add them: in the <b>Corvard Offense</b> folder, create a text file named <code>.env</code> with the line <code>WODAN_INSTALL_EXPLOIT_TOOLS=true</code>, then stop Corvard from Corvard Home and open <b>Corvard.exe</b> again. The next start takes longer while they download.</div></div>` : ""}
+      <div class="muted">They are optional because of their size (about 3 GB). To add them: in the <b>Corvard Offense</b> folder, create a text file named <code>.env</code> with the line <code>CORVARD_INSTALL_EXPLOIT_TOOLS=true</code>, then stop Corvard from Corvard Home and open <b>Corvard.exe</b> again. The next start takes longer while they download.</div></div>` : ""}
     <div class="toolbar">${scanPicker}<span class="hint">Launch an action and its verdict appears under Recent actions. Intrusive actions ask you to confirm first.</span></div>
     ${runs.length ? `<div class="card" style="margin-bottom:16px"><div class="card-title">Recent actions</div>
       ${runs.slice(0, 12).map(r => `<div class="row" style="padding:8px 0;gap:12px;border-bottom:1px solid var(--border)">
@@ -862,7 +862,7 @@ function intelCard() {
     <div class="card-title">${ICON.findings}<span class="t">Threat intelligence</span><span class="spacer"></span>
       <button class="btn btn-sm" id="intelRefresh" ${i.enabled ? "" : "disabled"}>${ICON.refresh}Refresh now</button></div>
     <div class="muted" style="margin-bottom:8px">CISA's Known Exploited Vulnerabilities catalog and FIRST EPSS scores feed the priority ranking. Cached locally, so ranking keeps working offline; refreshed every ${i.max_age_hours}h.</div>
-    ${i.enabled ? "" : `<div class="hint" style="margin-bottom:8px">Disabled (WODAN_INTEL_ENABLED=false). Nothing is fetched.</div>`}
+    ${i.enabled ? "" : `<div class="hint" style="margin-bottom:8px">Disabled (CORVARD_INTEL_ENABLED=false). Nothing is fetched.</div>`}
     ${line("kev", "CISA KEV")}
     ${kvRow("KEV catalog", src("kev").entries ? `${src("kev").entries.toLocaleString()} CVEs${src("kev").version ? ` · version ${esc(src("kev").version)}` : ""}` : "—")}
     ${line("epss", "FIRST EPSS")}
@@ -1601,7 +1601,7 @@ document.addEventListener("keydown", e => {
 function toggleTheme() {
   const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
   document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("wodan-theme", next); } catch (e) { /* private mode */ }
+  try { localStorage.setItem("corvard-theme", next); } catch (e) { /* private mode */ }
   syncThemeButton();
 }
 function syncThemeButton() {

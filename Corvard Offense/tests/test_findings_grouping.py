@@ -1,6 +1,6 @@
 """The global findings page collapses repeat sightings; a scan view does not."""
-from wodan.db import session_scope
-from wodan.models import Finding
+from corvard.db import session_scope
+from corvard.models import Finding
 
 
 def _scan_id(app_client, target="target.test"):

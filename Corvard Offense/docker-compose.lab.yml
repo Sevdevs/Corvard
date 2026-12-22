@@ -1,24 +1,24 @@
 # Disposable, deliberately-vulnerable targets for the Corvard lab (see lab/).
-# Brought up on their own `wodanlab` bridge network; `lab/run.py` connects the
+# Brought up on their own `corvardlab` bridge network; `lab/run.py` connects the
 # Corvard worker to it so scans and exploit checks can reach these targets and
 # nothing else. Everything here is throwaway — never expose it to a real
 # network, and tear it down with `python lab/run.py --down` when finished.
-name: wodan-lab
+name: corvard-lab
 
 networks:
-  wodanlab:
-    name: wodanlab
+  corvardlab:
+    name: corvardlab
 
 services:
   heartbleed:
     build: ./lab/heartbleed
-    image: wodan-lab-heartbleed
-    container_name: wodan-lab-heartbleed
+    image: corvard-lab-heartbleed
+    container_name: corvard-lab-heartbleed
     restart: unless-stopped
-    networks: [wodanlab]
+    networks: [corvardlab]
 
   dvwa:
     image: vulnerables/web-dvwa
-    container_name: wodan-lab-dvwa
+    container_name: corvard-lab-dvwa
     restart: unless-stopped
-    networks: [wodanlab]
+    networks: [corvardlab]

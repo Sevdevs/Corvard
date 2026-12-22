@@ -49,7 +49,7 @@ func makeRelease(t *testing.T, version string, files map[string]string, priv ed2
 		m.Files = append(m.Files, ManifestFile{Path: n, Size: int64(len(files[n])), SHA256: sum([]byte(files[n]))})
 	}
 	zw.Close()
-	m.Zip.Name, m.Zip.Size, m.Zip.SHA256 = "wodan-"+version+".zip", int64(buf.Len()), sum(buf.Bytes())
+	m.Zip.Name, m.Zip.Size, m.Zip.SHA256 = "corvard-"+version+".zip", int64(buf.Len()), sum(buf.Bytes())
 	if edit != nil {
 		edit(&m)
 	}
@@ -68,10 +68,10 @@ func keypair(t *testing.T) (ed25519.PublicKey, ed25519.PrivateKey) {
 
 func baseFiles(version string) map[string]string {
 	return map[string]string{
-		"Wodan.exe":                    "MZ launcher " + version,
-		"Wodan Home/VERSION":           version + "\n",
-		"Wodan Home/site/index.html":   "<p>home " + version + "</p>",
-		"Wodan Forensics/wodan/api.py": "print('" + version + "')",
+		"Corvard.exe":                      "MZ launcher " + version,
+		"Corvard Home/VERSION":             version + "\n",
+		"Corvard Home/site/index.html":     "<p>home " + version + "</p>",
+		"Corvard Forensics/corvard/api.py": "print('" + version + "')",
 	}
 }
 
@@ -87,19 +87,19 @@ func TestCompareVersions(t *testing.T) {
 }
 
 func TestSafeReleasePath(t *testing.T) {
-	for _, ok := range []string{"Wodan.exe", "README.md", "docs/a.md", "Wodan Forensics/wodan/api.py", "Wodan Forensics/tests/data/x.gz",
-		"Wodan Forensics/evidence-inboxes-are-not-this/x",
-		"Wodan Offense/.env.example", "Wodan Forensics/.env.example", "Wodan Home/settings.json.example"} {
+	for _, ok := range []string{"Corvard.exe", "README.md", "docs/a.md", "Corvard Forensics/corvard/api.py", "Corvard Forensics/tests/data/x.gz",
+		"Corvard Forensics/evidence-inboxes-are-not-this/x",
+		"Corvard Offense/.env.example", "Corvard Forensics/.env.example", "Corvard Home/settings.json.example"} {
 		if err := SafeReleasePath(ok); err != nil {
 			t.Errorf("%q refused: %v", ok, err)
 		}
 	}
-	for _, bad := range []string{"", "../Windows/x", "Wodan Home/../../x", "/etc/passwd", `C:\Windows\x`, "C:/x", "Wodan Forensics\\x",
-		"x.exe", "Other/x", "Corvard Forensics", "Wodan Forensics/.env", "Wodan Forensics/data/wodan.db",
-		"Wodan Forensics/evidence-store/x.raw", "WODAN FORENSICS/DATA/x", "Wodan Forensics/evidence-inbox/README.txt",
-		"Wodan Home/settings.json", "WODAN OFFENSE/.ENV", "Wodan Home/updates/last.json", "Wodan Home/logs/wodan.log", "Wodan Console/console-logs/a.log",
-		"Wodan Collect/Wodan-Collections/PC/memory.raw", "Wodan Vault/vault/wodan.vault", "wodan vault/VAULT/wodan.vault.bak", "Wodan Offense/.git/config", "Wodan Offense/x./y", "Wodan Offense/a:b",
-		"Wodan Offense/data/wodan.db", strings.Repeat("a/", 130)} {
+	for _, bad := range []string{"", "../Windows/x", "Corvard Home/../../x", "/etc/passwd", `C:\Windows\x`, "C:/x", "Corvard Forensics\\x",
+		"x.exe", "Other/x", "Corvard Forensics", "Corvard Forensics/.env", "Corvard Forensics/data/corvard.db",
+		"Corvard Forensics/evidence-store/x.raw", "CORVARD FORENSICS/DATA/x", "Corvard Forensics/evidence-inbox/README.txt",
+		"Corvard Home/settings.json", "CORVARD OFFENSE/.ENV", "Corvard Home/updates/last.json", "Corvard Home/logs/corvard.log", "Corvard Console/console-logs/a.log",
+		"Corvard Collect/Corvard-Collections/PC/memory.raw", "Corvard Vault/vault/corvard.vault", "corvard vault/VAULT/corvard.vault.bak", "Corvard Offense/.git/config", "Corvard Offense/x./y", "Corvard Offense/a:b",
+		"Corvard Offense/data/corvard.db", strings.Repeat("a/", 130)} {
 		if SafeReleasePath(bad) == nil {
 			t.Errorf("%q accepted", bad)
 		}
@@ -129,16 +129,16 @@ func TestVerifyManifest(t *testing.T) {
 	// Even correctly signed, a manifest may not reach outside the program files.
 	for name, edit := range map[string]func(*Manifest){
 		"data path": func(m *Manifest) {
-			m.Files = append(m.Files, ManifestFile{Path: "Wodan Forensics/data/wodan.db", SHA256: strings.Repeat("a", 64)})
+			m.Files = append(m.Files, ManifestFile{Path: "Corvard Forensics/data/corvard.db", SHA256: strings.Repeat("a", 64)})
 		},
-		"remove data": func(m *Manifest) { m.Remove = []string{"Wodan Forensics/.env"} },
+		"remove data": func(m *Manifest) { m.Remove = []string{"Corvard Forensics/.env"} },
 		"escape": func(m *Manifest) {
 			m.Files = append(m.Files, ManifestFile{Path: "../x", SHA256: strings.Repeat("a", 64)})
 		},
 		"no exe": func(m *Manifest) {
 			var keep []ManifestFile
 			for _, f := range m.Files {
-				if f.Path != "Wodan.exe" {
+				if f.Path != "Corvard.exe" {
 					keep = append(keep, f)
 				}
 			}
@@ -156,7 +156,7 @@ func TestVerifyManifest(t *testing.T) {
 }
 
 func writeTemp(t *testing.T, b []byte) string {
-	p := filepath.Join(t.TempDir(), "wodan-1.3.0.zip")
+	p := filepath.Join(t.TempDir(), "corvard-1.3.0.zip")
 	os.WriteFile(p, b, 0o644)
 	return p
 }
@@ -173,7 +173,7 @@ func TestCheckZip(t *testing.T) {
 	}
 	// A zip with an extra file, re-hashed into an otherwise honest manifest, is still refused.
 	files := baseFiles("1.3.0")
-	files["Wodan Forensics/extra.py"] = "x"
+	files["Corvard Forensics/extra.py"] = "x"
 	other := makeRelease(t, "1.3.0", files, priv, nil)
 	m2 := *m
 	m2.Zip.Size, m2.Zip.SHA256 = int64(len(other.zip)), sum(other.zip)
@@ -192,11 +192,11 @@ func fakeInstall(t *testing.T) string {
 	for p, s := range baseFiles("1.2.0") {
 		put(p, s)
 	}
-	put("Wodan Forensics/old.py", "gone in 1.3.0")
-	put("Wodan Forensics/.env", "WODAN_EXTERNAL_EVIDENCE=E:/x")
-	put("Wodan Forensics/data/wodan.db", "CASES")
-	put("Wodan Forensics/evidence-store/a/memory.raw", "EVIDENCE")
-	put("Wodan Home/settings.json", `{"check_updates":true}`)
+	put("Corvard Forensics/old.py", "gone in 1.3.0")
+	put("Corvard Forensics/.env", "CORVARD_EXTERNAL_EVIDENCE=E:/x")
+	put("Corvard Forensics/data/corvard.db", "CASES")
+	put("Corvard Forensics/evidence-store/a/memory.raw", "EVIDENCE")
+	put("Corvard Home/settings.json", `{"check_updates":true}`)
 	return root
 }
 
@@ -211,8 +211,8 @@ func read(t *testing.T, root, p string) string {
 func TestApplyAndRestore(t *testing.T) {
 	pub, priv := keypair(t)
 	files := baseFiles("1.3.0")
-	files["Wodan Forensics/new.py"] = "new in 1.3.0"
-	r := makeRelease(t, "1.3.0", files, priv, func(m *Manifest) { m.Remove = []string{"Wodan Forensics/old.py"} })
+	files["Corvard Forensics/new.py"] = "new in 1.3.0"
+	r := makeRelease(t, "1.3.0", files, priv, func(m *Manifest) { m.Remove = []string{"Corvard Forensics/old.py"} })
 	m, err := VerifyManifest(r.manifest, r.sig, pub)
 	if err != nil {
 		t.Fatal(err)
@@ -222,31 +222,31 @@ func TestApplyAndRestore(t *testing.T) {
 	if err := CheckZip(zp, m); err != nil {
 		t.Fatal(err)
 	}
-	rec, err := ApplyUpdate(root, zp, m, "1.2.0", filepath.Join(root, "Wodan Home", "updates", "backup-1.2.0"))
+	rec, err := ApplyUpdate(root, zp, m, "1.2.0", filepath.Join(root, "Corvard Home", "updates", "backup-1.2.0"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if read(t, root, "Wodan.exe") != "MZ launcher 1.3.0" || read(t, root, "Wodan Home/VERSION") != "1.3.0\n" ||
-		read(t, root, "Wodan Forensics/new.py") != "new in 1.3.0" || read(t, root, "Wodan Forensics/old.py") != "<missing>" {
+	if read(t, root, "Corvard.exe") != "MZ launcher 1.3.0" || read(t, root, "Corvard Home/VERSION") != "1.3.0\n" ||
+		read(t, root, "Corvard Forensics/new.py") != "new in 1.3.0" || read(t, root, "Corvard Forensics/old.py") != "<missing>" {
 		t.Fatal("update not applied")
 	}
-	for p, want := range map[string]string{"Wodan Forensics/.env": "WODAN_EXTERNAL_EVIDENCE=E:/x", "Wodan Forensics/data/wodan.db": "CASES",
-		"Wodan Forensics/evidence-store/a/memory.raw": "EVIDENCE", "Wodan Home/settings.json": `{"check_updates":true}`} {
+	for p, want := range map[string]string{"Corvard Forensics/.env": "CORVARD_EXTERNAL_EVIDENCE=E:/x", "Corvard Forensics/data/corvard.db": "CASES",
+		"Corvard Forensics/evidence-store/a/memory.raw": "EVIDENCE", "Corvard Home/settings.json": `{"check_updates":true}`} {
 		if read(t, root, p) != want {
 			t.Fatalf("%s was touched", p)
 		}
 	}
-	if rec.From != "1.2.0" || rec.To != "1.3.0" || len(rec.Added) != 1 || rec.Added[0] != "Wodan Forensics/new.py" {
+	if rec.From != "1.2.0" || rec.To != "1.3.0" || len(rec.Added) != 1 || rec.Added[0] != "Corvard Forensics/new.py" {
 		t.Fatalf("record: %+v", rec)
 	}
 	if err := RestoreBackup(root, rec); err != nil {
 		t.Fatal(err)
 	}
-	if read(t, root, "Wodan.exe") != "MZ launcher 1.2.0" || read(t, root, "Wodan Home/VERSION") != "1.2.0\n" ||
-		read(t, root, "Wodan Forensics/new.py") != "<missing>" || read(t, root, "Wodan Forensics/old.py") != "gone in 1.3.0" {
+	if read(t, root, "Corvard.exe") != "MZ launcher 1.2.0" || read(t, root, "Corvard Home/VERSION") != "1.2.0\n" ||
+		read(t, root, "Corvard Forensics/new.py") != "<missing>" || read(t, root, "Corvard Forensics/old.py") != "gone in 1.3.0" {
 		t.Fatal("restore incomplete")
 	}
-	if read(t, root, "Wodan Forensics/data/wodan.db") != "CASES" {
+	if read(t, root, "Corvard Forensics/data/corvard.db") != "CASES" {
 		t.Fatal("restore touched data")
 	}
 }
@@ -257,22 +257,22 @@ func TestApplyPutsBackOnFailure(t *testing.T) {
 	m, _ := VerifyManifest(r.manifest, r.sig, pub)
 	root := fakeInstall(t)
 	// A file where a folder must be makes the install fail half way (after
-	// Corvard Forensics and Wodan Home/VERSION were already replaced).
-	os.RemoveAll(filepath.Join(root, "Wodan Home", "site"))
-	os.WriteFile(filepath.Join(root, "Wodan Home", "site"), []byte("in the way"), 0o644)
-	if _, err := ApplyUpdate(root, writeTemp(t, r.zip), m, "1.2.0", filepath.Join(root, "Wodan Home", "updates", "backup-1.2.0")); err == nil {
+	// Corvard Forensics and Corvard Home/VERSION were already replaced).
+	os.RemoveAll(filepath.Join(root, "Corvard Home", "site"))
+	os.WriteFile(filepath.Join(root, "Corvard Home", "site"), []byte("in the way"), 0o644)
+	if _, err := ApplyUpdate(root, writeTemp(t, r.zip), m, "1.2.0", filepath.Join(root, "Corvard Home", "updates", "backup-1.2.0")); err == nil {
 		t.Fatal("expected a failure")
 	}
-	if read(t, root, "Wodan.exe") != "MZ launcher 1.2.0" || read(t, root, "Wodan Home/VERSION") != "1.2.0\n" ||
-		read(t, root, "Wodan Forensics/wodan/api.py") != "print('1.2.0')" || read(t, root, "Wodan Forensics/data/wodan.db") != "CASES" {
+	if read(t, root, "Corvard.exe") != "MZ launcher 1.2.0" || read(t, root, "Corvard Home/VERSION") != "1.2.0\n" ||
+		read(t, root, "Corvard Forensics/corvard/api.py") != "print('1.2.0')" || read(t, root, "Corvard Forensics/data/corvard.db") != "CASES" {
 		t.Fatal("a failed install must leave the previous version in place")
 	}
 }
 
 // fakeGitHub serves a release the way GitHub's API and downloads do.
 func fakeGitHub(t *testing.T, tag string, r release, mutate func(map[string][]byte)) (*httptest.Server, *int) {
-	assets := map[string][]byte{"wodan-" + strings.TrimPrefix(tag, "v") + ".zip": r.zip,
-		"wodan-" + strings.TrimPrefix(tag, "v") + ".json": r.manifest, "wodan-" + strings.TrimPrefix(tag, "v") + ".json.sig": r.sig}
+	assets := map[string][]byte{"corvard-" + strings.TrimPrefix(tag, "v") + ".zip": r.zip,
+		"corvard-" + strings.TrimPrefix(tag, "v") + ".json": r.manifest, "corvard-" + strings.TrimPrefix(tag, "v") + ".json.sig": r.sig}
 	if mutate != nil {
 		mutate(assets)
 	}
@@ -284,7 +284,7 @@ func fakeGitHub(t *testing.T, tag string, r release, mutate func(map[string][]by
 			http.Error(w, "GitHub needs a User-Agent", 403)
 			return
 		}
-		if q.URL.Path == "/repos/Sevdevs/Wodan/releases/latest" {
+		if q.URL.Path == "/repos/Sevdevs/Corvard/releases/latest" {
 			if tag == "" {
 				http.NotFound(w, q)
 				return
@@ -349,12 +349,12 @@ func TestLatestRefusesUnsafeReleases(t *testing.T) {
 	forged := makeRelease(t, "1.3.0", baseFiles("1.3.0"), other, nil)
 	cases := map[string]func(map[string][]byte){
 		"wrong key": func(a map[string][]byte) {
-			a["wodan-1.3.0.json.sig"] = forged.sig
-			a["wodan-1.3.0.json"] = forged.manifest
+			a["corvard-1.3.0.json.sig"] = forged.sig
+			a["corvard-1.3.0.json"] = forged.manifest
 		},
-		"no sig": func(a map[string][]byte) { delete(a, "wodan-1.3.0.json.sig") },
+		"no sig": func(a map[string][]byte) { delete(a, "corvard-1.3.0.json.sig") },
 		"edited json": func(a map[string][]byte) {
-			a["wodan-1.3.0.json"] = bytes.Replace(r.manifest, []byte("better"), []byte("BETTER"), 1)
+			a["corvard-1.3.0.json"] = bytes.Replace(r.manifest, []byte("better"), []byte("BETTER"), 1)
 		},
 	}
 	for name, mut := range cases {
@@ -365,7 +365,7 @@ func TestLatestRefusesUnsafeReleases(t *testing.T) {
 	}
 	// A tag that doesn't match the signed version (an old manifest re-used under a new tag).
 	srv, _ := fakeGitHub(t, "v1.4.0", r, func(a map[string][]byte) {
-		a["wodan-1.4.0.json"], a["wodan-1.4.0.json.sig"], a["wodan-1.4.0.zip"] = r.manifest, r.sig, r.zip
+		a["corvard-1.4.0.json"], a["corvard-1.4.0.json.sig"], a["corvard-1.4.0.zip"] = r.manifest, r.sig, r.zip
 	})
 	if a, err := testUpdater(srv, pub, "1.2.0").Latest(context.Background()); err == nil || a != nil {
 		t.Fatalf("mismatched tag: %+v %v", a, err)
@@ -374,7 +374,7 @@ func TestLatestRefusesUnsafeReleases(t *testing.T) {
 	srv2, _ := fakeGitHub(t, "v1.3.0", r, func(a map[string][]byte) {
 		z := append([]byte{}, r.zip...)
 		z[len(z)/2] ^= 0xff
-		a["wodan-1.3.0.zip"] = z
+		a["corvard-1.3.0.zip"] = z
 	})
 	u := testUpdater(srv2, pub, "1.2.0")
 	a, err := u.Latest(context.Background())
@@ -386,7 +386,7 @@ func TestLatestRefusesUnsafeReleases(t *testing.T) {
 	}
 	// Downloads only from the allowed hosts, over HTTPS.
 	real := NewUpdater("1.2.0")
-	a.ZipURL = "https://evil.example/wodan-1.3.0.zip"
+	a.ZipURL = "https://evil.example/corvard-1.3.0.zip"
 	if _, err := real.Download(context.Background(), a, t.TempDir(), nil); err == nil {
 		t.Fatal("download from another host allowed")
 	}

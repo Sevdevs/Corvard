@@ -33,9 +33,9 @@ _SENSITIVE = [
 # ffuf's own calibration misses paths inside folders and pages that repeat the
 # address. Paths with a part starting with a dot get their own check, because
 # many servers refuse all of those without looking whether they exist.
-_MADE_UP = ("wodan-nx-7f3kq", "wodan-nx-a", "wodan-nx-7f3kq2m9x1c8/", "wodan-nx-b/wodan-nx-41c", "wodan-nx-9d2/x/wodan-nx-long-name-here",
-            "wodan-nx-c.php", ".wodan-nx-5t", ".wodan-nx-d/wodan-nx-e", "wodan-nx-f/.wodan-nx-g2h4")
-_MADE_UP_RE = re.compile(r"wodan-nx-")
+_MADE_UP = ("corvard-nx-7f3kq", "corvard-nx-a", "corvard-nx-7f3kq2m9x1c8/", "corvard-nx-b/corvard-nx-41c", "corvard-nx-9d2/x/corvard-nx-long-name-here",
+            "corvard-nx-c.php", ".corvard-nx-5t", ".corvard-nx-d/corvard-nx-e", "corvard-nx-f/.corvard-nx-g2h4")
+_MADE_UP_RE = re.compile(r"corvard-nx-")
 
 
 def _has_dot_part(route: str) -> bool:

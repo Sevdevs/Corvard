@@ -1,6 +1,6 @@
 # Corvard 2.0
 
-[![CI](https://github.com/Sevdevs/Wodan/actions/workflows/ci.yml/badge.svg)](https://github.com/Sevdevs/Wodan/actions/workflows/ci.yml)
+[![CI](https://github.com/Sevdevs/Corvard/actions/workflows/ci.yml/badge.svg)](https://github.com/Sevdevs/Corvard/actions/workflows/ci.yml)
 
 ▶ **[Watch the ~2-minute demo](docs/corvard-demo.mp4)** — scan → Heartbleed exploited and confirmed → exploitability-ranked findings → compliance mapping → tamper-evident report.
 
@@ -139,9 +139,9 @@ target, and reports open with the same ranking.
 
 Threat intelligence (CISA KEV and FIRST EPSS) is fetched by the worker and
 cached in the database, so ranking keeps working offline. Settings:
-`WODAN_INTEL_ENABLED` (default `true`), `WODAN_KEV_URL`, `WODAN_EPSS_URL`
+`CORVARD_INTEL_ENABLED` (default `true`), `CORVARD_KEV_URL`, `CORVARD_EPSS_URL`
 (point both at an internal mirror on an air-gapped network) and
-`WODAN_INTEL_MAX_AGE_HOURS` (default 24).
+`CORVARD_INTEL_MAX_AGE_HOURS` (default 24).
 
 ## Tamper-evident evidence
 
@@ -156,7 +156,7 @@ cached in the database, so ranking keeps working offline. Settings:
   prove nothing recorded up to that report has been rewritten.
 
 The HMAC key lives outside the database in `data/evidence.key` (created on first
-run, owner-readable only), or in `WODAN_EVIDENCE_KEY`. Someone with database
+run, owner-readable only), or in `CORVARD_EVIDENCE_KEY`. Someone with database
 access alone cannot forge valid links. **Back up `evidence.key` with your
 data**: without it the existing chain can no longer be verified. Someone with
 both the key and the database could rebuild the chain from scratch, which is

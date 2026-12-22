@@ -27,7 +27,7 @@ import (
 var winpmemDriverGz []byte
 
 const (
-	pmemService = "wodanpmem"
+	pmemService = "corvardpmem"
 	pageSize    = 0x1000
 	readChunk   = pageSize * 1024 // 4 MiB
 	numberRuns  = 20
@@ -134,7 +134,7 @@ func CaptureMemory(dest string, progress func(done, total uint64)) (*MemoryResul
 	if err != nil {
 		return nil, fmt.Errorf("embedded driver is damaged: %w", err)
 	}
-	driverPath := filepath.Join(os.TempDir(), fmt.Sprintf("wodan_pmem_%d.sys", time.Now().UnixNano()))
+	driverPath := filepath.Join(os.TempDir(), fmt.Sprintf("corvard_pmem_%d.sys", time.Now().UnixNano()))
 	f, err := os.Create(driverPath)
 	if err != nil {
 		return nil, err

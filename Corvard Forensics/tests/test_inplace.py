@@ -9,8 +9,8 @@ import pytest
 
 from tests.conftest import memory_image, put
 from tests.test_disk import evidence, job
-from wodan import evidence as ev_mod
-from wodan.config import get_settings
+from corvard import evidence as ev_mod
+from corvard.config import get_settings
 
 
 def files_in_store():
@@ -25,7 +25,7 @@ def test_external_folder_is_listed_and_analysed_in_place(app_client, case, exter
     (folder / "memory.raw").write_bytes(data)
     sha = hashlib.sha256(data).hexdigest()
     (folder / "collection.json").write_text(
-        '{"tool": "Wodan Collect", "version": "1.0.2", "examiner": "Heinz", "host": {"hostname": "WKS-07"},'
+        '{"tool": "Corvard Collect", "version": "1.0.2", "examiner": "Heinz", "host": {"hostname": "WKS-07"},'
         f' "outputs": [{{"file": "memory.raw", "kind": "memory", "sha256": "{sha}"}}]}}')
     ib = app_client.get("/api/inbox").json()
     assert ib["external"] == str(external)
@@ -91,7 +91,7 @@ def test_external_paths_cannot_escape(app_client, case, bad):
 
 
 def test_large_reverify_runs_as_a_job(app_client, case, inbox, monkeypatch):
-    from wodan import api
+    from corvard import api
 
     name = put(inbox, f"reverify-{case['id']}.bin", b"z" * 9000)
     ev = app_client.post(f"/api/cases/{case['id']}/evidence", json={"inbox_path": name, "label": "rv", "kind": "file"}).json()["id"]

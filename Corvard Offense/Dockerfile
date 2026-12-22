@@ -19,7 +19,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PATH="/opt/venv/bin:$PATH" \
-    WODAN_TOOLS_DIR=/usr/local/bin
+    CORVARD_TOOLS_DIR=/usr/local/bin
 
 # nmap for port scanning; chromium so gowitness can take screenshots;
 # python for the app itself.
@@ -46,7 +46,7 @@ RUN nuclei -update-templates
 # msfconsole` / `which zap.sh`) finds them with no code change, and an operator
 # launch produces a real verdict instead of a "not found" result.
 #   Enable with:  docker compose build --build-arg INSTALL_EXPLOIT_TOOLS=true
-#   or set WODAN_INSTALL_EXPLOIT_TOOLS=true in your .env and `docker compose build`.
+#   or set CORVARD_INSTALL_EXPLOIT_TOOLS=true in your .env and `docker compose build`.
 ARG INSTALL_EXPLOIT_TOOLS=false
 RUN if [ "$INSTALL_EXPLOIT_TOOLS" = "true" ]; then set -eux; \
         apt-get update; \
@@ -77,7 +77,7 @@ RUN /opt/venv/bin/pip install -r /app/requirements.txt
 
 # Application code.
 WORKDIR /app
-COPY wodan/ /app/wodan/
+COPY corvard/ /app/corvard/
 COPY frontend/ /app/frontend/
 COPY wordlists/ /app/wordlists/
 COPY VERSION /app/VERSION
@@ -88,4 +88,4 @@ ENV GOWITNESS_CHROME_PATH=/usr/bin/chromium
 
 EXPOSE 8765
 # Default command runs the API; the worker service overrides it in compose.
-CMD ["uvicorn", "wodan.main:app", "--host", "0.0.0.0", "--port", "8765", "--log-level", "warning"]
+CMD ["uvicorn", "corvard.main:app", "--host", "0.0.0.0", "--port", "8765", "--log-level", "warning"]

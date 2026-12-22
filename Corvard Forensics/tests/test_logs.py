@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import HB_ARGS, put
-from wodan.config import get_settings
-from wodan.forensics import hayabusa
-from wodan.forensics.logs import LogsError, unpack_evtx
+from corvard.config import get_settings
+from corvard.forensics import hayabusa
+from corvard.forensics.logs import LogsError, unpack_evtx
 
 SAMPLE = Path(__file__).with_name("data") / "hayabusa-sample.jsonl"
 RAW = [json.loads(line) for line in SAMPLE.read_text().splitlines()]
@@ -190,10 +190,10 @@ def test_tactic_expansion_and_level_spellings(tmp_path):
     assert rows[0]["details"] == {} and len(rows) == 1
 
 
-@pytest.mark.skipif(not os.environ.get("WODAN_REAL_HAYABUSA"), reason="set WODAN_REAL_HAYABUSA=path to run the real binary")
+@pytest.mark.skipif(not os.environ.get("CORVARD_REAL_HAYABUSA"), reason="set CORVARD_REAL_HAYABUSA=path to run the real binary")
 def test_real_hayabusa_matches_the_parser(tmp_path, monkeypatch):
     """Runs the real Hayabusa against real attack logs (EVTX-ATTACK-SAMPLES)."""
-    binary, rules, samples = os.environ["WODAN_REAL_HAYABUSA"], os.environ["WODAN_REAL_RULES"], os.environ["WODAN_REAL_EVTX"]
+    binary, rules, samples = os.environ["CORVARD_REAL_HAYABUSA"], os.environ["CORVARD_REAL_RULES"], os.environ["CORVARD_REAL_EVTX"]
     monkeypatch.setattr(get_settings(), "hayabusa_path", binary)
     monkeypatch.setattr(get_settings(), "hayabusa_rules_dir", Path(rules))
     assert hayabusa.version().startswith("4.")

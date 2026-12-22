@@ -386,7 +386,7 @@ func (ag *Agent) Server() http.Handler {
 				http.Error(w, method+" only", http.StatusMethodNotAllowed)
 				return
 			}
-			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Wodan-Token")), []byte(ag.Token)) != 1 {
+			if subtle.ConstantTimeCompare([]byte(r.Header.Get("X-Corvard-Token")), []byte(ag.Token)) != 1 {
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
@@ -670,7 +670,7 @@ func collectOutput(mods []App) (dir, label string) {
 		if m.ID != "forensics" {
 			continue
 		}
-		if ext := readDotEnv(filepath.Join(m.dir, ".env"))["WODAN_EXTERNAL_EVIDENCE"]; ext != "" {
+		if ext := readDotEnv(filepath.Join(m.dir, ".env"))["CORVARD_EXTERNAL_EVIDENCE"]; ext != "" {
 			p := ext
 			if !filepath.IsAbs(p) && !(len(p) >= 3 && p[1] == ':') {
 				p = filepath.Join(m.dir, p)

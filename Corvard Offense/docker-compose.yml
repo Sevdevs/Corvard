@@ -4,7 +4,7 @@
 #
 # The API is published to 127.0.0.1 only: Corvard stays reachable from this
 # machine and nowhere else, the same localhost-only guarantee as before.
-name: wodan
+name: corvard
 
 # Your settings: notifications, report branding, limits (see .env.example).
 # Optional; without a .env file every default applies.
@@ -17,15 +17,15 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: wodan
-      POSTGRES_PASSWORD: ${WODAN_DB_PASSWORD:-wodan}
-      POSTGRES_DB: wodan
+      POSTGRES_USER: ${CORVARD_DB_NAME:-corvard}
+      POSTGRES_PASSWORD: ${CORVARD_DB_PASSWORD:-corvard}
+      POSTGRES_DB: ${CORVARD_DB_NAME:-corvard}
     volumes:
-      - wodan-pg:/var/lib/postgresql/data
+      - corvard-pg:/var/lib/postgresql/data
     # Not published to the host: only the api and worker reach it, over the
     # internal compose network.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U wodan -d wodan"]
+      test: ["CMD-SHELL", "pg_isready -U ${CORVARD_DB_NAME:-corvard} -d ${CORVARD_DB_NAME:-corvard}"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -35,7 +35,7 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
-      - wodan-redis:/data
+      - corvard-redis:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -46,18 +46,18 @@ services:
     build:
       context: .
       args:
-        INSTALL_EXPLOIT_TOOLS: ${WODAN_INSTALL_EXPLOIT_TOOLS:-false}
-    image: wodan:local
+        INSTALL_EXPLOIT_TOOLS: ${CORVARD_INSTALL_EXPLOIT_TOOLS:-false}
+    image: corvard:local
     restart: unless-stopped
-    command: ["uvicorn", "wodan.main:app", "--host", "0.0.0.0", "--port", "8765", "--log-level", "warning"]
+    command: ["uvicorn", "corvard.main:app", "--host", "0.0.0.0", "--port", "8765", "--log-level", "warning"]
     env_file: *settings
     environment:
-      WODAN_DATABASE_URL: postgresql+psycopg://wodan:${WODAN_DB_PASSWORD:-wodan}@postgres:5432/wodan
-      WODAN_REDIS_URL: redis://redis:6379/0
+      CORVARD_DATABASE_URL: postgresql+psycopg://${CORVARD_DB_NAME:-corvard}:${CORVARD_DB_PASSWORD:-corvard}@postgres:5432/${CORVARD_DB_NAME:-corvard}
+      CORVARD_REDIS_URL: redis://redis:6379/0
     ports:
       - "127.0.0.1:8765:8765"   # loopback only — never exposed to the network
     volumes:
-      - wodan-data:/app/data
+      - corvard-data:/app/data
       - ./branding:/app/branding:ro   # your logo for reports
     depends_on:
       postgres: {condition: service_healthy}
@@ -67,24 +67,24 @@ services:
     build:
       context: .
       args:
-        INSTALL_EXPLOIT_TOOLS: ${WODAN_INSTALL_EXPLOIT_TOOLS:-false}
-    image: wodan:local
+        INSTALL_EXPLOIT_TOOLS: ${CORVARD_INSTALL_EXPLOIT_TOOLS:-false}
+    image: corvard:local
     restart: unless-stopped
     # Scale horizontally with:  docker compose up -d --scale worker=3
     # A stale-heartbeat reaper (beat) reclaims scans from any worker that dies,
     # so adding or restarting workers never clobbers in-flight scans.
-    command: ["celery", "-A", "wodan.worker", "worker", "--pool=threads", "--concurrency=2", "-l", "info"]
+    command: ["celery", "-A", "corvard.worker", "worker", "--pool=threads", "--concurrency=2", "-l", "info"]
     env_file: *settings
     environment:
-      WODAN_DATABASE_URL: postgresql+psycopg://wodan:${WODAN_DB_PASSWORD:-wodan}@postgres:5432/wodan
-      WODAN_REDIS_URL: redis://redis:6379/0
+      CORVARD_DATABASE_URL: postgresql+psycopg://${CORVARD_DB_NAME:-corvard}:${CORVARD_DB_PASSWORD:-corvard}@postgres:5432/${CORVARD_DB_NAME:-corvard}
+      CORVARD_REDIS_URL: redis://redis:6379/0
     # nmap needs raw sockets for SYN scans; without these it falls back to
     # slower connect scans.
     cap_add:
       - NET_RAW
       - NET_ADMIN
     volumes:
-      - wodan-data:/app/data        # shares run logs + screenshots with the api
+      - corvard-data:/app/data        # shares run logs + screenshots with the api
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
@@ -93,21 +93,25 @@ services:
     build:
       context: .
       args:
-        INSTALL_EXPLOIT_TOOLS: ${WODAN_INSTALL_EXPLOIT_TOOLS:-false}
-    image: wodan:local
+        INSTALL_EXPLOIT_TOOLS: ${CORVARD_INSTALL_EXPLOIT_TOOLS:-false}
+    image: corvard:local
     restart: unless-stopped
     # One beat process fires the every-minute scheduler tick. Keep it to a
     # single replica so recurring scans are never double-fired.
-    command: ["celery", "-A", "wodan.worker", "beat", "-l", "info"]
+    command: ["celery", "-A", "corvard.worker", "beat", "-l", "info"]
     env_file: *settings
     environment:
-      WODAN_DATABASE_URL: postgresql+psycopg://wodan:${WODAN_DB_PASSWORD:-wodan}@postgres:5432/wodan
-      WODAN_REDIS_URL: redis://redis:6379/0
+      CORVARD_DATABASE_URL: postgresql+psycopg://${CORVARD_DB_NAME:-corvard}:${CORVARD_DB_PASSWORD:-corvard}@postgres:5432/${CORVARD_DB_NAME:-corvard}
+      CORVARD_REDIS_URL: redis://redis:6379/0
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
 
+# CORVARD_STORE: set in .env by Corvard when there is data from before 2.0.
 volumes:
-  wodan-pg:
-  wodan-redis:
-  wodan-data:
+  corvard-pg:
+    name: ${CORVARD_STORE:-corvard_corvard}-pg
+  corvard-redis:
+    name: ${CORVARD_STORE:-corvard_corvard}-redis
+  corvard-data:
+    name: ${CORVARD_STORE:-corvard_corvard}-data

@@ -22,7 +22,7 @@ the exploit tools (Metasploit + OWASP ZAP) baked in.
 
 ## What it builds
 
-Two disposable, deliberately-vulnerable targets on their own `wodanlab` network
+Two disposable, deliberately-vulnerable targets on their own `corvardlab` network
 (see `docker-compose.lab.yml`):
 
 | Target | What it is | What Corvard should find |

@@ -1,34 +1,17 @@
 # Evidence, cases and keys stay on the examiner's computer.
-Wodan Forensics/.env
-Wodan Forensics/data/
-Wodan Forensics/evidence-store/
-Wodan Forensics/evidence-inbox/*
-!Wodan Forensics/evidence-inbox/README.txt
-Wodan Forensics/evidence-external/*
-!Wodan Forensics/evidence-external/README.txt
-Wodan Collect/Wodan-Collections/
-Wodan Console/console-logs/
-Wodan Home/logs/
-Wodan Home/updates/
-Wodan Home/settings.json
-Wodan Vault/vault/
-
-# The same under the names from version 2.0 on (the old ones stay listed, so
-# evidence left in an old folder is never committed).
-Corvard Forensics/.env
-Corvard Forensics/data/
-Corvard Forensics/evidence-store/
-Corvard Forensics/evidence-inbox/*
-!Corvard Forensics/evidence-inbox/README.txt
-Corvard Forensics/evidence-external/*
-!Corvard Forensics/evidence-external/README.txt
-Corvard Collect/Corvard-Collections/
-Corvard Console/console-logs/
-Corvard Home/logs/
-Corvard Home/updates/
-Corvard Home/settings.json
-Corvard Vault/vault/
-Corvard Collect/Wodan-Collections/
+* Forensics/.env
+* Forensics/data/
+* Forensics/evidence-store/
+* Forensics/evidence-inbox/*
+!* Forensics/evidence-inbox/README.txt
+* Forensics/evidence-external/*
+!* Forensics/evidence-external/README.txt
+* Collect/*-Collections/
+* Console/console-logs/
+* Home/logs/
+* Home/updates/
+* Home/settings.json
+* Vault/vault/
 
 # Build and test leftovers
 **/__pycache__/

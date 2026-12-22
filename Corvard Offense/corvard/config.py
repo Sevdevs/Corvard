@@ -1,4 +1,4 @@
-"""Runtime configuration, read from environment variables (prefix WODAN_)
+"""Runtime configuration, read from environment variables (prefix CORVARD_)
 or a .env file in the release folder."""
 
 from __future__ import annotations
@@ -13,11 +13,11 @@ ROOT = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="WODAN_", env_file=str(ROOT / ".env"), extra="ignore"
+        env_prefix="CORVARD_", env_file=str(ROOT / ".env"), extra="ignore"
     )
 
     # Storage and queue. Defaults match docker-compose.yml.
-    database_url: str = "postgresql+psycopg://wodan:wodan@127.0.0.1:5433/wodan"
+    database_url: str = "postgresql+psycopg://corvard:corvard@127.0.0.1:5433/corvard"
     redis_url: str = "redis://127.0.0.1:6380/0"
 
     # Network exposure. Corvard is a local tool and must never listen publicly.

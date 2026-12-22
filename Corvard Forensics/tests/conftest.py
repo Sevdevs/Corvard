@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-TMP = Path(tempfile.mkdtemp(prefix="wodan-platform-test-"))
+TMP = Path(tempfile.mkdtemp(prefix="corvard-platform-test-"))
 INBOX = TMP / "inbox"
 INBOX.mkdir()
 EXTERNAL = TMP / "external"   # the external evidence folder (an external drive)
@@ -25,7 +25,7 @@ HAYABUSA.write_text(f"#!{sys.executable}\n" + Path(__file__).with_name("fake_hay
 HAYABUSA.chmod(HAYABUSA.stat().st_mode | stat.S_IEXEC)
 HB_RULES = TMP / "hb-rules"
 (HB_RULES / "config").mkdir(parents=True)
-(HB_RULES / ".wodan-rules-version").write_text("abc1234\n")
+(HB_RULES / ".corvard-rules-version").write_text("abc1234\n")
 HB_ARGS = TMP / "hayabusa-args.jsonl"
 
 DISSECT = {}
@@ -37,24 +37,24 @@ for _tool in ("target-info", "target-query", "target-fs"):
     DISSECT[_tool] = _p
 
 os.environ.update(
-    WODAN_DISSECT_INFO=str(DISSECT["target-info"]),
-    WODAN_DISSECT_QUERY=str(DISSECT["target-query"]),
-    WODAN_DISSECT_FS=str(DISSECT["target-fs"]),
+    CORVARD_DISSECT_INFO=str(DISSECT["target-info"]),
+    CORVARD_DISSECT_QUERY=str(DISSECT["target-query"]),
+    CORVARD_DISSECT_FS=str(DISSECT["target-fs"]),
     FAKE_DISSECT_DATA=str(Path(__file__).with_name("data") / "dissect"),
-    WODAN_HAYABUSA_PATH=str(HAYABUSA),
-    WODAN_HAYABUSA_RULES_DIR=str(HB_RULES),
+    CORVARD_HAYABUSA_PATH=str(HAYABUSA),
+    CORVARD_HAYABUSA_RULES_DIR=str(HB_RULES),
     FAKE_HAYABUSA_DATA=str(Path(__file__).with_name("data")),
     FAKE_HAYABUSA_ARGS=str(HB_ARGS),
-    WODAN_DATABASE_URL=os.environ.get("WODAN_TEST_DATABASE_URL", f"sqlite:///{TMP / 'wodan.db'}"),
-    WODAN_DATA_DIR=str(TMP / "data"),
-    WODAN_INBOX_DIR=str(INBOX),
-    WODAN_EXTERNAL_DIR=str(EXTERNAL),
+    CORVARD_DATABASE_URL=os.environ.get("CORVARD_TEST_DATABASE_URL", f"sqlite:///{TMP / 'corvard.db'}"),
+    CORVARD_DATA_DIR=str(TMP / "data"),
+    CORVARD_INBOX_DIR=str(INBOX),
+    CORVARD_EXTERNAL_DIR=str(EXTERNAL),
     FAKE_DISSECT_ARGS=str(DISSECT_ARGS),
-    WODAN_EVIDENCE_DIR=str(TMP / "store"),
-    WODAN_VOL_PATH=str(VOL),
-    WODAN_VOL_CACHE_DIR=str(TMP / "volcache"),
-    WODAN_TASK_ALWAYS_EAGER="true",
-    WODAN_REDIS_URL="redis://127.0.0.1:1/0",
+    CORVARD_EVIDENCE_DIR=str(TMP / "store"),
+    CORVARD_VOL_PATH=str(VOL),
+    CORVARD_VOL_CACHE_DIR=str(TMP / "volcache"),
+    CORVARD_TASK_ALWAYS_EAGER="true",
+    CORVARD_REDIS_URL="redis://127.0.0.1:1/0",
 )
 sys.path.insert(0, str(ROOT))
 
@@ -63,10 +63,10 @@ sys.path.insert(0, str(ROOT))
 def app_client():
     from fastapi.testclient import TestClient
 
-    from wodan.main import CSRF_TOKEN, app
+    from corvard.main import CSRF_TOKEN, app
 
     with TestClient(app, base_url="http://127.0.0.1:8770") as client:
-        client.headers.update({"X-Wodan-Token": CSRF_TOKEN})
+        client.headers.update({"X-Corvard-Token": CSRF_TOKEN})
         yield client
 
 

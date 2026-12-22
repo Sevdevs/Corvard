@@ -2,11 +2,11 @@
 
 ## 3.0.0.dev17
 
-- The folder is now `Corvard Forensics`. The Docker project, database and volumes keep their names, so every case and evidence copy is still there.
+- The folder is now `Corvard Forensics`. Cases and evidence copies from earlier versions are found and used where they are.
 
 ## 3.0.0.dev16 — Corvard
 
-- **Wodan is now Corvard.** The screens and reports use the new name. Evidence collected earlier keeps the tool name recorded with it ("Wodan Collect 1.1.0"), and cases, custody records and keys are unchanged.
+- **The platform is now called Corvard.** Evidence collected earlier keeps the tool name recorded with it, and cases, custody records and keys are unchanged.
 
 ## 3.0.0.dev15 — full check
 
@@ -18,22 +18,22 @@
 
 ## 3.0.0.dev14 — review fixes
 
-- **Other websites can't reach the API**, not even with a plain link or image: the browser's `Sec-Fetch-Site` header must say the request comes from Wodan's own page (or a typed address). Before, a page elsewhere could load a report link in the background, building a report and writing "report generated / issued" into the chain of custody.
+- **Other websites can't reach the API**, not even with a plain link or image: the browser's `Sec-Fetch-Site` header must say the request comes from Corvard's own page (or a typed address). Before, a page elsewhere could load a report link in the background, building a report and writing "report generated / issued" into the chain of custody.
 - A source Dissect can't read is described in plain words ("could not be read, so it is missing from the results; the other sources were read") with Dissect's own message after it.
 
 ## 3.0.0.dev13 — collections in one click
 
-- **Collections from Wodan Collect** in the evidence inbox or the external evidence folder are recognised from their `collection.json`. The dashboard, the inbox and the case show "New collection from HOST" with what it holds; one click adds every new file to a case, with the examiner, host, tool, acquisition time and SHA-256 Wodan Collect recorded. Each file is checked against that hash, sealed into the chain of custody and analysed. Files already in a case, missing files and unsafe names are skipped and listed; unfinished collections are refused. The case's custody records "collection added".
-- The collection offers the case whose number the examiner gave in Wodan Collect.
-- The Wodan app switcher (Alt+W) sits in the top bar when Wodan.exe is running.
+- **Collections from Corvard Collect** in the evidence inbox or the external evidence folder are recognised from their `collection.json`. The dashboard, the inbox and the case show "New collection from HOST" with what it holds; one click adds every new file to a case, with the examiner, host, tool, acquisition time and SHA-256 Corvard Collect recorded. Each file is checked against that hash, sealed into the chain of custody and analysed. Files already in a case, missing files and unsafe names are skipped and listed; unfinished collections are refused. The case's custody records "collection added".
+- The collection offers the case whose number the examiner gave in Corvard Collect.
+- The Corvard app switcher (Alt+W) sits in the top bar when Corvard.exe is running.
 
 ## 3.0.0.dev12
 
-- Docker Desktop's storage reports the maximum size of its virtual disk (about 1 TB), not the free space on the drive it lives on. Wodan.exe now measures the real free space there and passes it in; Forensics uses the smaller figure, less what it has stored since, to decide whether evidence can be copied or must be analysed in place, so it never fills the system drive.
+- Docker Desktop's storage reports the maximum size of its virtual disk (about 1 TB), not the free space on the drive it lives on. Corvard.exe now measures the real free space there and passes it in; Forensics uses the smaller figure, less what it has stored since, to decide whether evidence can be copied or must be analysed in place, so it never fills the system drive.
 
 ## 3.0.0.dev11 — large and encrypted disks
 
-- **External evidence folder** (`WODAN_EXTERNAL_EVIDENCE` in `.env`), mounted read-only: files there appear in the inbox marked External.
+- **External evidence folder** (`CORVARD_EXTERNAL_EVIDENCE` in `.env`), mounted read-only: files there appear in the inbox marked External.
 - **Analysis in place:** evidence from the external folder, or larger than the free space in the evidence store, or where the examiner ticks the option, is hashed once, checked against the acquisition record, sealed and analysed from the read-only original, never copied. Split E01 segments are hashed in place too.
 - **Re-verification** re-hashes in-place originals; items over 2 GB are re-hashed as a background job with progress. A disconnected drive is recorded as "evidence not reachable", not as a failed verification.
 - **BitLocker:** locked volumes are detected from Dissect's own log and named in a clear message. **Add key** on the evidence card stores a recovery key (checked group by group for typos) or password in a protected key file passed to Dissect with `-K`. Only the key type and a fingerprint are recorded; tool output is scrubbed of the key.
@@ -49,7 +49,7 @@
 
 ## 3.0.0.dev8 — memory rules tuned on a real 32 GB Windows 11 capture
 
-The live test captured 32.7 GB with Wodan Collect and analysed it with Volatility (about an hour, most of it malfind). Of its 10 findings, the two P1s and several P2s were artefacts of capturing a live machine or of runtime compilers:
+The live test captured 32.7 GB with Corvard Collect and analysed it with Volatility (about an hour, most of it malfind). Of its 10 findings, the two P1s and several P2s were artefacts of capturing a live machine or of runtime compilers:
 - **Memory smear:** a process that started while the capture was running can be missing from the active process list (copied earlier) yet found by the memory scan (copied later). If it was created between the start of the capture (the image's own system clock) and the end recorded by the acquisition tool, it is a P4 note explaining this, not a P1 hidden process. Processes hidden before the capture are still P1.
 - **Volatility truncates process names to 14 characters** (`msedgewebview2`, `MSPCManager.ex`), so the list of programs that compile code at runtime never matched long names. Names are now matched with the truncation allowed for.
 - **Runtime-compiler pattern:** 50 or more writable, executable regions with no executable header (here 520 to 903 per process, from a .NET app) is P3, not P2. Injected shellcode is a handful of regions. An executable (MZ) header is still P1 whatever the count.
@@ -58,7 +58,7 @@ The live test captured 32.7 GB with Wodan Collect and analysed it with Volatilit
 
 ## 3.0.0.dev7 — tuned on a real Windows 11 PC
 
-The first live test (a Wodan Collect triage of a real Windows 11 PC: 26,212 artefacts, 387 event logs) raised 119 disk findings, 111 of them P3 and almost all routine software. On the same data the rules now raise 20, with every P1 and P2 unchanged:
+The first live test (a Corvard Collect triage of a real Windows 11 PC: 26,212 artefacts, 387 event logs) raised 119 disk findings, 111 of them P3 and almost all routine software. On the same data the rules now raise 20, with every P1 and P2 unchanged:
 - **Installers and updaters** that run from Temp or Downloads are recognised by name (setup, installer, updater, redist…) or by the folders their frameworks unpack into (NSIS, Inno Setup, MSI/WiX, 7-Zip, Edge Update, WinGet, DirectX), and reported as one P4 summary. Other programs run from these folders stay P3.
 - **One finding per program**, listing every folder it ran from, instead of one per folder.
 - **Downloads:** executables over HTTPS from named sites are one P4 summary. Bare IP or plain HTTP stays P2; anonymous file-sharing and paste sites (transfer.sh, raw.githubusercontent.com, Discord CDN, ngrok and others) are now P3.
@@ -83,17 +83,17 @@ The first live test (a Wodan Collect triage of a real Windows 11 PC: 26,212 arte
 - New **Transactions** tab (flagged only or all, search), a fraud summary on each evidence card, and flagged payments on the timeline.
 - The examination report describes the fraud tests in its methodology.
 
-## 3.0.0.dev4 — Forensics phase 4: Wodan Collect integration
+## 3.0.0.dev4 — Forensics phase 4: Corvard Collect integration
 
-- **Wodan Collect** is the new field acquisition tool (in its own folder). It captures memory, triage artefacts and full disk images, and writes `collection.json`.
-- In the evidence inbox, files recorded by Wodan Collect are marked. Adding one fills in the type, examiner, host, tool and acquisition time from the record, and passes the SHA-256 recorded at collection time, so Wodan checks the file received against it.
+- **Corvard Collect** is the new field acquisition tool (in its own folder). It captures memory, triage artefacts and full disk images, and writes `collection.json`.
+- In the evidence inbox, files recorded by Corvard Collect are marked. Adding one fills in the type, examiner, host, tool and acquisition time from the record, and passes the SHA-256 recorded at collection time, so Corvard checks the file received against it.
 
 ## 3.0.0.dev3 — Forensics phase 3: disk images and triage collections
 
 - **Disk images:** E01/Ex01, raw/dd, VMDK and VHD/VHDX, through Dissect (Fox-IT).
   - Split E01 images: pick the `.E01` and every segment (`.E02` … `.E99`, `.EAA` …) is taken in alongside it.
   - Each segment is hashed, copied, verified and sealed separately. Re-verify checks every segment.
-- **Triage collections:** a zip of a KAPE, Velociraptor or Wodan Collect folder.
+- **Triage collections:** a zip of a KAPE, Velociraptor or Corvard Collect folder.
 - **Windows artefacts** from 20 sources:
   - Persistence: Run keys, services, scheduled tasks, WMI consumers.
   - Execution: prefetch, Amcache, Shimcache, BAM, UserAssist.
@@ -126,7 +126,7 @@ The first live test (a Wodan Collect triage of a real Windows 11 PC: 26,212 arte
 - Every time is UTC. Database sessions are forced to UTC, so times never depend on the server's time zone.
 - Tested against the real Hayabusa and the public EVTX-ATTACK-SAMPLES library. On its 278 attack logs: 5,393 matches, 573 findings, 12 at P1.
 
-## 3.0.0.dev1 — Wodan platform, Forensics phase 1
+## 3.0.0.dev1 — Corvard platform, Forensics phase 1
 
 - New platform: shared core plus modules. Forensics is the first module; Offense follows.
 - Cases with authority, legal basis, reference and scope; case numbers `WF-YYYY-NNNN`.
@@ -140,5 +140,5 @@ The first live test (a Wodan Collect triage of a real Windows 11 PC: 26,212 arte
   - finding review;
   - unified UTC timeline.
 - Forensic examination report (HTML).
-- Same interface and theme as Wodan.
-- `Wodan.exe`: one-click start, open and stop on Windows. No batch files.
+- Same interface and theme as Corvard.
+- `Corvard.exe`: one-click start, open and stop on Windows. No batch files.

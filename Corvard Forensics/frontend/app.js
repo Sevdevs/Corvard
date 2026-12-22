@@ -5,8 +5,8 @@
  *  Module: Forensics (cases, evidence, memory analysis, custody).
  * ===================================================================== */
 
-const TOKEN = document.querySelector('meta[name="wodan-token"]').content;
-const VERSION = document.querySelector('meta[name="wodan-version"]').content;
+const TOKEN = document.querySelector('meta[name="corvard-token"]').content;
+const VERSION = document.querySelector('meta[name="corvard-version"]').content;
 
 const TIERS = ["P1", "P2", "P3", "P4"];
 const TIER_NAME = { P1: "Investigate now", P2: "Investigate soon", P3: "Review", P4: "Note" };
@@ -107,7 +107,7 @@ const statusBadge = s => `<span class="badge st-${esc(s)}"><span class="dot"></s
 const kindIcon = k => ICON[k] || ICON.file;
 
 async function api(path, opts = {}) {
-  const init = { method: opts.method || "GET", headers: { "X-Wodan-Token": TOKEN } };
+  const init = { method: opts.method || "GET", headers: { "X-Corvard-Token": TOKEN } };
   if (opts.body !== undefined) {
     init.headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(opts.body);
@@ -1224,7 +1224,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal
 function toggleTheme() {
   const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
   document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("wodan-theme", next); } catch (e) { /* ignore */ }
+  try { localStorage.setItem("corvard-theme", next); } catch (e) { /* ignore */ }
   syncThemeButton();
 }
 function syncThemeButton() {

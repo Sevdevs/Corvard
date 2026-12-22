@@ -50,7 +50,7 @@ type winClipboard struct {
 // our copy; anything copied since replaces the whole clipboard, marker
 // included. (Clipboard sequence numbers can't be used for this: Windows may
 // change them again when the clipboard is closed.)
-const markerFormat = "WodanVault.Copy"
+const markerFormat = "CorvardVault.Copy"
 
 func newClipboard() Clipboard { return &winClipboard{} }
 

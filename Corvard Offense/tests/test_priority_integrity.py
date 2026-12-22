@@ -10,10 +10,10 @@ import uuid
 import pytest
 from sqlalchemy import delete, select, text
 
-from wodan import integrity, intel
-from wodan.db import get_engine, session_scope
-from wodan.models import AuditEvent, AuditSeal, EvidenceFile, IntelSource, ThreatIntel
-from wodan.priority import assess
+from corvard import integrity, intel
+from corvard.db import get_engine, session_scope
+from corvard.models import AuditEvent, AuditSeal, EvidenceFile, IntelSource, ThreatIntel
+from corvard.priority import assess
 
 
 # ---- helpers --------------------------------------------------------------
@@ -198,8 +198,8 @@ def test_metasploit_proof_survives_a_later_zap_run():
 def test_exploit_evidence_is_kept_per_tool(app_client, engagement):
     """Through the real query: a later ZAP confirmation on the same issue must
     not replace an earlier Metasploit one."""
-    from wodan.models import ExploitRun, Finding
-    from wodan.priority import _exploit_evidence
+    from corvard.models import ExploitRun, Finding
+    from corvard.priority import _exploit_evidence
 
     scan = _scan(app_client, engines=("httpx", "nuclei"))
     with session_scope() as s:
@@ -305,7 +305,7 @@ def test_intel_endpoints(app_client, monkeypatch):
 # ---- audit chain ----------------------------------------------------------
 
 def _record(action="test event", details="x"):
-    from wodan import audit
+    from corvard import audit
 
     with session_scope() as s:
         audit.record(s, action, entity="test", details=details)
@@ -410,7 +410,7 @@ def test_anchor_detects_rewritten_history(app_client):
     assert integrity.verify_chain()["ok"]
 
 
-@pytest.mark.skipif("postgresql" not in os.environ.get("WODAN_DATABASE_URL", ""),
+@pytest.mark.skipif("postgresql" not in os.environ.get("CORVARD_DATABASE_URL", ""),
                     reason="needs two concurrent writers; SQLite serialises them, so it cannot happen there")
 def test_late_committed_event_is_sealed_next_pass_not_flagged(app_client):
     """An event with a lower id that commits after a higher one was sealed

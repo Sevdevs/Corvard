@@ -5,8 +5,8 @@ import re
 import pytest
 
 from tests.conftest import memory_image
-from wodan.forensics import rules
-from wodan.forensics.analyze import merge_processes
+from corvard.forensics import rules
+from corvard.forensics.analyze import merge_processes
 
 
 def analyse(app_client, case, inbox, scenario, name=None):
@@ -277,8 +277,8 @@ def test_truncated_names():
 
 def test_process_view_separates_smear_from_hiding(app_client, case, inbox):
     from tests.conftest import put
-    from wodan.db import session_scope
-    from wodan.forensics.models import Finding, MemProcess
+    from corvard.db import session_scope
+    from corvard.forensics.models import Finding, MemProcess
 
     put(inbox, f"smear-{case['id']}.raw", b"x" * 4096)
     ev = app_client.post(f"/api/cases/{case['id']}/evidence", json={
@@ -293,7 +293,7 @@ def test_process_view_separates_smear_from_hiding(app_client, case, inbox):
         s.add(Finding(case_id=case["id"], evidence_id=ev, source="memory", rule="hidden_process", tier="P1",
                       score=95, severity="high", title="Process hidden from the active process list: evil.exe",
                       pid=6664, details={"pid": 6664}))
-        from wodan.forensics.models import TimelineEvent
+        from corvard.forensics.models import TimelineEvent
         for pid, name in ((30252, "SoftLandingTas"), (6664, "evil.exe")):
             s.add(TimelineEvent(case_id=case["id"], evidence_id=ev, ts=_t(0, 29), source="memory:processes",
                                 kind="process_start", summary=f"{name} started (PID {pid})",

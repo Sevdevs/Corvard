@@ -10,8 +10,8 @@ import pytest
 
 from tests.conftest import DISSECT_ARGS
 from tests.test_disk import add, evidence, job
-from wodan import keys
-from wodan.forensics import dissect
+from corvard import keys
+from corvard.forensics import dissect
 
 KEY = "000000-111111-222222-333333-444444-555555-666666-707707"   # the fake Dissect's key
 WRONG = "000000-111111-222222-333333-444444-555555-666666-121121"  # valid form, wrong key

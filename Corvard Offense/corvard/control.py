@@ -28,13 +28,13 @@ def classify(cmdline: list[str]) -> str | None:
     if not args:
         return None
     for i, a in enumerate(args[:-1]):
-        if a == "-m" and args[i + 1] == "wodan":
-            # `python -m wodan stop` etc. is this control tool, not the app.
+        if a == "-m" and args[i + 1] == "corvard":
+            # `python -m corvard stop` etc. is this control tool, not the app.
             rest = args[i + 2:]
             if rest and rest[0] in CONTROL_COMMANDS:
                 return None
             return "web app"
-    if "celery" in args and any(a == "wodan.worker" for a in args):
+    if "celery" in args and any(a == "corvard.worker" for a in args):
         return "worker"
     return None
 

@@ -1,4 +1,4 @@
-from wodan import diffing
+from corvard import diffing
 
 
 def F(fp, sev="high", title="t", status="open"):

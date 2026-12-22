@@ -46,7 +46,7 @@ func testApp(t *testing.T) (*App, *httptest.Server, *fakeClip) {
 	}))
 	t.Cleanup(pw.Close)
 	clip := &fakeClip{}
-	a := &App{v: NewVault(filepath.Join(t.TempDir(), "vault", "wodan.vault")), clip: clip, pwned: &Pwned{Base: pw.URL, Client: pw.Client()}, token: "tok"}
+	a := &App{v: NewVault(filepath.Join(t.TempDir(), "vault", "corvard.vault")), clip: clip, pwned: &Pwned{Base: pw.URL, Client: pw.Client()}, token: "tok"}
 	srv := httptest.NewServer(a.Server())
 	t.Cleanup(srv.Close)
 	return a, srv, clip

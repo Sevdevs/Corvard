@@ -23,7 +23,7 @@ func main() {
 		fmt.Println(err)
 		os.Exit(1)
 	}
-	tok := os.Getenv("WODAN_CONSOLE_TOKEN")
+	tok := os.Getenv("CORVARD_CONSOLE_TOKEN")
 	if tok == "" {
 		tok = newToken()
 	}

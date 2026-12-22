@@ -7,7 +7,7 @@ How it holds together
   is HMAC-SHA256(key, seq, previous hash, the event's contents). Changing,
   deleting or re-ordering a sealed event breaks the chain at that point.
 * The key lives outside the database (``data_dir/evidence.key`` or
-  ``WODAN_EVIDENCE_KEY``). Someone with only database access can edit rows but
+  ``CORVARD_EVIDENCE_KEY``). Someone with only database access can edit rows but
   cannot recompute valid hashes, so the edit shows.
 * When a scan or exploit run finishes, each file it produced is hashed into
   ``evidence_files`` and the manifest digest is written to the audit log,
@@ -87,6 +87,8 @@ def _key() -> bytes:
 
 def key_fingerprint() -> str:
     """Short, non-secret identifier of the key in use (printed in reports)."""
+    # The label is as it was in the first version: it only makes the short id
+    # printed in reports, and reports already issued must keep matching.
     return hashlib.sha256(b"wodan-evidence-key|" + _key()).hexdigest()[:16]
 
 

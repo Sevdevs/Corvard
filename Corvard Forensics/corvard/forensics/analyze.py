@@ -157,7 +157,7 @@ def build_timeline(processes, connections, findings, info) -> list[dict]:
     for f in findings:
         ts = starts.get(f.get("pid"))
         if ts:
-            ev.append({"ts": ts, "source": "wodan:findings", "kind": "finding",
+            ev.append({"ts": ts, "source": "corvard:findings", "kind": "finding",
                        "summary": f"{f['tier']}: {f['title']}", "details": {"pid": f.get("pid"), "rule": f["rule"]}})
     captured = vol.to_dt(info.get("SystemTime"))
     if captured:
