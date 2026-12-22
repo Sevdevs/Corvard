@@ -5,10 +5,6 @@ penetration testing, serial console access to network gear, and evidence
 collection, behind one launcher. Everything runs on this computer and listens
 on 127.0.0.1 only.
 
-▶ **[Watch the 3-minute demo](docs/corvard-platform-demo.mp4)**: start-up, evidence collection, a full
-forensic case from collection to report, a penetration test, the serial console and shutting down
-(all on demo data).
-
 ## Get it
 
 ```
