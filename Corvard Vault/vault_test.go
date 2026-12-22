@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -72,7 +73,7 @@ func TestFileHoldsNoPlaintext(t *testing.T) {
 		}
 	}
 	fi, _ := os.Stat(v.path)
-	if fi.Mode().Perm()&0o077 != 0 {
+	if runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0 { // Windows has no such mode bits
 		t.Fatalf("vault file is readable by others: %v", fi.Mode())
 	}
 }
