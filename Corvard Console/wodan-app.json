@@ -1,0 +1,12 @@
+{
+  "id": "console",
+  "name": "Console",
+  "description": "Serial console for switches and routers",
+  "order": 3,
+  "icon": "console",
+  "kind": "native",
+  "exe": "CorvardConsole.exe",
+  "args": ["-background"],
+  "url": "http://127.0.0.1:8790/",
+  "health": "http://127.0.0.1:8790/healthz"
+}

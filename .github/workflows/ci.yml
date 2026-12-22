@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-          cache-dependency-path: Wodan Offense/requirements-dev.txt
+          cache-dependency-path: Corvard Offense/requirements-dev.txt
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -43,7 +43,7 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: Wodan Forensics/requirements.txt
+          cache-dependency-path: Corvard Forensics/requirements.txt
       - name: Libraries for PDF reports (WeasyPrint) and reading them back in tests (pdftotext)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core poppler-utils
       - name: Install dependencies
@@ -59,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: ["Wodan Launcher", "Wodan Console", "Wodan Collect", "Wodan Vault"]
+        app: ["Corvard Launcher", "Corvard Console", "Corvard Collect", "Corvard Vault"]
     defaults:
       run:
         working-directory: ${{ matrix.app }}

@@ -1,0 +1,12 @@
+{
+  "id": "vault",
+  "name": "Vault",
+  "description": "Encrypted secrets for engagements and cases",
+  "order": 4,
+  "icon": "vault",
+  "kind": "native",
+  "exe": "CorvardVault.exe",
+  "args": ["-background"],
+  "url": "http://127.0.0.1:8780/",
+  "health": "http://127.0.0.1:8780/healthz"
+}

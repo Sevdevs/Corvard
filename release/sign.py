@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Sign a Corvard release manifest with the release key.
 
-    python3 sign.py wodan-1.3.0.json "F:/Project 1/Corvard Release Signing/wodan-release-signing.key"
+    python3 sign.py corvard-1.3.0.json "F:/Project 1/Corvard Release Signing/wodan-release-signing.key"
 
-Writes wodan-1.3.0.json.sig beside the manifest: the Ed25519 signature of the
+Writes corvard-1.3.0.json.sig beside the manifest: the Ed25519 signature of the
 manifest's exact bytes, in base64. Corvard only installs an update whose
 manifest carries a valid signature from this key, so the key file never
 leaves the computer it is on, and the manifest must not be edited after
@@ -16,7 +16,7 @@ import base64, os, sys
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
-# The public key built into Corvard (Wodan Launcher/update.go).
+# The public key built into Corvard (Corvard Launcher/update.go).
 WODAN_PUBLIC_KEY = "fwBGZAO6lfdbkhBcsTNdz0wM195IpFSmT76+2Qjx/qA="
 
 
