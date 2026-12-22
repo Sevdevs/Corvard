@@ -15,11 +15,11 @@ import (
 
 func main() {
 	// -background: started by Wodan.exe, with no window and no browser tab;
-	// Wodan Home opens it. Stopped by Wodan.exe.
+	// Corvard Home opens it. Stopped by Wodan.exe.
 	background := flag.Bool("background", false, "run without opening the browser (started by Wodan.exe)")
 	flag.Parse()
 	k32 := syscall.NewLazyDLL("kernel32.dll")
-	if t, err := syscall.UTF16PtrFromString("Wodan Console"); err == nil {
+	if t, err := syscall.UTF16PtrFromString("Corvard Console"); err == nil {
 		k32.NewProc("SetConsoleTitleW").Call(uintptr(unsafe.Pointer(t)))
 	}
 	exe, _ := os.Executable()
@@ -32,10 +32,10 @@ func main() {
 		os.Exit(1)
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
-	fmt.Printf("\n  WODAN CONSOLE  ·  version %s\n\n", version)
+	fmt.Printf("\n  CORVARD CONSOLE  ·  version %s\n\n", version)
 	fmt.Printf("  Open %s in your browser (it opens by itself).\n", url)
 	fmt.Printf("  Session logs: %s\n\n", logDir)
-	fmt.Println("  Close this window to stop Wodan Console.")
+	fmt.Println("  Close this window to stop Corvard Console.")
 	if !*background {
 		_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 	}

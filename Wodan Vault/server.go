@@ -93,7 +93,7 @@ func newToken() string {
 func listen() (net.Listener, error) {
 	l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
-		return nil, fmt.Errorf("port %d is in use (is Wodan Vault already running?): %v", port, err)
+		return nil, fmt.Errorf("port %d is in use (is Corvard Vault already running?): %v", port, err)
 	}
 	return l, nil
 }
@@ -147,7 +147,7 @@ func (a *App) Server() http.Handler {
 		}
 		// Only scripts from this page (with this load's nonce) and Vault's own
 		// copy of the app switcher run; nothing is loaded from anywhere else.
-		// The switcher only reads the app list from Wodan Home.
+		// The switcher only reads the app list from Corvard Home.
 		nonce := newToken()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; connect-src 'self' http://127.0.0.1:8760; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -159,7 +159,7 @@ func (a *App) Server() http.Handler {
 		_, _ = io.WriteString(w, navJS)
 	})
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	// For Wodan.exe and Wodan Home: says only that it is running.
+	// For Wodan.exe and Corvard Home: says only that it is running.
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://127.0.0.1:8760")
 		writeJSON(w, 200, map[string]any{"ok": true, "app": "vault", "version": version})
@@ -431,7 +431,7 @@ func (a *App) Server() http.Handler {
 			return
 		}
 		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="wodan-vault-backup-%s.vault"`, time.Now().Format("2006-01-02")))
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="corvard-vault-backup-%s.vault"`, time.Now().Format("2006-01-02")))
 		_, _ = w.Write(b)
 	})
 	return guard(mux)

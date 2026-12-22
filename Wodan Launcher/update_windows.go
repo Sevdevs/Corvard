@@ -15,7 +15,7 @@ import (
 )
 
 // Set by runAgent: the Home server (closed to hand the port to the new
-// version), the platform folder and Wodan Home.
+// version), the platform folder and Corvard Home.
 var (
 	agentSrv  *http.Server
 	agentRoot string
@@ -25,12 +25,20 @@ var (
 func updatesDir() string     { return filepath.Join(agentHome.dir, "updates") }
 func lastRecordPath() string { return filepath.Join(updatesDir(), "last.json") }
 
+// useHome points this control centre at Home's folder under its current name.
+func useHome(ag *Agent) {
+	agentHome.dir = homeDir(agentRoot)
+	ag.mu.Lock()
+	ag.settingsPath = filepath.Join(agentHome.dir, "settings.json")
+	ag.mu.Unlock()
+}
+
 // installUpdate downloads, checks and installs a release, then restarts
 // into it. Any failure before the restart leaves the running version as it
 // was (and starts its apps again if they were stopped).
 func installUpdate(u *Updater, ag *Agent, a *Available) error {
 	ctx := context.Background()
-	step("Downloading Wodan %s", a.Version)
+	step("Downloading Corvard %s", a.Version)
 	zipPath, err := u.Download(ctx, a, filepath.Join(updatesDir(), a.Version), func(done, total int64) {
 		ag.UpdateProgress("downloading", done, total)
 	})
@@ -42,7 +50,7 @@ func installUpdate(u *Updater, ag *Agent, a *Available) error {
 		os.Remove(zipPath)
 		return err
 	}
-	ok("Wodan %s downloaded and checked against its signed manifest", a.Version)
+	ok("Corvard %s downloaded and checked against its signed manifest", a.Version)
 	ag.UpdateProgress("stopping", 0, 0)
 	ag.SetPhase("updating")
 	if err := stopEverything(ag); err != nil {
@@ -50,16 +58,17 @@ func installUpdate(u *Updater, ag *Agent, a *Available) error {
 		return fmt.Errorf("these apps could not be stopped, so nothing was changed: %v", err)
 	}
 	ag.UpdateProgress("installing", 0, 0)
-	step("Installing Wodan %s (the files being replaced are backed up first)", a.Version)
+	step("Installing Corvard %s (the files being replaced are backed up first)", a.Version)
 	rec, err := ApplyUpdate(agentRoot, zipPath, a.Manifest, agentHome.Version, filepath.Join(updatesDir(), "backup-"+agentHome.Version))
 	if err != nil {
 		restartApps(ag)
 		return fmt.Errorf("installing failed and nothing was changed: %v", err)
 	}
+	useHome(ag) // the update may have given Home's folder its new name
 	if err := SaveRecord(lastRecordPath(), rec); err != nil {
 		bad("Could not write the update record: %v", err)
 	}
-	ok("Installed Wodan %s; restarting into it", a.Version)
+	ok("Installed Corvard %s; restarting into it", a.Version)
 	ag.UpdateProgress("restarting", 0, 0)
 	relaunch(ag, rec.To, rec)
 	return nil
@@ -74,10 +83,11 @@ func restoreUpdate(ag *Agent, rec *UpdateRecord) error {
 		return fmt.Errorf("these apps could not be stopped, so nothing was changed: %v", err)
 	}
 	ag.UpdateProgress("restoring", 0, 0)
-	step("Going back to Wodan %s", rec.From)
+	step("Going back to Corvard %s", rec.From)
 	if err := RestoreBackup(agentRoot, rec); err != nil {
 		return err
 	}
+	useHome(ag)
 	rec.State = "undone"
 	_ = SaveRecord(lastRecordPath(), rec)
 	ag.changeSettings(func(s *Settings) { s.Skipped = rec.To })
@@ -91,7 +101,7 @@ func restartApps(ag *Agent) {
 	go startApps(ag)
 }
 
-// relaunch hands over to the Wodan.exe now in the folder: it frees Home's
+// relaunch hands over to the program now in the folder: it frees Home's
 // port, starts the new control centre and waits for it to answer with the
 // expected version. If it doesn't, the update (rec) is undone and the
 // previous version started again.
@@ -108,27 +118,28 @@ func relaunch(ag *Agent, expect string, rec *UpdateRecord) {
 		_ = child.Kill()
 	}
 	if rec == nil {
-		msgBox("Wodan "+expect+" did not start.\n\nDetails are in:\n"+agentLogPath(agentRoot), "Wodan", mbIconError)
+		msgBox("Corvard "+expect+" did not start.\n\nDetails are in:\n"+agentLogPath(agentRoot), "Corvard", mbIconError)
 		ag.Exit()
 		return
 	}
-	bad("Wodan %s did not start; going back to %s", expect, rec.From)
+	bad("Corvard %s did not start; going back to %s", expect, rec.From)
 	if err := RestoreBackup(agentRoot, rec); err != nil {
 		bad("Could not go back: %v", err)
 	}
+	useHome(ag)
 	rec.State = "undone"
 	_ = SaveRecord(lastRecordPath(), rec)
 	s := LoadSettings(filepath.Join(agentHome.dir, "settings.json"))
 	s.Skipped = rec.To
 	_ = SaveSettings(filepath.Join(agentHome.dir, "settings.json"), s)
 	if _, err := spawnAgent(); err != nil || !waitForHome(rec.From, 2*time.Minute) {
-		msgBox("Wodan could not be updated, and the previous version did not start again either.\n\nDetails are in:\n"+agentLogPath(agentRoot), "Wodan", mbIconError)
+		msgBox("Corvard could not be updated, and the previous version did not start again either.\n\nDetails are in:\n"+agentLogPath(agentRoot), "Corvard", mbIconError)
 	}
 	ag.Exit()
 }
 
 func spawnAgent() (*os.Process, error) {
-	cmd := exec.Command(filepath.Join(agentRoot, "Wodan.exe"), "-agent")
+	cmd := exec.Command(filepath.Join(agentRoot, mainExe(agentRoot)), "-agent")
 	cmd.Dir = agentRoot
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow | createNewProcessGroup}
 	if err := cmd.Start(); err != nil {
@@ -172,15 +183,17 @@ func afterUpdate(ag *Agent) {
 			}
 			CleanLeftovers(rec, updatesDir())
 			_ = os.RemoveAll(filepath.Join(updatesDir(), rec.To)) // the downloaded zip is no longer needed
+			_ = os.RemoveAll(filepath.Join(filepath.Dir(rec.Backup), rec.To))
+			TidyOldHome(agentRoot, rec)
 			CleanAside(agentRoot)
 			_ = SaveRecord(lastRecordPath(), rec)
 			if len(failed) > 0 {
-				ag.SetUpdateRecord(rec, "", fmt.Sprintf("Wodan %s is installed, but %s didn't start.", rec.To, strings.Join(failed, " and ")))
+				ag.SetUpdateRecord(rec, "", fmt.Sprintf("Corvard %s is installed, but %s didn't start.", rec.To, strings.Join(failed, " and ")))
 				return
 			}
 			notice := ""
 			if t, err := time.Parse(time.RFC3339, rec.Installed); err == nil && time.Since(t) < 30*time.Minute {
-				notice = fmt.Sprintf("Wodan was updated from %s to %s.", rec.From, rec.To)
+				notice = fmt.Sprintf("Corvard was updated from %s to %s.", rec.From, rec.To)
 				ok("%s", notice)
 			}
 			ag.SetUpdateRecord(rec, notice, "")
@@ -189,7 +202,7 @@ func afterUpdate(ag *Agent) {
 		CleanAside(agentRoot)
 		rec.State = "undone-reported"
 		_ = SaveRecord(lastRecordPath(), rec)
-		ag.SetUpdateRecord(nil, fmt.Sprintf("Wodan went back to %s, and won't offer %s again (you can still install it from the update settings).", rec.From, rec.To), "")
+		ag.SetUpdateRecord(nil, fmt.Sprintf("Corvard went back to %s, and won't offer %s again (you can still install it from the update settings).", rec.From, rec.To), "")
 	default:
 		CleanAside(agentRoot)
 	}

@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.0.dev16 — Corvard
+
+- **Wodan is now Corvard.** The screens and reports use the new name. Evidence collected earlier keeps the tool name recorded with it ("Wodan Collect 1.1.0"), and cases, custody records and keys are unchanged.
+
 ## 3.0.0.dev15 — full check
 
 - **Your reviews survive a new analysis.** Re-analyse, adding a BitLocker key or adding an employee list used to replace the findings and lose every decision and note on them. They are carried over to the same finding, and the chain of custody says how many.

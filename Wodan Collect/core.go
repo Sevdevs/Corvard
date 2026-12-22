@@ -1,6 +1,6 @@
 package main
 
-// Cross-platform core of Wodan Collect: the artefacts to collect, path
+// Cross-platform core of Corvard Collect: the artefacts to collect, path
 // matching, hashing and the collection record. Free of Windows calls so it is
 // unit-tested on any OS.
 
@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-const toolName = "Wodan Collect"
+const toolName = "Corvard Collect"
 
 // Target is one set of artefacts, as path patterns relative to the system
 // drive using "/" separators. "*" matches within one path segment (case-
@@ -185,7 +185,7 @@ type HostInfo struct {
 	SystemDrv string `json:"system_drive,omitempty"`
 }
 
-// Output is one evidence file Wodan Collect produced.
+// Output is one evidence file Corvard Collect produced.
 type Output struct {
 	File        string            `json:"file"`
 	Kind        string            `json:"kind"` // memory | triage | disk

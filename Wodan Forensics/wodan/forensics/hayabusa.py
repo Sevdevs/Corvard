@@ -1,6 +1,6 @@
 """Hayabusa: Windows event-log threat hunting with Sigma and Hayabusa rules.
 
-Wodan runs `hayabusa dfir-timeline` (Hayabusa 4.4+) as a separate program,
+Corvard runs `hayabusa dfir-timeline` (Hayabusa 4.4+) as a separate program,
 reads its JSONL output, and turns it into detections, ranked findings and
 timeline events. Output fields as Hayabusa writes them with the `verbose`
 profile: Timestamp, RuleTitle, Level, Computer, Channel, EventID, MitreTactics,
@@ -27,7 +27,7 @@ LEVELS = {
     "info": "informational", "informational": "informational",
 }
 LEVEL_ORDER = ["critical", "high", "medium", "low", "informational"]
-# How a rule level becomes a Wodan priority. Informational matches are kept
+# How a rule level becomes a Corvard priority. Informational matches are kept
 # as timeline context, not findings.
 TIER = {"critical": ("P1", 96), "high": ("P2", 82), "medium": ("P3", 60), "low": ("P4", 35)}
 _BANNER = re.compile(r"Hayabusa v(\S+)")

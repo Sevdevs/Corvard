@@ -1,8 +1,8 @@
-# Wodan full stack. One `docker compose up -d --build` starts the database,
+# Corvard full stack. One `docker compose up -d --build` starts the database,
 # queue, API/UI and scan worker — the scanner tools are inside the image, so a
 # host only needs Docker (no Python, Nmap, Npcap or install_tools step).
 #
-# The API is published to 127.0.0.1 only: Wodan stays reachable from this
+# The API is published to 127.0.0.1 only: Corvard stays reachable from this
 # machine and nowhere else, the same localhost-only guarantee as before.
 name: wodan
 

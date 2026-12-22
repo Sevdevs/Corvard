@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.14.2 (build 26.12.22.3)
+
+- **Wodan is now Corvard**: the screens, reports and download names. Engagements, scans, keys and the `WODAN_` settings are unchanged.
+
 ## 2.14.1 (build 26.12.22.2)
 
 - **One-word names are scanned properly** (`intranet`, `nas`). httpx took such a

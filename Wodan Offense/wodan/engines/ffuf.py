@@ -199,7 +199,7 @@ class FfufEngine(Engine):
                     description=why,
                     evidence=evidence,
                     matched_at=url,
-                    severity_source="Wodan path heuristic",
+                    severity_source="Corvard path heuristic",
                 )
             )
             result.assets.append(AssetData(f"{p.scheme}://{p.netloc}", "url", "ffuf"))

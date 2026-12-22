@@ -160,7 +160,7 @@ def test_settings_overview_exposes_no_secrets(app_client):
     data = app_client.get("/api/settings").json()
     assert set(data) == {"integrations", "notify", "branding", "scale"}
     assert set(data["integrations"]) == {"slack", "webhook", "email", "jira", "ado"}
-    assert data["branding"]["company"]  # default "Wodan"
+    assert data["branding"]["company"]  # default "Corvard"
     assert "accent" in data["branding"] and "logo_set" in data["branding"]
     assert data["scale"]["max_active_scans"] >= 1
 

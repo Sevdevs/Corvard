@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Download the Linux x64 scanner binaries Wodan drives, pinned to known-good
+# Download the Linux x64 scanner binaries Corvard drives, pinned to known-good
 # versions and checksum-verified where upstream publishes checksums. This is
 # the Linux equivalent of install_tools.ps1 and is run inside the Docker build;
 # it is not needed when running from the container image (the binaries are

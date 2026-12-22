@@ -1,7 +1,7 @@
 """Decryption keys for encrypted evidence (BitLocker).
 
 A key the examiner enters is kept in one file per evidence item under
-data/keys, readable only by Wodan, in the keychain format Dissect reads
+data/keys, readable only by Corvard, in the keychain format Dissect reads
 (`target-query -K`). The key never goes into the database, the reports or the
 custody log: those record only that a key was added, its type and a short
 fingerprint, so a reviewer can tell which key was used without seeing it."""

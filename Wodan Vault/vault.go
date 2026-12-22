@@ -1,4 +1,4 @@
-// Wodan Vault: an encrypted store for the secrets of an engagement or a case
+// Corvard Vault: an encrypted store for the secrets of an engagement or a case
 // (test accounts, VPN and Wi-Fi keys, API tokens, recovered passwords), kept
 // in one file on this PC. This file is the vault file itself: format,
 // encryption, crash-safe saving and recovery, unlocking. entries.go has the
@@ -47,7 +47,7 @@ var (
 	ErrTooBig       = errors.New("too much text")
 	ErrVaultFull    = errors.New("the vault is full (64 MB); remove entries or long notes first")
 	ErrBadField     = errors.New("a field has invalid text")
-	ErrDamaged      = errors.New("the vault file is damaged or not a Wodan Vault file")
+	ErrDamaged      = errors.New("the vault file is damaged or not a Corvard Vault file")
 	ErrTooManyTries = errors.New("too many wrong passwords; wait a moment and try again")
 )
 

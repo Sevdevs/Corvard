@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Wodan Platform release: wodan-<version>.zip and its manifest.
+"""Build a Corvard Platform release: wodan-<version>.zip and its manifest.
 
     python3 release/build_release.py --version 1.3.0 --notes release/notes/1.3.0.md
 
@@ -10,7 +10,7 @@ sign.py (on the computer holding the release key), then check everything with
 
     cd "Wodan Launcher" && WODAN_RELEASE=../dist go test -run TestReleaseFiles .
 
-which runs the same checks Wodan itself runs before installing an update.
+which runs the same checks Corvard itself runs before installing an update.
 """
 import argparse, datetime, hashlib, json, os, re, struct, subprocess, sys, zlib
 

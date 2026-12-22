@@ -5,7 +5,7 @@ package main
 // Triage collection. A Volume Shadow Copy gives a consistent, readable view
 // of files Windows keeps locked (registry hives, event logs, browser
 // databases). Files are written into a zip in the KAPE layout (C/Windows/...),
-// which Wodan Forensics (Dissect) reads directly. Without a shadow copy,
+// which Corvard Forensics (Dissect) reads directly. Without a shadow copy,
 // locked hives are exported with `reg save` and locked logs with `wevtutil epl`.
 
 import (
@@ -191,7 +191,7 @@ func CollectTriage(dest, drive string, log func(string, ...any)) (*Output, *Tria
 			len(info.Skipped)))
 	}
 	return &Output{File: filepath.Base(dest), Kind: "triage", Size: hw.Copied, SHA256: hw.SHA256(), MD5: hw.MD5(),
-		Method: "Wodan Collect triage (" + source + "), KAPE folder layout in zip", StartedUTC: started,
+		Method: "Corvard Collect triage (" + source + "), KAPE folder layout in zip", StartedUTC: started,
 		FinishedUTC: NowUTC(), Details: map[string]string{"files": fmt.Sprint(len(info.Files)),
 			"skipped": fmt.Sprint(len(info.Skipped))}}, info, warnings, nil
 }

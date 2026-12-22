@@ -498,7 +498,7 @@ def _requeue(scan_ids: list[str]) -> None:
 
 def _reap_exploit_runs(now: dt.datetime) -> int:
     """An exploit action can run for TIMEOUT_SECONDS at most. One still marked
-    running well after that lost its worker (Wodan was stopped, or crashed)."""
+    running well after that lost its worker (Corvard was stopped, or crashed)."""
     from .exploit_exec import TIMEOUT_SECONDS
 
     cutoff, count = now - dt.timedelta(seconds=TIMEOUT_SECONDS + 120), 0

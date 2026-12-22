@@ -1,6 +1,6 @@
-# Wodan lab — reproducible demo & regression test
+# Corvard lab — reproducible demo & regression test
 
-One command stands up a self-contained lab, points Wodan at it, verifies the
+One command stands up a self-contained lab, points Corvard at it, verifies the
 exploits for real, and asserts the outcome. It doubles as the project's
 end-to-end regression test: if a change breaks the scan → prioritise → exploit →
 evidence → report pipeline, the lab fails.
@@ -8,7 +8,7 @@ evidence → report pipeline, the lab fails.
 ```bash
 python lab/run.py                 # full stack + all 9 engines
 python lab/run.py --profile fast  # quick subset (nmap/httpx/sslyze), a few minutes
-python lab/run.py --skip-stack    # reuse an already-running Wodan stack
+python lab/run.py --skip-stack    # reuse an already-running Corvard stack
 python lab/run.py --down          # tear the lab targets down
 ```
 
@@ -17,7 +17,7 @@ On Windows you can also run `lab\run.bat --profile fast`.
 ## Requirements
 
 Only **Docker** on the host — no Python packages, no Nmap, nothing else. The
-scanner and exploit tools live inside the Wodan image, which the lab builds with
+scanner and exploit tools live inside the Corvard image, which the lab builds with
 the exploit tools (Metasploit + OWASP ZAP) baked in.
 
 ## What it builds
@@ -25,12 +25,12 @@ the exploit tools (Metasploit + OWASP ZAP) baked in.
 Two disposable, deliberately-vulnerable targets on their own `wodanlab` network
 (see `docker-compose.lab.yml`):
 
-| Target | What it is | What Wodan should find |
+| Target | What it is | What Corvard should find |
 | --- | --- | --- |
 | `heartbleed` | OpenSSL 1.0.1f TLS server (`lab/heartbleed/`) | CVE-2014-0160, **confirmed live by Metasploit** |
 | `dvwa` | Damn Vulnerable Web Application | web issues, **verified by an OWASP ZAP active scan** |
 
-The Wodan worker is connected to that network for the run, so scans and exploit
+The Corvard worker is connected to that network for the run, so scans and exploit
 checks can reach the targets and nothing else. Everything is throwaway and bound
 to localhost — **never expose these targets to a real network.**
 
@@ -39,7 +39,7 @@ to localhost — **never expose these targets to a real network.**
 - the API reports the build's own version;
 - CISA KEV and FIRST EPSS threat intel are loaded;
 - the audit chain is sealed and intact;
-- the Heartbleed finding is ranked **P1**, with *exploit confirmed by Wodan*,
+- the Heartbleed finding is ranked **P1**, with *exploit confirmed by Corvard*,
   *CISA KEV* and *EPSS* among its reasons;
 - scan and exploit evidence is recorded and tamper-evident;
 - the generated report carries the Fix-first section, the evidence-integrity
@@ -63,5 +63,5 @@ talk to the API over localhost exactly as an operator would:
 python lab/run.py --down
 ```
 
-tears down the lab targets and disconnects the worker. The Wodan stack itself is
+tears down the lab targets and disconnects the worker. The Corvard stack itself is
 left running; stop it with `docker compose down` (add `-v` to drop its volumes).

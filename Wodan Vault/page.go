@@ -5,7 +5,7 @@ import _ "embed"
 //go:embed page.html
 var pageHTML string
 
-// nav.js is a copy of Wodan Home's app switcher, served by Vault itself so
+// nav.js is a copy of Corvard Home's app switcher, served by Vault itself so
 // the vault page never runs a script from another port.
 //
 //go:embed nav.js

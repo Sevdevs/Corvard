@@ -95,7 +95,7 @@ func TestSafeReleasePath(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{"", "../Windows/x", "Wodan Home/../../x", "/etc/passwd", `C:\Windows\x`, "C:/x", "Wodan Forensics\\x",
-		"x.exe", "Other/x", "Wodan Forensics", "Wodan Forensics/.env", "Wodan Forensics/data/wodan.db",
+		"x.exe", "Other/x", "Corvard Forensics", "Wodan Forensics/.env", "Wodan Forensics/data/wodan.db",
 		"Wodan Forensics/evidence-store/x.raw", "WODAN FORENSICS/DATA/x", "Wodan Forensics/evidence-inbox/README.txt",
 		"Wodan Home/settings.json", "WODAN OFFENSE/.ENV", "Wodan Home/updates/last.json", "Wodan Home/logs/wodan.log", "Wodan Console/console-logs/a.log",
 		"Wodan Collect/Wodan-Collections/PC/memory.raw", "Wodan Vault/vault/wodan.vault", "wodan vault/VAULT/wodan.vault.bak", "Wodan Offense/.git/config", "Wodan Offense/x./y", "Wodan Offense/a:b",
@@ -257,7 +257,7 @@ func TestApplyPutsBackOnFailure(t *testing.T) {
 	m, _ := VerifyManifest(r.manifest, r.sig, pub)
 	root := fakeInstall(t)
 	// A file where a folder must be makes the install fail half way (after
-	// Wodan Forensics and Wodan Home/VERSION were already replaced).
+	// Corvard Forensics and Wodan Home/VERSION were already replaced).
 	os.RemoveAll(filepath.Join(root, "Wodan Home", "site"))
 	os.WriteFile(filepath.Join(root, "Wodan Home", "site"), []byte("in the way"), 0o644)
 	if _, err := ApplyUpdate(root, writeTemp(t, r.zip), m, "1.2.0", filepath.Join(root, "Wodan Home", "updates", "backup-1.2.0")); err == nil {
@@ -443,7 +443,7 @@ func TestUpdateEndpoints(t *testing.T) {
 		t.Fatal("skip should hide and persist")
 	}
 	if code, _ := call(t, srv, "POST", "/api/update/install", `{"version":"1.3.0"}`, tok(ag)); code != 409 {
-		t.Fatal("no installing while Wodan is still starting")
+		t.Fatal("no installing while Corvard is still starting")
 	}
 	ag.SetPhase("running")
 	if code, _ := call(t, srv, "POST", "/api/update/install", `{"version":"9.9.9"}`, tok(ag)); code != 409 {

@@ -1,7 +1,7 @@
 "use strict";
 
 /* ===================================================================== *
- *  Wodan front end - vanilla JS single-page app, live via SSE.
+ *  Corvard front end - vanilla JS single-page app, live via SSE.
  * ===================================================================== */
 
 const TOKEN = document.querySelector('meta[name="wodan-token"]').content;
@@ -182,7 +182,7 @@ const PAGES = [
   { id: "engagements", label: "Engagements", sub: "Written authorisations that define what may be scanned" },
   { id: "audit", label: "Audit log", sub: "Scope decisions and scan lifecycle events" },
   { section: "Configuration" },
-  { id: "tools", label: "Tools", sub: "The tools Wodan orchestrates" },
+  { id: "tools", label: "Tools", sub: "The tools Corvard orchestrates" },
   { id: "settings", label: "Settings", sub: "Integrations, notifications and report branding" },
 ];
 
@@ -535,7 +535,7 @@ function renderTools() {
   el.innerHTML = `
     ${missing.length ? `<div class="card" style="margin-bottom:16px;border-color:color-mix(in srgb,var(--warning) 40%,transparent)">
       <div class="card-title" style="color:var(--warning)">${ICON.info}${missing.length} tool${missing.length > 1 ? "s" : ""} not installed</div>
-      <div class="muted">The tools are part of Offense and are installed when Wodan builds it. If one is missing, the build was interrupted: stop Wodan from Wodan Home, connect to the internet and open <b>Wodan.exe</b> again.</div>
+      <div class="muted">The tools are part of Offense and are installed when Corvard builds it. If one is missing, the build was interrupted: stop Corvard from Corvard Home, connect to the internet and open <b>Wodan.exe</b> again.</div>
     </div>` : ""}
     <div class="engine-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${state.engines.map(e => `
       <div class="card" style="display:flex;flex-direction:column;gap:8px">
@@ -591,11 +591,11 @@ function renderExploit() {
   el.innerHTML = `
     <div class="card" style="margin-bottom:16px;display:flex;gap:12px;align-items:flex-start;border-color:color-mix(in srgb,var(--primary) 35%,transparent)">
       ${ICON.shieldOk}
-      <div><b>Operator-driven by design.</b> <span class="muted">Wodan suggests which tool and module fits each confirmed finding; you review and launch it yourself, by hand. Each action runs only against that finding's own in-scope target, is re-checked against the engagement when it fires, and is logged. Nothing is exploited automatically.</span></div>
+      <div><b>Operator-driven by design.</b> <span class="muted">Corvard suggests which tool and module fits each confirmed finding; you review and launch it yourself, by hand. Each action runs only against that finding's own in-scope target, is re-checked against the engagement when it fires, and is logged. Nothing is exploited automatically.</span></div>
     </div>
     ${data.plan.length && data.tools && Object.values(data.tools).some(v => !v) ? `<div class="card" style="margin-bottom:16px;border-color:color-mix(in srgb,var(--warning) 40%,transparent)">
       <div class="card-title" style="color:var(--warning)">${ICON.info}${[["metasploit", "Metasploit"], ["zap", "OWASP ZAP"]].filter(([k]) => data.tools[k] === false).map(([, n]) => n).join(" and ")} not installed</div>
-      <div class="muted">They are optional because of their size (about 3 GB). To add them: in the <b>Wodan Offense</b> folder, create a text file named <code>.env</code> with the line <code>WODAN_INSTALL_EXPLOIT_TOOLS=true</code>, then stop Wodan from Wodan Home and open <b>Wodan.exe</b> again. The next start takes longer while they download.</div></div>` : ""}
+      <div class="muted">They are optional because of their size (about 3 GB). To add them: in the <b>Wodan Offense</b> folder, create a text file named <code>.env</code> with the line <code>WODAN_INSTALL_EXPLOIT_TOOLS=true</code>, then stop Corvard from Corvard Home and open <b>Wodan.exe</b> again. The next start takes longer while they download.</div></div>` : ""}
     <div class="toolbar">${scanPicker}<span class="hint">Launch an action and its verdict appears under Recent actions. Intrusive actions ask you to confirm first.</span></div>
     ${runs.length ? `<div class="card" style="margin-bottom:16px"><div class="card-title">Recent actions</div>
       ${runs.slice(0, 12).map(r => `<div class="row" style="padding:8px 0;gap:12px;border-bottom:1px solid var(--border)">
@@ -813,7 +813,7 @@ function renderSettings() {
     <div class="grid grid-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
       <div class="card">
         <div class="card-title">${ICON.bell}Integrations</div>
-        <div class="muted" style="margin-bottom:8px">A finished scan notifies every configured sink. Jira and Azure DevOps open one ticket per finding at or above the threshold below. Set them in a text file named <code>.env</code> in the <b>Wodan Offense</b> folder (<code>.env.example</code> there lists every setting), then restart Wodan. Secrets never appear here.</div>
+        <div class="muted" style="margin-bottom:8px">A finished scan notifies every configured sink. Jira and Azure DevOps open one ticket per finding at or above the threshold below. Set them in a text file named <code>.env</code> in the <b>Wodan Offense</b> folder (<code>.env.example</code> there lists every setting), then restart Corvard. Secrets never appear here.</div>
         ${Object.keys(label).map(k => svc(intg[k], label[k])).join("")}
         <div class="row" style="margin-top:12px"><button class="btn ${anyOn ? "btn-primary" : ""}" id="testIntegrations2" ${anyOn ? "" : "disabled"}>${ICON.bell}Send test notification</button>
           ${anyOn ? "" : `<span class="hint">Configure at least one integration first.</span>`}</div>
@@ -1176,7 +1176,7 @@ async function openNewScan(prefill = "") {
       </details>
       <details class="opts"><summary>Authenticated testing</summary>
         <div class="opt-group" style="display:block">
-          <div class="muted" style="font-size:13px;margin-bottom:8px">Reach the logged-in surface of a web app. These credentials are sent by every web tool (httpx, katana, Nuclei, ffuf, gowitness) and are redacted everywhere Wodan stores or shows them — they never appear in the audit log, the API or reports.</div>
+          <div class="muted" style="font-size:13px;margin-bottom:8px">Reach the logged-in surface of a web app. These credentials are sent by every web tool (httpx, katana, Nuclei, ffuf, gowitness) and are redacted everywhere Corvard stores or shows them — they never appear in the audit log, the API or reports.</div>
           <div class="field"><label>Session cookie</label><input class="input mono" id="o-auth-cookie" placeholder="session=abc123; csrf=xyz" autocomplete="off"></div>
           <div class="field"><label>Bearer / JWT token</label><input class="input mono" id="o-auth-bearer" placeholder="eyJhbGci… (with or without the 'Bearer' prefix)" autocomplete="off"></div>
           <div class="field"><label>Custom headers (one per line, <code>Name: value</code>)</label><textarea class="input mono" id="o-auth-headers" placeholder="X-Api-Key: 1234&#10;X-Tenant: acme"></textarea></div>
@@ -1343,7 +1343,7 @@ function onScans(scans) {
 function connectStream() {
   const es = new EventSource("/api/stream");
   es.addEventListener("scans", ev => { try { onScans(JSON.parse(ev.data)); } catch (e) { /* ignore */ } });
-  es.onerror = () => { setHealthRow(false, "Reconnecting to Wodan…"); };
+  es.onerror = () => { setHealthRow(false, "Reconnecting to Corvard…"); };
   es.onopen = () => checkHealth();
 }
 
@@ -1360,7 +1360,7 @@ async function checkHealth() {
     setHealthRow(ok, ok ? "All services online" : problem);
     if (state.page === "dashboard") renderDashboard();
   } catch (e) {
-    setHealthRow(false, "Wodan is not responding");
+    setHealthRow(false, "Corvard is not responding");
   }
 }
 

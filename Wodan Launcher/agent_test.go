@@ -54,7 +54,7 @@ func newTestAgent(t *testing.T) (*Agent, *fakeOps, *httptest.Server) {
 			f.mu.Lock()
 			defer f.mu.Unlock()
 			if j.Examiner == "decline" {
-				return errors.New("Windows' administrator prompt was declined, so Wodan Collect didn't start")
+				return errors.New("Windows' administrator prompt was declined, so Corvard Collect didn't start")
 			}
 			f.collected = append(f.collected, j)
 			return nil
@@ -67,7 +67,7 @@ func newTestAgent(t *testing.T) (*Agent, *fakeOps, *httptest.Server) {
 			f.mu.Lock()
 			f.usb = append(f.usb, d.Letter)
 			f.mu.Unlock()
-			return d.Letter + `\Wodan Collect`, nil
+			return d.Letter + `\Corvard Collect`, nil
 		},
 		CollectOut: func() (string, string) { return f.out, "Forensics' evidence inbox" },
 		StartApp: func(ag *Agent, a App) error {
@@ -86,7 +86,7 @@ func newTestAgent(t *testing.T) (*Agent, *fakeOps, *httptest.Server) {
 	return ag, f, srv
 }
 
-// call sends a request as Wodan Home would (right host, token, origin).
+// call sends a request as Corvard Home would (right host, token, origin).
 func call(t *testing.T, srv *httptest.Server, method, path, body string, hdr map[string]string) (int, map[string]any) {
 	t.Helper()
 	r, _ := http.NewRequest(method, srv.URL+path, strings.NewReader(body))
@@ -334,7 +334,7 @@ func TestStartOneAppAgain(t *testing.T) {
 	ag, f, srv := newTestAgent(t)
 	body := `{"id":"forensics"}`
 	if code, m := call(t, srv, "POST", "/api/apps/start", body, tok(ag)); code != 409 {
-		t.Fatalf("while Wodan is starting: %d %v", code, m)
+		t.Fatalf("while Corvard is starting: %d %v", code, m)
 	}
 	ag.SetPhase("running")
 	ag.ProbeAll()

@@ -1,6 +1,6 @@
 """Authenticated web-app testing: a tool-agnostic HTTP-auth model.
 
-Every scanner Wodan drives at a live web service (httpx, katana, Nuclei, ffuf,
+Every scanner Corvard drives at a live web service (httpx, katana, Nuclei, ffuf,
 gowitness) accepts the same thing — extra HTTP request headers — so
 "authenticated testing" reduces to one idea: a validated set of headers that
 each web engine sends on every request. A session cookie, a bearer/JWT token
@@ -11,7 +11,7 @@ This module is pure: it builds and validates the header list, and it redacts
 secret header values out of anything that gets persisted or shown (the audit
 log's command field, the API's echo of scan options). The actual credentials
 are supplied by the operator for a target their engagement already authorises
-— Wodan never discovers or guesses them.
+— Corvard never discovers or guesses them.
 """
 
 from __future__ import annotations

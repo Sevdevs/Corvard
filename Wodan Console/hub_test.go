@@ -85,7 +85,7 @@ func TestTokenAndHostAreRequired(t *testing.T) {
 	resp, _ := http.Get(srv.URL + "/")
 	b := make([]byte, 200000)
 	n, _ := resp.Body.Read(b)
-	if !strings.Contains(string(b[:n]), "Wodan Console") || resp.Header.Get("X-Frame-Options") != "DENY" {
+	if !strings.Contains(string(b[:n]), "Corvard Console") || resp.Header.Get("X-Frame-Options") != "DENY" {
 		t.Fatal("page not served safely")
 	}
 }

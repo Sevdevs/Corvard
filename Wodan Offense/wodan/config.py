@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://wodan:wodan@127.0.0.1:5433/wodan"
     redis_url: str = "redis://127.0.0.1:6380/0"
 
-    # Network exposure. Wodan is a local tool and must never listen publicly.
+    # Network exposure. Corvard is a local tool and must never listen publicly.
     host: str = "127.0.0.1"
     port: int = 8765
 
@@ -28,9 +28,9 @@ class Settings(BaseSettings):
     tools_dir: Path = ROOT / "tools"
     wordlist: Path = ROOT / "wordlists" / "common.txt"
 
-    # Report branding (white-label). Defaults keep Wodan's own identity; set
+    # Report branding (white-label). Defaults keep Corvard's own identity; set
     # these to put a consultancy's name and logo on client reports.
-    report_company: str = "Wodan"
+    report_company: str = "Corvard"
     report_logo: Path | None = None      # image file embedded at the top of reports
     report_accent: str = "5c38f0"        # accent colour, hex without '#'
     report_contact: str = ""             # optional contact line in the footer

@@ -8,6 +8,6 @@ import (
 )
 
 func main() {
-	fmt.Println("Wodan Collect runs on Windows only.")
+	fmt.Println("Corvard Collect runs on Windows only.")
 	os.Exit(1)
 }

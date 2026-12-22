@@ -1,22 +1,22 @@
 //go:build windows
 
-// Wodan.exe: one-click launcher for the whole Wodan platform on Windows.
+// Wodan.exe: one-click launcher for the whole Corvard platform on Windows.
 //
-// It lives in the Wodan Platform folder. Every subfolder holding a
-// wodan-app.json is a Wodan app. Double-clicking Wodan.exe:
-//   - starts the Wodan control centre (this same program, run as
+// It lives in the Corvard Platform folder. Every subfolder holding a
+// wodan-app.json is a Corvard app. Double-clicking Wodan.exe:
+//   - starts the Corvard control centre (this same program, run as
 //     "Wodan.exe -agent", in the background with no window) unless it is
 //     already running;
-//   - opens Wodan Home in the browser straight away.
+//   - opens Corvard Home in the browser straight away.
 //
-// The control centre serves Wodan Home, starts Docker Desktop if needed,
-// builds and starts every app, and watches them. Wodan Home shows each app
+// The control centre serves Corvard Home, starts Docker Desktop if needed,
+// builds and starts every app, and watches them. Corvard Home shows each app
 // coming online and has the Stop button, which stops everything and ends the
 // control centre.
 //
 // Apps are Docker apps (the default), "native" Windows programs started in the
-// background (Wodan Console, which needs this PC's COM ports), or "tool"s the
-// examiner runs themselves (Wodan Collect), which Wodan Home lists and can
+// background (Corvard Console, which needs this PC's COM ports), or "tool"s the
+// examiner runs themselves (Corvard Collect), which Corvard Home lists and can
 // start or put on a USB drive. Adding a module is adding a folder.
 package main
 
@@ -83,7 +83,7 @@ func msgBox(text, title string, flags uintptr) int {
 }
 
 func setupConsole() {
-	if p, err := syscall.UTF16PtrFromString("Wodan"); err == nil {
+	if p, err := syscall.UTF16PtrFromString("Corvard"); err == nil {
 		setTitleW.Call(uintptr(unsafe.Pointer(p)))
 	}
 	h, _, _ := getStdH.Call(uintptr(0xFFFFFFF5)) // STD_OUTPUT_HANDLE
@@ -103,7 +103,7 @@ func color(code, s string) string {
 }
 
 // Messages go to the window (when there is one) and, in the control centre,
-// to Wodan Home's activity list and the log file.
+// to Corvard Home's activity list and the log file.
 var (
 	sinkMu sync.Mutex
 	sink   func(level, text string)
@@ -221,10 +221,10 @@ func ensureUnpaused(docker string) error {
 	}
 	for {
 		note("Waiting for Docker Desktop to be resumed")
-		if msgBox("Docker Desktop is paused, so Wodan can't start its apps.\n\n"+
+		if msgBox("Docker Desktop is paused, so Corvard can't start its apps.\n\n"+
 			"1. Click the whale icon in the taskbar, next to the clock (it may be under the ^ arrow).\n"+
 			"2. Choose Resume.\n"+
-			"3. Click OK here.", "Wodan", mbOKCancel|mbIconWarn) != idOK {
+			"3. Click OK here.", "Corvard", mbOKCancel|mbIconWarn) != idOK {
 			return startErr{"Docker Desktop is paused", errors.New("Docker Desktop is paused. Resume it from the whale icon in the taskbar, then choose Start again")}
 		}
 		for i := 0; i < 5; i++ {
@@ -282,7 +282,7 @@ func windowsVirtualization() string {
 }
 
 // freePort makes sure no other container holds the app's port. An older
-// Wodan copy (for example from before the folders were renamed) is offered
+// Corvard copy (for example from before the folders were renamed) is offered
 // for stopping; its data volumes are kept. Anything else is reported.
 func freePort(docker string, a App) error {
 	port := a.port()
@@ -301,9 +301,9 @@ func freePort(docker string, a App) error {
 	if !strings.HasPrefix(strings.ToLower(other), "wodan") {
 		return fmt.Errorf("port %s is used by another Docker project ('%s'); stop it in Docker Desktop", port, other)
 	}
-	if msgBox(fmt.Sprintf("An older copy of Wodan (Docker project '%s') is still running on port %s, so %s can't start.\n\n"+
-		"Stop the older copy now? Its data is kept.", other, port, a.Name), "Wodan", mbYesNo|mbIconQ) != idYes {
-		return fmt.Errorf("port %s is used by an older Wodan copy ('%s')", port, other)
+	if msgBox(fmt.Sprintf("An older copy of Corvard (Docker project '%s') is still running on port %s, so %s can't start.\n\n"+
+		"Stop the older copy now? Its data is kept.", other, port, a.Name), "Corvard", mbYesNo|mbIconQ) != idYes {
+		return fmt.Errorf("port %s is used by an older Corvard copy ('%s')", port, other)
 	}
 	step("Stopping the older copy '%s'...", other)
 	if out, err := quiet(3*time.Minute, "", docker, "compose", "-p", other, "down"); err != nil {
@@ -313,20 +313,20 @@ func freePort(docker string, a App) error {
 	return nil
 }
 
-// retireOldHome removes the Wodan Home container from Wodan 1.0 (nginx in
+// retireOldHome removes the Corvard Home container from Corvard 1.0 (nginx in
 // Docker on port 8760): Home is now served by Wodan.exe itself.
 func retireOldHome(docker string) {
 	out, err := quiet(20*time.Second, "", docker, "ps", "-a", "-q", "--filter", "label=com.docker.compose.project=wodan-home")
 	if err != nil || strings.TrimSpace(out) == "" {
 		return
 	}
-	step("Removing the old Wodan Home container (Home now runs inside Wodan.exe)")
+	step("Removing the old Corvard Home container (Home now runs inside Wodan.exe)")
 	if out, err := quiet(2*time.Minute, "", docker, "compose", "-p", "wodan-home", "down"); err != nil {
 		bad("Could not remove it: %v %s", err, lastLines(out, 3))
 	}
 }
 
-// ---- native apps (Windows programs such as Wodan Console) -------------------
+// ---- native apps (Windows programs such as Corvard Console) -------------------
 
 // startNative starts the app's program in the background, with no window. An
 // older version still running (its health check reports another version) is
@@ -374,21 +374,21 @@ func stopNative(a App) error {
 // ---- main --------------------------------------------------------------------
 
 func main() {
-	agentMode := flag.Bool("agent", false, "run the Wodan control centre (started by Wodan.exe itself)")
+	agentMode := flag.Bool("agent", false, "run the Corvard control centre (started by Wodan.exe itself)")
 	flag.Parse()
 
 	root, err := exeDir()
 	if err != nil {
-		msgBox("Could not work out where Wodan.exe is: "+err.Error(), "Wodan", mbIconError)
+		msgBox("Could not work out where Wodan.exe is: "+err.Error(), "Corvard", mbIconError)
 		os.Exit(1)
 	}
 	home, modules, problems, err := discover(root)
 	if err == nil && home == nil {
-		err = fmt.Errorf("Wodan Home wasn't found next to Wodan.exe.\n\nWodan.exe must stay in the Wodan Platform folder, beside the Wodan Home, Wodan Forensics and other Wodan folders.\n\nIt is currently in:\n%s", root)
+		err = fmt.Errorf("Corvard Home wasn't found next to Wodan.exe.\n\nWodan.exe must stay in the platform folder, beside the Home, Forensics and other app folders.\n\nIt is currently in:\n%s", root)
 	}
 	if *agentMode {
 		if err != nil {
-			msgBox(err.Error(), "Wodan", mbIconError)
+			msgBox(err.Error(), "Corvard", mbIconError)
 			os.Exit(1)
 		}
 		runAgent(root, *home, modules, problems)
@@ -398,20 +398,20 @@ func main() {
 }
 
 // front is what a double-click does: make sure the control centre is
-// running, open Wodan Home, and get out of the way.
+// running, open Corvard Home, and get out of the way.
 func front(root string, home *App, modules []App, problems []string, err error) {
 	setupConsole()
 	fmt.Println()
-	fmt.Println(color("1;38;5;141", "  WODAN") + color("90", "  ·  platform"))
+	fmt.Println(color("1;38;5;141", "  CORVARD") + color("90", "  ·  platform"))
 	fmt.Println()
 	if err != nil {
 		bad("%v", err)
-		msgBox(err.Error(), "Wodan", mbIconError)
+		msgBox(err.Error(), "Corvard", mbIconError)
 		os.Exit(1)
 	}
 	homeURL := fmt.Sprintf("http://127.0.0.1:%d/", homePort)
 	if v, up := alive(*home); up && v == home.Version {
-		ok("Wodan is already running: opening Wodan Home")
+		ok("Corvard is already running: opening Corvard Home")
 		openURL(homeURL)
 		time.Sleep(2 * time.Second)
 		return
@@ -420,62 +420,61 @@ func front(root string, home *App, modules []App, problems []string, err error) 
 		bad("%s", p)
 	}
 	if findDocker() == "" {
-		if msgBox("Wodan Forensics and Wodan Offense run inside Docker Desktop, which isn't installed on this PC.\n\nOpen the Docker Desktop download page now?\n\nInstall it, restart if asked, then open Wodan.exe again. Wodan Console and Wodan Vault work without it and start now.", "Wodan", mbYesNo|mbIconWarn) == idYes {
+		if msgBox("Corvard Forensics and Corvard Offense run inside Docker Desktop, which isn't installed on this PC.\n\nOpen the Docker Desktop download page now?\n\nInstall it, restart if asked, then open Wodan.exe again. Corvard Console and Corvard Vault work without it and start now.", "Corvard", mbYesNo|mbIconWarn) == idYes {
 			openURL(download)
 		}
 	}
 	if _, up := alive(*home); up {
 		// An older control centre: ask it to step aside for this version.
-		note("Replacing the running Wodan control centre with version %s", home.Version)
+		note("Replacing the running Corvard control centre with version %s", home.Version)
 		stopAgentProcess(root)
 	}
-	step("Starting Wodan")
+	step("Starting Corvard")
 	self, _ := os.Executable()
 	cmd := exec.Command(self, "-agent")
 	cmd.Dir = root
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow | createNewProcessGroup}
 	if err := cmd.Start(); err != nil {
-		msgBox("Could not start Wodan: "+err.Error(), "Wodan", mbIconError)
+		msgBox("Could not start Corvard: "+err.Error(), "Corvard", mbIconError)
 		os.Exit(1)
 	}
 	_ = cmd.Process.Release()
 	// Home normally answers within a second. The first time after updating
-	// from Wodan 1.0, the old Home container has to be stopped first.
+	// from Corvard 1.0, the old Home container has to be stopped first.
 	deadline := time.Now().Add(2 * time.Minute)
 	for {
 		if v, up := alive(*home); up && v == home.Version {
 			break
 		}
 		if time.Now().After(deadline) {
-			msg := "Wodan did not start.\n\nDetails are in:\n" + agentLogPath(root)
+			msg := "Corvard did not start.\n\nDetails are in:\n" + agentLogPath(root)
 			bad("%s", msg)
-			msgBox(msg, "Wodan", mbIconError)
+			msgBox(msg, "Corvard", mbIconError)
 			os.Exit(1)
 		}
 		time.Sleep(300 * time.Millisecond)
 	}
-	ok("Opening Wodan Home")
+	ok("Opening Corvard Home")
 	openURL(homeURL)
-	note("Wodan keeps running in the background. Stop it with the Stop button in Wodan Home.")
+	note("Corvard keeps running in the background. Stop it with the Stop button in Corvard Home.")
 	time.Sleep(2500 * time.Millisecond)
 }
 
-func agentLogPath(root string) string { return filepath.Join(root, "Wodan Home", "logs", "wodan.log") }
+func agentLogPath(root string) string { return filepath.Join(homeDir(root), "logs", "wodan.log") }
 
 // stopAgentProcess ends an older control centre (Wodan.exe -agent) started
 // from this folder, so the new version can serve Home.
 func stopAgentProcess(root string) {
-	self, _ := os.Executable()
-	script := "Get-CimInstance Win32_Process -Filter \"Name='Wodan.exe'\" | Where-Object { $_.ExecutablePath -ieq $env:WODAN_SELF -and $_.CommandLine -match '-agent' -and $_.ProcessId -ne $PID } | " +
+	script := "Get-CimInstance Win32_Process -Filter \"Name='Corvard.exe' OR Name='Wodan.exe'\" | Where-Object { $_.ExecutablePath -in @((Join-Path $env:WODAN_ROOT 'Corvard.exe'), (Join-Path $env:WODAN_ROOT 'Wodan.exe')) -and $_.CommandLine -match '-agent' -and $_.ProcessId -ne $PID } | " +
 		"ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"
 	cmd := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
-	cmd.Env = append(os.Environ(), "WODAN_SELF="+self)
+	cmd.Env = append(os.Environ(), "WODAN_ROOT="+root)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	_ = cmd.Run()
 	time.Sleep(time.Second)
 }
 
-// listenHome takes Home's port. If Wodan 1.0's Home container still holds it,
+// listenHome takes Home's port. If Corvard 1.0's Home container still holds it,
 // that container is removed first.
 func listenHome() (net.Listener, error) {
 	addr := fmt.Sprintf("127.0.0.1:%d", homePort)
@@ -506,12 +505,12 @@ func runAgent(root string, home App, modules []App, problems []string) {
 		defer f.Close()
 		logw = f
 	}
-	fmt.Fprintf(logw, "\n%s  Wodan control centre %s starting\n", time.Now().Format(time.RFC3339), home.Version)
+	fmt.Fprintf(logw, "\n%s  Corvard control centre %s starting\n", time.Now().Format(time.RFC3339), home.Version)
 
 	l, err := listenHome()
 	if err != nil {
 		fmt.Fprintf(logw, "%s  %v\n", time.Now().Format(time.RFC3339), err)
-		msgBox("Wodan could not start: "+err.Error(), "Wodan", mbIconError)
+		msgBox("Corvard could not start: "+err.Error(), "Corvard", mbIconError)
 		os.Exit(1)
 	}
 	updater := NewUpdater(home.Version)
@@ -598,7 +597,7 @@ func startApps(ag *Agent) {
 		}
 	}
 	if ag.Phase() == "starting" {
-		ok("Wodan is ready")
+		ok("Corvard is ready")
 	}
 }
 
@@ -694,13 +693,13 @@ func waitAnswering(ag *Agent, docker string, a App, deadline time.Time) error {
 	return nil
 }
 
-// restartApp starts one app again from Wodan Home (after it failed, or
+// restartApp starts one app again from Corvard Home (after it failed, or
 // stopped on its own). An app still running is stopped first.
 func restartApp(ag *Agent, a App) error {
 	appsMu.Lock()
 	defer appsMu.Unlock()
 	if ag.Phase() != "running" {
-		return errors.New("Wodan is stopping")
+		return errors.New("Corvard is stopping")
 	}
 	step("Starting %s again", a.Name)
 	docker := ""
@@ -723,7 +722,7 @@ func restartApp(ag *Agent, a App) error {
 	return nil
 }
 
-// busyWork lists work that stopping Wodan now would interrupt: Forensics
+// busyWork lists work that stopping Corvard now would interrupt: Forensics
 // jobs (hashing, copying or analysing evidence).
 func busyWork(apps []App) []string {
 	var out []string
@@ -766,7 +765,7 @@ func stopEverything(ag *Agent) error {
 	defer appsMu.Unlock()
 	docker := findDocker()
 	// With Docker off (or gone) its apps can't be running, so there is nothing
-	// to stop: that must not hold up stopping Wodan or installing an update.
+	// to stop: that must not hold up stopping Corvard or installing an update.
 	dockerOn := docker != "" && dockerReady(docker)
 	failed := []string{}
 	for i := len(ag.Mods) - 1; i >= 0; i-- {

@@ -2,7 +2,7 @@
 taught as "know normal, find evil"), each explained in plain language so a
 reviewer can see why it was raised and weigh it.
 
-Tiers mirror Wodan Offense: P1 investigate now, P2 investigate soon, P3 review,
+Tiers mirror Corvard Offense: P1 investigate now, P2 investigate soon, P3 review,
 P4 note. These are leads for an examiner, not verdicts.
 """
 

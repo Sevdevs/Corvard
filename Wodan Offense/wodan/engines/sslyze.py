@@ -1,6 +1,6 @@
 """sslyze: TLS configuration and certificate checks.
 
-Installed with pip into Wodan's own environment, so its console script is on
+Installed with pip into Corvard's own environment, so its console script is on
 PATH when the worker runs. The JSON schema is large and version-dependent, so
 every field access here is defensive: a shape we don't recognise yields no
 finding rather than an error."""
@@ -193,7 +193,7 @@ class SslyzeEngine(Engine):
                         title=f"Weak TLS protocol accepted: {_PROTOCOL_LABELS[key]}",
                         severity=sev, target=host, check_id=f"tls:{key}", category="tls",
                         description=why, evidence=where, matched_at=where,
-                        severity_source="Wodan TLS policy",
+                        severity_source="Corvard TLS policy",
                     ))
             except (AttributeError, TypeError):
                 continue
@@ -215,7 +215,7 @@ class SslyzeEngine(Engine):
                         title=title,
                         severity="medium", target=host, check_id="tls:cert-untrusted", category="tls",
                         description=why, evidence=evidence, matched_at=where,
-                        severity_source="Wodan TLS policy",
+                        severity_source="Corvard TLS policy",
                     ))
                 elif trusted:
                     days = _days_left(leaf)
@@ -226,14 +226,14 @@ class SslyzeEngine(Engine):
                             description="The certificate is valid but close to expiry. Renew it before "
                                         "browsers start rejecting it.",
                             evidence=f"{where} | not valid after {leaf.get('not_valid_after')}",
-                            matched_at=where, severity_source="Wodan TLS policy",
+                            matched_at=where, severity_source="Corvard TLS policy",
                         ))
                 if dep.get("leaf_certificate_subject_matches_hostname") is False:
                     result.findings.append(FindingData(
                         title="Certificate hostname does not match",
                         severity="medium", target=host, check_id="tls:cert-hostname", category="tls",
                         description="The certificate is not valid for this hostname.",
-                        evidence=where, matched_at=where, severity_source="Wodan TLS policy",
+                        evidence=where, matched_at=where, severity_source="Corvard TLS policy",
                     ))
         except (AttributeError, TypeError):
             return

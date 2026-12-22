@@ -1,7 +1,7 @@
-"""Wodan lab assertions — runs INSIDE the api container after driver.py.
+"""Corvard lab assertions — runs INSIDE the api container after driver.py.
 
 Turns the demo into a regression test: it re-reads the live API and asserts the
-things that make Wodan Wodan — threat-intel loaded, the audit chain sealed and
+things that make Corvard Corvard — threat-intel loaded, the audit chain sealed and
 intact, the Heartbleed finding ranked P1 with exploit-confirmed + KEV + EPSS
 reasons, evidence recorded and tamper-evident, and the report's chain anchor
 verifying. Exits 0 when every check passes, 1 otherwise, so `lab/run.py` (and
@@ -36,7 +36,7 @@ def check(label, cond, detail=""):
 targets = dict(l.strip().split("=", 1) for l in open("/tmp/targets.txt") if "=" in l)
 HB = targets.get("heartbleed")
 
-print("== WODAN LAB CHECK ==")
+print("== CORVARD LAB CHECK ==")
 
 # Version is asserted against the build, not a hard-coded string, so this check
 # keeps passing as the product version moves forward. The app lives at /app in
@@ -100,7 +100,7 @@ if hbscan:
     if hb and hb["priority"]:
         p = hb["priority"]
         check("Heartbleed ranked P1", p["tier"] == "P1", f"score {p['score']}")
-        check("  reason: exploit confirmed by Wodan", p["signals"]["exploit_confirmed"])
+        check("  reason: exploit confirmed by Corvard", p["signals"]["exploit_confirmed"])
         check("  reason: CISA KEV", p["signals"]["kev"])
         check("  reason: EPSS", p["signals"]["epss"] is not None, f"EPSS {p['signals']['epss']}")
         for r in p["reasons"]:

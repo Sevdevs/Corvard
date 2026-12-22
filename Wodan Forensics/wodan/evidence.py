@@ -83,7 +83,7 @@ def inbox_file(rel: str, must_exist: bool = True) -> Path:
 
 
 def _collection_record(folder: Path, cache: dict) -> dict | None:
-    """collection.json written by Wodan Collect beside its outputs, if any."""
+    """collection.json written by Corvard Collect beside its outputs, if any."""
     if folder not in cache:
         rec = None
         p = folder / "collection.json"
@@ -99,7 +99,7 @@ def _collection_record(folder: Path, cache: dict) -> dict | None:
 
 
 def collection_hint(path: Path, cache: dict) -> dict | None:
-    """What Wodan Collect recorded about this file: pre-fills the evidence form."""
+    """What Corvard Collect recorded about this file: pre-fills the evidence form."""
     rec = _collection_record(path.parent, cache)
     if not rec:
         return None
@@ -124,7 +124,7 @@ def _utc(v) -> str:
 
 
 def list_collections(limit: int = 500) -> list[dict]:
-    """Collection folders written by Wodan Collect (a collection.json beside
+    """Collection folders written by Corvard Collect (a collection.json beside
     its outputs) in the evidence inbox and the external evidence folder."""
     out, cache = [], {}
     roots = [("", get_settings().inbox_dir)]

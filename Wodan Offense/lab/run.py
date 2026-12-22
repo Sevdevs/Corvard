@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""One command to stand up a Wodan lab, scan it, verify exploits, and assert
+"""One command to stand up a Corvard lab, scan it, verify exploits, and assert
 the results — a reproducible demo and a regression test in one.
 
     python lab/run.py                 # full stack + all engines
     python lab/run.py --profile fast  # quick subset (a few minutes)
-    python lab/run.py --skip-stack    # reuse an already-running Wodan stack
+    python lab/run.py --skip-stack    # reuse an already-running Corvard stack
     python lab/run.py --down          # tear the lab targets down
 
 What it does:
-  1. builds + starts the Wodan stack with the exploit tools baked in,
+  1. builds + starts the Corvard stack with the exploit tools baked in,
   2. builds + starts two disposable, deliberately-vulnerable targets
      (a Heartbleed TLS server and DVWA) on their own network,
-  3. connects the Wodan worker to that network,
+  3. connects the Corvard worker to that network,
   4. runs a scan + the Metasploit/ZAP verification actions against them,
   5. asserts the outcome (Heartbleed ranked P1 and confirmed, intel loaded,
      audit chain sealed, evidence tamper-evident, report anchor verifies).
@@ -50,7 +50,7 @@ def run(cmd, *, env=None, check=True, capture=False, quiet=False):
 
 
 def dc(*args):
-    """docker compose for the main Wodan stack."""
+    """docker compose for the main Corvard stack."""
     return ["docker", "compose", *args]
 
 
@@ -90,15 +90,15 @@ def teardown():
     run(dc_lab("down", "-v"), check=False)
     # Legacy containers from the older .bat-based lab, if any are still around.
     run(["docker", "rm", "-f", "hbtarget", "dvwa"], check=False, quiet=True)
-    print("[*] Done. The Wodan stack itself is left running (stop it with: docker compose down).")
+    print("[*] Done. The Corvard stack itself is left running (stop it with: docker compose down).")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Stand up and verify a Wodan lab.")
+    ap = argparse.ArgumentParser(description="Stand up and verify a Corvard lab.")
     ap.add_argument("--profile", choices=["full", "fast"], default="full",
                     help="engine set for the scan (default: full)")
     ap.add_argument("--skip-stack", action="store_true",
-                    help="assume the Wodan stack is already running; don't build/start it")
+                    help="assume the Corvard stack is already running; don't build/start it")
     ap.add_argument("--no-build", action="store_true",
                     help="start containers without rebuilding images")
     ap.add_argument("--down", action="store_true",
@@ -114,23 +114,23 @@ def main():
     build = [] if args.no_build else ["--build"]
 
     if not args.skip_stack:
-        print("[1/6] Building + starting the Wodan stack (exploit tools baked in)")
+        print("[1/6] Building + starting the Corvard stack (exploit tools baked in)")
         # The exploit tools are a build-time arg; set it before build.
         run(dc("up", "-d", *build), env={"WODAN_INSTALL_EXPLOIT_TOOLS": "true"})
     else:
-        print("[1/6] Reusing the running Wodan stack (--skip-stack)")
+        print("[1/6] Reusing the running Corvard stack (--skip-stack)")
 
     api = compose_id("api")
     worker = compose_id("worker")
     if not api or not worker:
-        raise SystemExit("Wodan api/worker containers not found. Start the stack first "
+        raise SystemExit("Corvard api/worker containers not found. Start the stack first "
                          "(docker compose up -d) or drop --skip-stack.")
 
     print("[2/6] Building + starting the lab targets")
     run(dc_lab("up", "-d", *build))
     run(["docker", "rm", "-f", "hbtarget", "dvwa"], check=False, quiet=True)  # clear legacy names
 
-    print("[3/6] Connecting the Wodan worker to the lab network")
+    print("[3/6] Connecting the Corvard worker to the lab network")
     run(["docker", "network", "connect", LAB_NET, worker], check=False, quiet=True)
 
     hb_id = compose_id("heartbleed", lab=True)

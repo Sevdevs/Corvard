@@ -1,5 +1,5 @@
 """Dissect (Fox-IT): opens disk images and triage collections and extracts
-Windows artefacts. Wodan runs Dissect's own command-line tools as separate
+Windows artefacts. Corvard runs Dissect's own command-line tools as separate
 programs (`target-info`, `target-query`, `target-fs`) and reads their JSON.
 
 Verified against dissect.target 3.25: `target-query -j` writes one

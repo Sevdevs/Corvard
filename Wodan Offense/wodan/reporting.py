@@ -23,19 +23,19 @@ _HIDDEN_REVIEW = {"false_positive", "resolved"}
 
 
 def _branding(data: dict) -> dict:
-    """Normalised white-label branding, with Wodan defaults. Kept here (not in
+    """Normalised white-label branding, with Corvard defaults. Kept here (not in
     config) so this module stays pure and testable from plain dicts."""
     b = dict(data.get("branding") or {})
     accent = str(b.get("accent") or "5c38f0").lstrip("#") or "5c38f0"
     return {
-        "company": (b.get("company") or "Wodan").strip() or "Wodan",
+        "company": (b.get("company") or "Corvard").strip() or "Corvard",
         "accent": accent,
         "logo_path": b.get("logo_path") or None,
         "contact": (b.get("contact") or "").strip(),
     }
 
 
-# The Wodan "W", shown when no company logo is set.
+# The Corvard "W", shown when no company logo is set.
 _MARK_SVG = ("<svg viewBox=\"-2 0 122 122\" fill=\"#fff\" aria-hidden=\"true\"><path d=\"M17.0 88.5L16.8 84.3L16.8 80.1L16.8 75.9L16.8 71.8L17.0 67.7L17.2 63.6L17.5 59.5L17.9 55.4L18.3 51.4L18.8 47.4L19.3 43.3L19.9 39.3L20.6 35.3L21.4 31.3A7.5 7.5 0 0 0 6.6 28.7L6.0 33.2L5.6 37.6L5.3 42.0L5.2 46.4L5.1 50.8L5.2 55.1L5.5 59.5L5.9 63.9L6.4 68.2L7.1 72.5L7.9 76.8L8.8 81.1L9.9 85.3L11.0 89.5A3.0 3.0 0 0 0 17.0 88.5Z\"/><path d=\"M27.0 91.7L29.0 86.1L31.0 80.5L33.1 75.0L35.3 69.6L37.6 64.2L40.0 58.9L42.4 53.6L45.0 48.4L47.7 43.2L50.4 38.1L53.3 33.1L56.2 28.0L59.2 23.1L62.3 18.2A8.2 8.2 0 0 0 48.1 9.9L45.3 15.3L42.6 20.9L40.1 26.4L37.7 32.0L35.4 37.7L33.3 43.4L31.3 49.1L29.5 54.9L27.7 60.7L26.2 66.5L24.7 72.4L23.4 78.3L22.2 84.3L21.2 90.3A3.0 3.0 0 0 0 27.0 91.7Z\"/><path d=\"M35.2 98.3L39.3 93.4L43.5 88.5L47.8 83.8L52.2 79.2L56.7 74.7L61.2 70.3L65.8 65.9L70.5 61.7L75.3 57.6L80.1 53.6L85.1 49.7L90.1 45.9L95.2 42.2L100.4 38.6A8.5 8.5 0 0 0 90.1 25.1L85.1 29.4L80.1 33.9L75.3 38.4L70.6 43.1L66.0 47.8L61.5 52.7L57.2 57.6L53.0 62.6L48.9 67.8L44.9 73.0L41.1 78.3L37.4 83.8L33.8 89.3L30.3 94.9A3.0 3.0 0 0 0 35.2 98.3Z\"/><path d=\"M40.2 107.0L45.1 104.3L50.1 101.6L55.1 99.1L60.1 96.7L65.1 94.4L70.2 92.2L75.3 90.2L80.5 88.2L85.7 86.4L90.9 84.8L96.2 83.2L101.5 81.7L106.8 80.4L112.2 79.2A8.2 8.2 0 0 0 107.9 63.2L102.3 65.1L96.8 67.1L91.3 69.3L85.9 71.5L80.6 74.0L75.4 76.6L70.3 79.3L65.2 82.1L60.2 85.1L55.4 88.3L50.6 91.5L45.9 94.9L41.3 98.5L36.7 102.1A3.0 3.0 0 0 0 40.2 107.0Z\"/><path d=\"M41.7 117.0L45.9 116.4L50.1 116.0L54.2 115.6L58.3 115.3L62.4 115.2L66.5 115.1L70.6 115.1L74.6 115.1L78.7 115.3L82.7 115.6L86.7 115.9L90.7 116.3L94.8 116.8L98.8 117.4A7.5 7.5 0 0 0 100.8 102.6L96.3 102.2L91.8 101.9L87.4 101.8L82.9 101.9L78.5 102.1L74.1 102.5L69.7 103.1L65.4 103.8L61.1 104.6L56.8 105.7L52.6 106.8L48.4 108.1L44.2 109.6L40.1 111.2A3.0 3.0 0 0 0 41.7 117.0Z\"/></svg>")
 
 
@@ -117,7 +117,7 @@ def _fix_first_html(data: dict, e) -> str:
     more = len(items) - FIX_FIRST_LIMIT
     return (
         "<h2>Fix first</h2>"
-        "<p class='muted'>Ranked by evidence of exploitation, not just severity: exploited by Wodan with "
+        "<p class='muted'>Ranked by evidence of exploitation, not just severity: exploited by Corvard with "
         "Metasploit, listed in CISA's Known Exploited Vulnerabilities catalog, verified by an OWASP ZAP active "
         "scan, or likely to be exploited according to FIRST EPSS.</p>"
         f"<table class='ff'><tr><th style='width:150px'>Priority</th><th>Finding and why</th></tr>{''.join(rows)}</table>"
@@ -156,7 +156,7 @@ def _integrity_html(data: dict, e) -> str:
     return (
         "<h2>Evidence integrity</h2>"
         f'<table class="kv">{rows}</table>'
-        "<p class='muted' style='font-size:12px'>Wodan seals every audit event into a keyed hash chain and "
+        "<p class='muted' style='font-size:12px'>Corvard seals every audit event into a keyed hash chain and "
         "fingerprints every scan artifact with SHA-256. To confirm later that nothing recorded up to this "
         "report has been altered, enter the chain anchor above under Settings → Evidence integrity.</p>")
 
@@ -323,7 +323,7 @@ def build_html(data: dict) -> str:
 {f"<h2>Appendix: screenshots</h2>{shots}" if shots else ""}
 {_integrity_html(data, e)}
 <p class="muted" style="margin-top:40px;font-size:11px;border-top:1px solid var(--line);padding-top:10px">
-Prepared by {e(brand["company"])}{f' · {e(brand["contact"])}' if brand["contact"] else ""} · generated with Wodan {e(data.get("version", ""))}</p>
+Prepared by {e(brand["company"])}{f' · {e(brand["contact"])}' if brand["contact"] else ""} · generated with Corvard {e(data.get("version", ""))}</p>
 </body></html>"""
 
 
@@ -407,7 +407,7 @@ def build_retest_html(data: dict) -> str:
 {_integrity_html(data, e)}
 
 <p class="muted" style="margin-top:40px;font-size:11px;border-top:1px solid var(--line);padding-top:10px">
-Prepared by {e(brand["company"])}{f' · {e(brand["contact"])}' if brand["contact"] else ""} · generated with Wodan {e(data.get("version", ""))}</p>
+Prepared by {e(brand["company"])}{f' · {e(brand["contact"])}' if brand["contact"] else ""} · generated with Corvard {e(data.get("version", ""))}</p>
 </body></html>"""
 
 
@@ -466,7 +466,7 @@ def build_docx(data: dict) -> bytes:
     prio = [f for f in (data.get("priorities") or []) if f.get("priority")]
     if prio:
         doc.add_heading("Fix first", level=1)
-        doc.add_paragraph("Ranked by evidence of exploitation, not just severity: exploited by Wodan with "
+        doc.add_paragraph("Ranked by evidence of exploitation, not just severity: exploited by Corvard with "
                           "Metasploit, listed in CISA's Known Exploited Vulnerabilities catalog, verified by an "
                           "OWASP ZAP active scan, or likely to be exploited according to FIRST EPSS.")
         for f in prio[:FIX_FIRST_LIMIT]:
@@ -566,7 +566,7 @@ def build_docx(data: dict) -> bytes:
     if ilines:
         doc.add_heading("Evidence integrity", level=1)
         kv_table(ilines)
-        doc.add_paragraph("Wodan seals every audit event into a keyed hash chain and fingerprints every scan "
+        doc.add_paragraph("Corvard seals every audit event into a keyed hash chain and fingerprints every scan "
                           "artifact with SHA-256. To confirm later that nothing recorded up to this report has "
                           "been altered, enter the chain anchor above under Settings → Evidence integrity.")
 

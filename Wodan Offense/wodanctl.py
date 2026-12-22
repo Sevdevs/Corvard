@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wodan launcher — one command to run the whole stack with just Docker.
+"""Corvard launcher — one command to run the whole stack with just Docker.
 
     Wodan.bat start            (Windows: double-click, or run in a terminal)
     ./wodan.sh start           (macOS / Linux / WSL)
@@ -124,7 +124,7 @@ def cmd_start(args):
         say("Building the core stack. (Add --exploit-tools to enable exploit verification.)")
     run(compose("up", "-d", "--build"), env=env)
     if wait_healthy():
-        say(f"Wodan is up at {URL}")
+        say(f"Corvard is up at {URL}")
         try:
             webbrowser.open(URL)
         except Exception:
@@ -177,7 +177,7 @@ def cmd_lab(args):
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="wodan", description="Wodan launcher.")
+    ap = argparse.ArgumentParser(prog="wodan", description="Corvard launcher.")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("start", help="build + start the stack and open the UI")

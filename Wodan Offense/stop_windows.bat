@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-echo Stopping Wodan...
+echo Stopping Corvard...
 REM Stops the containers but keeps the named volumes, so scans, findings and
 REM engagements are preserved for next time.
 docker compose down

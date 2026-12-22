@@ -21,7 +21,7 @@ def test_classify_ignores_control_commands_and_other_programs():
 
 
 def test_stop_all_kills_a_running_worker_lookalike(tmp_path):
-    # A process whose command line looks like a Wodan worker, plus a child
+    # A process whose command line looks like a Corvard worker, plus a child
     # standing in for a scanning tool. Both must die.
     script = tmp_path / "fake_worker.py"
     script.write_text(

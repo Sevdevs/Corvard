@@ -1,9 +1,9 @@
-# Wodan Vault
+# Corvard Vault
 
 An encrypted store for the secrets of an engagement or a case: client test
 accounts, VPN and Wi-Fi keys, API tokens, router and switch passwords, and
-passwords recovered during an investigation. Part of the Wodan Platform:
-`Wodan.exe` starts it in the background and Wodan Home has a Vault tile.
+passwords recovered during an investigation. Part of the Corvard Platform:
+`Wodan.exe` starts it in the background and Corvard Home has a Vault tile.
 Double-clicking `WodanVault.exe` on its own also works
 (http://127.0.0.1:8780/).
 
@@ -27,7 +27,7 @@ dedicated manager (Bitwarden, KeePassXC) does more.
   characters of each secret's SHA-1 (k-anonymity, with padding); the secret
   never leaves the PC and the match is done locally.
 - **Auto-lock** after 1 to 120 idle minutes (10 by default; the API allows up
-  to 240), the Lock button, and stopping Wodan all forget the key. Locking
+  to 240), the Lock button, and stopping Corvard all forget the key. Locking
   also clears the clipboard if it still holds a copied secret.
 - **Backup:** downloads the encrypted file; it opens only with the master
   password. Settings also changes the master password.
@@ -75,21 +75,21 @@ dedicated manager (Bitwarden, KeePassXC) does more.
   with an HMAC under a random key stored inside the vault.
 - The page runs only its own scripts: the Content-Security-Policy allows
   scripts with a nonce that changes on every load, and Vault serves its own
-  copy of the Wodan app switcher, so no script is loaded from another port or
+  copy of the Corvard app switcher, so no script is loaded from another port or
   site. It loads no web fonts or anything else from the internet, and can't
   be framed.
 - Limits: while unlocked, the key and the entries are in the program's memory
   (Go cannot reliably wipe memory), so malware running as you could read them;
   locking forgets them. The vault protects secrets at rest and from other
-  websites, not from a compromised PC. If Wodan is stopped within 30 seconds
+  websites, not from a compromised PC. If Corvard is stopped within 30 seconds
   of a copy, the clipboard keeps it until something else is copied.
 
 ## Build
 
 From any OS, Go 1.24 standard library only:
 
-    python3 ../Wodan\ Launcher/make_resources.py 1.0.1 --product "Wodan Vault" --filename WodanVault.exe --description "Wodan Vault: encrypted secrets" --out .
+    python3 ../Wodan\ Launcher/make_resources.py 1.0.2 --product "Corvard Vault" --filename WodanVault.exe --description "Corvard Vault: encrypted secrets" --out .
     go test ./
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.0.1" -o WodanVault.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.0.2" -o WodanVault.exe .
 
 `go run .` on Linux or macOS serves the same page (copying uses the browser).

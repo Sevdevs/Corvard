@@ -185,7 +185,7 @@ func (p *Pwned) Count(ctx context.Context, password string) (int, error) {
 		return 0, err
 	}
 	req.Header.Set("Add-Padding", "true")
-	req.Header.Set("User-Agent", "Wodan-Vault/"+version)
+	req.Header.Set("User-Agent", "Corvard-Vault/"+version)
 	r, err := p.Client.Do(req)
 	if err != nil {
 		return 0, fmt.Errorf("couldn't reach Have I Been Pwned: %v", err)

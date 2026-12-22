@@ -1,4 +1,6 @@
-# Wodan Platform
+# Corvard Platform
+
+*Formerly Wodan.*
 
 A local security workbench for Windows: digital forensics, authorised
 penetration testing, serial console access to network gear, and evidence
@@ -16,16 +18,16 @@ git clone https://github.com/Sevdevs/Wodan.git
 ```
 
 Then install Docker Desktop and double-click `Wodan.exe` in the folder.
-(Wodan Offense, the first Wodan app, now lives in `Wodan Offense/`, with its full history.)
+(Corvard Offense, the first Corvard app, now lives in `Wodan Offense/`, with its full history.)
 
 Or download `wodan-<version>.zip` from the latest
 [release](https://github.com/Sevdevs/Wodan/releases/latest) and unzip it.
 
 ## Updates
 
-When a new version is released, Wodan Home shows it with what changed, and
+When a new version is released, Corvard Home shows it with what changed, and
 you choose: **Update now**, **Later**, or stay on the version you have.
-Nothing is installed without that click. Updates are signed; Wodan checks the
+Nothing is installed without that click. Updates are signed; Corvard checks the
 signature and every file before installing, backs up the current version
 first, never touches your cases, evidence or settings, and goes back by
 itself if the new version doesn't start. The ↻ button in Home checks now or
@@ -33,14 +35,14 @@ turns automatic checks off. (`release/` has how releases are made.)
 
 ## Start and stop
 
-- **Start:** double-click `Wodan.exe`. The browser opens Wodan Home at
+- **Start:** double-click `Wodan.exe`. The browser opens Corvard Home at
   http://127.0.0.1:8760 straight away, and each app comes online on its tile.
   (Docker Desktop is started if needed; the first start after an update builds
   the apps, which takes a few minutes.)
 - **Move between apps:** the **Apps** button in every app's top bar, or
   **Alt+W**; **Alt+1** to **Alt+5** jump to Home, Forensics, Offense, Console, Vault.
-- **Stop:** **Stop Wodan** in Wodan Home. It warns if work is still running,
-  stops every app and closes Wodan. Cases, evidence and records are kept.
+- **Stop:** **Stop Corvard** in Corvard Home. It warns if work is still running,
+  stops every app and closes Corvard. Cases, evidence and records are kept.
 
 ## The apps
 
@@ -56,10 +58,10 @@ turns automatic checks off. (`release/` has how releases are made.)
 
 ## Collecting evidence
 
-In Wodan Home, click **Collect**:
+In Corvard Home, click **Collect**:
 - **This PC:** answer three questions; Windows asks for administrator rights
-  and Wodan Collect saves the collection where Forensics finds it.
-- **Another PC:** pick a USB drive; Wodan puts Wodan Collect and your answers
+  and Corvard Collect saves the collection where Forensics finds it.
+- **Another PC:** pick a USB drive; Corvard puts Corvard Collect and your answers
   on it. On the other PC: double-click, choose Yes, done.
 
 Forensics then shows **New collection from <computer>**: one click adds every
@@ -67,8 +69,8 @@ file to a case, each checked against the hash recorded at collection.
 
 ## Requirements
 
-Windows 10 or 11 and Docker Desktop. The Go programs (`Wodan.exe`, Wodan
-Console, Wodan Collect) use the standard library only; see each folder's README
+Windows 10 or 11 and Docker Desktop. The Go programs (`Wodan.exe`, Corvard
+Console, Corvard Collect) use the standard library only; see each folder's README
 for building and testing.
 
 ## Safety

@@ -1,4 +1,4 @@
-"""Launch the Wodan API + UI:  python -m wodan"""
+"""Launch the Corvard API + UI:  python -m wodan"""
 
 from __future__ import annotations
 
@@ -30,10 +30,10 @@ def main() -> int:
             control.status()
             return 0
         if command == "takeover":
-            # Starting a release replaces whatever Wodan is already running,
+            # Starting a release replaces whatever Corvard is already running,
             # from this folder or any other, so two never share the queue.
             if control.find_processes():
-                print("Another Wodan is already running; stopping it so this release can take over:")
+                print("Another Corvard is already running; stopping it so this release can take over:")
                 control.stop_all()
             return 0
         control.stop_all()
@@ -44,16 +44,16 @@ def main() -> int:
 
     settings = get_settings()
     if settings.host not in LOOPBACK:
-        print(f"Refusing to listen on {settings.host}: Wodan only binds to localhost.")
+        print(f"Refusing to listen on {settings.host}: Corvard only binds to localhost.")
         return 2
     if _port_in_use(settings.host, settings.port):
         # This is exactly the "which copy am I talking to?" trap: say so loudly
         # instead of letting an old instance silently keep serving.
-        print(f"Port {settings.port} is already in use. Another Wodan (or another program) is running.")
+        print(f"Port {settings.port} is already in use. Another Corvard (or another program) is running.")
         print("Close it first, or set WODAN_PORT to a different port in .env.")
         return 1
     url = f"http://127.0.0.1:{settings.port}"
-    print(f"\n  Wodan {__version__}  ->  {url}\n")
+    print(f"\n  Corvard {__version__}  ->  {url}\n")
     if "--no-browser" not in sys.argv:
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
     uvicorn.run("wodan.main:app", host=settings.host, port=settings.port, log_level="warning")

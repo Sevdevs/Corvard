@@ -19,7 +19,7 @@ target = next(a for a in reversed(args) if not a.startswith("-")) if tool != "ta
     [a for a in args if not a.startswith("-")][0]
 name = pathlib.Path(target).name.lower()
 
-# Every call is logged, so tests can check how Wodan ran the tools.
+# Every call is logged, so tests can check how Corvard ran the tools.
 if os.environ.get("FAKE_DISSECT_ARGS"):
     with open(os.environ["FAKE_DISSECT_ARGS"], "a") as fh:
         fh.write(json.dumps([tool] + args) + "\n")

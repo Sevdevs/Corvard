@@ -1,8 +1,8 @@
 package main
 
-// A job: the answers Wodan Collect would otherwise ask for, saved by Wodan
+// A job: the answers Corvard Collect would otherwise ask for, saved by Corvard
 // Home, either beside the program on a USB drive (collect-job.json) or passed
-// with -job when Home starts Wodan Collect on this PC.
+// with -job when Home starts Corvard Collect on this PC.
 
 import (
 	"encoding/json"

@@ -1,8 +1,8 @@
-"""Wodan — a scope-gated security platform. Modules share one core (cases,
+"""Corvard — a scope-gated security platform. Modules share one core (cases,
 authorisation, a tamper-evident custody chain, jobs, reports); Forensics is the
 first module, Offense joins later.
 
 __version__ carries the platform generation; __build__ is year.month.day.n."""
 
-__version__ = "3.0.0.dev15"
-__build__ = "26.12.22.1"
+__version__ = "3.0.0.dev16"
+__build__ = "26.12.22.3"

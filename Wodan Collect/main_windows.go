@@ -1,9 +1,9 @@
 //go:build windows
 
-// Wodan Collect: run on a suspect Windows PC, as administrator, from a USB
+// Corvard Collect: run on a suspect Windows PC, as administrator, from a USB
 // drive. Captures RAM, a triage collection of key artefacts and optionally a
 // full disk image, in order of volatility, and writes a collection record
-// (collection.json) with every hash. Copy the output folder into Wodan
+// (collection.json) with every hash. Copy the output folder into Corvard
 // Forensics' evidence-inbox.
 package main
 
@@ -22,7 +22,7 @@ import (
 	"unsafe"
 )
 
-var version = "1.1.1"
+var version = "1.1.2"
 
 var (
 	stdin              = bufio.NewReader(os.Stdin)
@@ -38,7 +38,7 @@ var (
 )
 
 func setupConsole() {
-	procTitl.Call(uintptr(unsafe.Pointer(utf16("Wodan Collect"))))
+	procTitl.Call(uintptr(unsafe.Pointer(utf16("Corvard Collect"))))
 	h, _, _ := procStdH.Call(uintptr(0xFFFFFFF5))
 	var m uint32
 	if r, _, _ := procGetM.Call(h, uintptr(unsafe.Pointer(&m))); r != 0 {
@@ -131,15 +131,15 @@ func progressBar(label string) func(done, total uint64) {
 }
 
 func main() {
-	jobPath := flag.String("job", "", "answers saved by Wodan Home (collect-job.json)")
+	jobPath := flag.String("job", "", "answers saved by Corvard Home (collect-job.json)")
 	flag.Parse()
 	setupConsole()
 	fmt.Println()
-	fmt.Println(c("1;38;5;141", "  WODAN COLLECT") + c("90", "  ·  version "+version))
-	fmt.Println(c("90", "  Captures memory, key artefacts and (optionally) a full disk image for Wodan Forensics."))
+	fmt.Println(c("1;38;5;141", "  CORVARD COLLECT") + c("90", "  ·  version "+version))
+	fmt.Println(c("90", "  Captures memory, key artefacts and (optionally) a full disk image for Corvard Forensics."))
 	fmt.Println()
 	if !elevated() {
-		fmt.Println(c("31", "  × Wodan Collect must run as administrator."))
+		fmt.Println(c("31", "  × Corvard Collect must run as administrator."))
 		fmt.Println("    Right-click WodanCollect.exe and choose 'Run as administrator'.")
 		pause("Press Enter to close.")
 		os.Exit(1)
@@ -152,8 +152,8 @@ func main() {
 	}
 	fmt.Printf("\n  %s · clock %s\n\n", host.OS, host.ClockUTC)
 
-	// Saved answers: from Wodan Home on this PC (-job), or on a USB drive
-	// prepared by Wodan Home (collect-job.json beside this program).
+	// Saved answers: from Corvard Home on this PC (-job), or on a USB drive
+	// prepared by Corvard Home (collect-job.json beside this program).
 	exe, _ := os.Executable()
 	var job *Job
 	if *jobPath == "" {
@@ -164,10 +164,10 @@ func main() {
 	if *jobPath != "" {
 		j, err := LoadJob(*jobPath)
 		if !strings.EqualFold(filepath.Base(*jobPath), JobFile) {
-			_ = os.Remove(*jobPath) // a one-off job from Wodan Home
+			_ = os.Remove(*jobPath) // a one-off job from Corvard Home
 		}
 		if err != nil {
-			fmt.Println(c("33", "  ! The saved settings could not be used ("+err.Error()+"), so Wodan Collect will ask instead."))
+			fmt.Println(c("33", "  ! The saved settings could not be used ("+err.Error()+"), so Corvard Collect will ask instead."))
 			fmt.Println()
 		} else {
 			job = &j
@@ -179,7 +179,7 @@ func main() {
 	if job != nil {
 		examiner, caseRef, notes = job.Examiner, job.CaseRef, job.Notes
 		doMem, doTriage, doDisk, diskChoice = job.Memory, job.Triage, job.Disk != "", job.Disk
-		fmt.Println("  Settings from Wodan Home:")
+		fmt.Println("  Settings from Corvard Home:")
 		fmt.Printf("    Examiner: %s\n", examiner)
 		if caseRef != "" {
 			fmt.Printf("    Case reference: %s\n", caseRef)
@@ -260,7 +260,7 @@ func main() {
 						pick = d.Number
 					}
 				}
-				logf("  Imaging the disk Windows is on (disk %d), as set in Wodan Home", pick)
+				logf("  Imaging the disk Windows is on (disk %d), as set in Corvard Home", pick)
 			} else {
 				pick, _ = strconv.Atoi(ask("Disk number to image", def))
 			}
@@ -366,9 +366,9 @@ func main() {
 	} else {
 		logf(c("32", "  √ Collection complete."))
 		if job != nil && job.Output != "" {
-			logf("    Saved where Wodan Forensics looks for evidence. Open Forensics to add it to a case:")
+			logf("    Saved where Corvard Forensics looks for evidence. Open Forensics to add it to a case:")
 		} else {
-			logf("    Copy this folder into Wodan Forensics' evidence folder, then open Forensics to add it to a case:")
+			logf("    Copy this folder into Corvard Forensics' evidence folder, then open Forensics to add it to a case:")
 		}
 		logf("    %s", outDir)
 	}

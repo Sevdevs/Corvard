@@ -2,10 +2,10 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 set /p WODAN_VER=<VERSION
-title Wodan [%WODAN_VER%]
+title Corvard [%WODAN_VER%]
 
 echo.
-echo   WODAN %WODAN_VER%
+echo   CORVARD %WODAN_VER%
 echo   -------------------------------
 echo.
 
@@ -19,17 +19,17 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Building and starting Wodan...
+echo Building and starting Corvard...
 echo The first run downloads the scanner tools into the image and can take a few minutes.
 docker compose up -d --build
 if errorlevel 1 (
-  echo ERROR: Could not start Wodan. See the messages above.
+  echo ERROR: Could not start Corvard. See the messages above.
   pause
   exit /b 1
 )
 
 echo.
-echo Wodan %WODAN_VER% is running at http://127.0.0.1:8765
+echo Corvard %WODAN_VER% is running at http://127.0.0.1:8765
 echo Use stop_windows.bat to shut it down. Your data is kept between runs.
 timeout /t 3 >nul
 start "" http://127.0.0.1:8765

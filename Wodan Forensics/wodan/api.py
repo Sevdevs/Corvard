@@ -292,7 +292,7 @@ def _register_evidence(s: Session, case_id: int, body: EvidenceIn) -> tuple[Evid
     return item, job_id
 
 
-# ---- collections from Wodan Collect ----------------------------------------
+# ---- collections from Corvard Collect ----------------------------------------
 
 _KIND_LABEL = {"memory": "memory", "triage": "triage artefacts", "disk": "disk image"}
 
@@ -314,7 +314,7 @@ def _collections_with_status(s: Session) -> list[dict]:
 
 @router.get("/collections")
 def list_collections(s: Session = Depends(get_session)):
-    """Collections from Wodan Collect found in the evidence folders, with which
+    """Collections from Corvard Collect found in the evidence folders, with which
     of their files are already evidence in a case."""
     return _collections_with_status(s)
 
@@ -326,8 +326,8 @@ class CollectionIn(BaseModel):
 
 @router.post("/cases/{case_id}/collections", status_code=201)
 def import_collection(case_id: int, body: CollectionIn, s: Session = Depends(get_session)):
-    """Add every new file of a Wodan Collect collection to the case at once,
-    with the details and hashes Wodan Collect recorded."""
+    """Add every new file of a Corvard Collect collection to the case at once,
+    with the details and hashes Corvard Collect recorded."""
     c = _get_case(s, case_id)
     if c.status != "open":
         raise HTTPException(409, "this case is closed; reopen it to add evidence")
@@ -335,7 +335,7 @@ def import_collection(case_id: int, body: CollectionIn, s: Session = Depends(get
     if col is None:
         raise HTTPException(404, "that collection is no longer in the evidence folders")
     if not col["complete"]:
-        raise HTTPException(409, "Wodan Collect hasn't finished this collection yet (or stopped before the end); "
+        raise HTTPException(409, "Corvard Collect hasn't finished this collection yet (or stopped before the end); "
                                  "wait for it to finish, or add its files one by one")
     host = col["hostname"] or "unknown computer"
     added, skipped = [], []
@@ -361,7 +361,7 @@ def import_collection(case_id: int, body: CollectionIn, s: Session = Depends(get
             source_device=(host + (f" ({col['os']})" if col["os"] else ""))[:200],
             acquired_by=col["examiner"][:200], acquired_at=acquired, acquisition_tool=col["tool"][:200],
             expected_sha256=o["sha256"], analyse=body.analyse,
-            notes=f"Added from the Wodan Collect collection {col['folder']}"
+            notes=f"Added from the Corvard Collect collection {col['folder']}"
                   + (f" ({o['method']})" if o["method"] else "") + ".")
         item, job_id = _register_evidence(s, case_id, body_ev)
         added.append({**evidence_out(item), "job_id": job_id})
@@ -406,7 +406,7 @@ class KeyIn(BaseModel):
 @router.put("/evidence/{evidence_id}/key")
 def set_key(evidence_id: str, body: KeyIn, s: Session = Depends(get_session)):
     """Store a BitLocker key for this evidence. Only its type and fingerprint
-    are recorded; the key stays in Wodan's key store."""
+    are recorded; the key stays in Corvard's key store."""
     item = s.get(EvidenceItem, evidence_id)
     if item is None:
         raise HTTPException(404, "No such evidence")

@@ -1,7 +1,7 @@
 package main
 
-// Cross-platform part of the launcher: finding Wodan apps and preparing
-// Wodan Home. Free of Windows calls so it is unit-tested on any OS.
+// Cross-platform part of the launcher: finding Corvard apps and preparing
+// Corvard Home. Free of Windows calls so it is unit-tested on any OS.
 
 import (
 	"encoding/json"
@@ -18,7 +18,7 @@ import (
 
 const manifestName = "wodan-app.json"
 
-// App is one Wodan app folder, as described by its wodan-app.json.
+// App is one Corvard app folder, as described by its wodan-app.json.
 type App struct {
 	ID          string `json:"id"`
 	Role        string `json:"role,omitempty"`
@@ -34,14 +34,14 @@ type App struct {
 	// external drive): variable -> folder to use instead, relative to the app.
 	OptionalPaths map[string]string `json:"optional_paths,omitempty"`
 	// Kind: "docker" (the default: a docker-compose.yml app), "native" (a
-	// Windows program Wodan.exe starts in the background, such as Wodan
+	// Windows program Wodan.exe starts in the background, such as Corvard
 	// Console, which needs the PC's COM ports) or "tool" (a program the
-	// examiner runs themselves, such as Wodan Collect; shown in Wodan Home,
+	// examiner runs themselves, such as Corvard Collect; shown in Corvard Home,
 	// never started by Wodan.exe).
 	Kind   string   `json:"kind,omitempty"`
 	Exe    string   `json:"exe,omitempty"`
 	Args   []string `json:"args,omitempty"`
-	Folder string   `json:"folder,omitempty"` // the app's folder name, for Wodan Home
+	Folder string   `json:"folder,omitempty"` // the app's folder name, for Corvard Home
 	dir    string
 }
 
@@ -53,7 +53,7 @@ func (a App) dockerd() bool { return !a.native() && !a.tool() }
 // valid explains what is wrong with a manifest, or returns "".
 func (a App) valid() string {
 	if a.isHome() {
-		// Wodan Home is served by Wodan.exe itself from its site folder.
+		// Corvard Home is served by Wodan.exe itself from its site folder.
 		if a.ID == "" || a.Kind != "" {
 			return "is incomplete"
 		}
@@ -93,7 +93,11 @@ func discover(root string) (home *App, modules []App, problems []string, err err
 		dir := filepath.Join(root, e.Name())
 		raw, err := os.ReadFile(filepath.Join(dir, manifestName))
 		if err != nil {
-			continue // not a Wodan app folder
+			continue // not a Corvard app folder
+		}
+		if n := newFolderName(e.Name()); n != "" && fileExists(filepath.Join(root, n, manifestName)) {
+			problems = append(problems, fmt.Sprintf("%s: not used, because %s is here too", e.Name(), n))
+			continue
 		}
 		var a App
 		if err := json.Unmarshal(raw, &a); err != nil {
@@ -232,13 +236,18 @@ func (a App) pathFallbacks() (env map[string]string, notes []string) {
 		if st, err := os.Stat(p); err == nil && st.IsDir() {
 			continue
 		}
+		if q := followRename(p); q != "" {
+			env[k] = filepath.ToSlash(q)
+			notes = append(notes, fmt.Sprintf("%s: %s is now %s", a.Name, v, q))
+			continue
+		}
 		env[k] = a.OptionalPaths[k]
 		notes = append(notes, fmt.Sprintf("%s: %s is not available (is the drive connected?); starting without it", a.Name, v))
 	}
 	return env, notes
 }
 
-// startErr is a start failure with a short reason for Wodan Home's tile.
+// startErr is a start failure with a short reason for Corvard Home's tile.
 type startErr struct {
 	short string
 	err   error

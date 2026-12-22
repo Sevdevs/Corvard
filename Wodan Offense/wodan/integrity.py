@@ -193,7 +193,7 @@ def verify_chain(page: int = 5000) -> dict:
         "head": {"seq": last.seq, "hash": last.hash} if last else None,
         "problem_count": len(problems),
         "key_mismatch_suspected": key_mismatch,
-        "hint": ("Every entry fails to verify. That almost always means this Wodan is using a different "
+        "hint": ("Every entry fails to verify. That almost always means this Corvard is using a different "
                  "evidence key than the one that sealed the chain (a different data volume, or a lost "
                  "data/evidence.key), rather than that every record was edited. Restore the original key "
                  "and verify again.") if key_mismatch else "",

@@ -2,7 +2,7 @@ package main
 
 // WODAN_RELEASE=<folder> go test -run TestReleaseFiles . checks a release
 // before it is published, with the same code and the same built-in key that
-// Wodan uses before installing an update.
+// Corvard uses before installing an update.
 
 import (
 	"crypto/ed25519"
@@ -17,7 +17,10 @@ func TestReleaseFiles(t *testing.T) {
 	if dir == "" {
 		t.Skip("set WODAN_RELEASE=<folder with wodan-<version>.zip, .json and .json.sig>")
 	}
-	mans, _ := filepath.Glob(filepath.Join(dir, "wodan-*.json"))
+	mans, _ := filepath.Glob(filepath.Join(dir, "corvard-*.json"))
+	if old, _ := filepath.Glob(filepath.Join(dir, "wodan-*.json")); len(mans) == 0 {
+		mans = old
+	}
 	if len(mans) != 1 {
 		t.Fatalf("expected one wodan-<version>.json in %s, found %d", dir, len(mans))
 	}
@@ -33,7 +36,7 @@ func TestReleaseFiles(t *testing.T) {
 	if k := os.Getenv("WODAN_RELEASE_PUB"); k != "" { // only for trying the release tools with a throwaway key
 		b, _ := base64.StdEncoding.DecodeString(k)
 		pub = ed25519.PublicKey(b)
-		t.Log("checking against a throwaway key, not the Wodan release key")
+		t.Log("checking against a throwaway key, not the Corvard release key")
 	}
 	m, err := VerifyManifest(raw, sig, pub)
 	if err != nil {
@@ -45,10 +48,10 @@ func TestReleaseFiles(t *testing.T) {
 	if root := os.Getenv("WODAN_RELEASE_TRY"); root != "" {
 		tryInstall(t, root, filepath.Join(dir, m.Zip.Name), m)
 	}
-	t.Logf("Wodan %s: signature good, %d files, zip %d bytes matches", m.Version, len(m.Files), m.Zip.Size)
+	t.Logf("Corvard %s: signature good, %d files, zip %d bytes matches", m.Version, len(m.Files), m.Zip.Size)
 }
 
-// tryInstall installs the release into a copy of a Wodan Platform folder,
+// tryInstall installs the release into a copy of a Corvard Platform folder,
 // checks every file, then goes back and checks the old files are back.
 func tryInstall(t *testing.T, root, zip string, m *Manifest) {
 	before := map[string][]byte{}

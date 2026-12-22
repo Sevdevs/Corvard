@@ -1,18 +1,18 @@
-# Wodan Forensics
+# Corvard Forensics
 
-The forensics app of the Wodan platform: cases, evidence intake, chain of custody, memory analysis, timeline and examination reports.
+The forensics app of the Corvard platform: cases, evidence intake, chain of custody, memory analysis, timeline and examination reports.
 
 ## Start it
 
-Double-click **`Wodan.exe`** in the Wodan Platform folder, one level up. It starts every Wodan app and opens Wodan Home, where you pick **Forensics**. You can also go directly to http://127.0.0.1:8770. The Wodan logo and **All Wodan apps** lead back to Wodan Home.
+Double-click **`Wodan.exe`** in the Corvard Platform folder, one level up. It starts every Corvard app and opens Corvard Home, where you pick **Forensics**. You can also go directly to http://127.0.0.1:8770. The Corvard logo and **All Corvard apps** lead back to Corvard Home.
 
-Wodan only listens on 127.0.0.1. Its database and queue are not reachable from outside the Docker network.
+Corvard only listens on 127.0.0.1. Its database and queue are not reachable from outside the Docker network.
 
 ## Forensics, phase 1
 
 **Cases.** A case records the title, the investigator, who authorised the work, the legal basis (consent, court order, employer policy, contract or incident-response mandate), the reference and the scope. A case cannot be opened without them.
 
-**Evidence intake.** Copy acquired files into `evidence-inbox/`. Wodan mounts that folder read-only, so it cannot change an original. When you add a file to a case, Wodan:
+**Evidence intake.** Copy acquired files into `evidence-inbox/`. Corvard mounts that folder read-only, so it cannot change an original. When you add a file to a case, Corvard:
 - streams it once and computes SHA-256 and MD5;
 - writes a working copy into its evidence store and re-hashes the copy;
 - makes the copy read-only.
@@ -39,7 +39,7 @@ Each finding states why it fired. Review each one as confirmed, benign or false 
 
 **Windows event logs.** Add one `.evtx` file, or a `.zip` of them (for example a whole `winevt\Logs` folder), as evidence of type **Logs**. Hayabusa scans them with the Sigma and Hayabusa rule sets (several thousand rules). Repeated matches of one rule on one computer are grouped into a single finding, ranked by the rule's level: critical → P1, high → P2, medium → P3, low → P4. Each finding carries its MITRE ATT&CK tactics and techniques, when it was first and last seen, and example events. The **Event logs** tab lists every match and opens each one's full event fields.
 
-**Disk images and triage collections.** Add an E01, raw/dd, VMDK or VHDX image as evidence of type **Disk image**. For a split E01, pick the `.E01`: the other segments come along automatically. Add a zip of a KAPE, Velociraptor or Wodan Collect folder as **Triage collection**. Dissect identifies the system (hostname, domain, OS, IP addresses, time zone) and extracts Windows artefacts from 20 sources:
+**Disk images and triage collections.** Add an E01, raw/dd, VMDK or VHDX image as evidence of type **Disk image**. For a split E01, pick the `.E01`: the other segments come along automatically. Add a zip of a KAPE, Velociraptor or Corvard Collect folder as **Triage collection**. Dissect identifies the system (hostname, domain, OS, IP addresses, time zone) and extracts Windows artefacts from 20 sources:
 - persistence: Run keys, services, scheduled tasks, WMI consumers;
 - execution: prefetch, Amcache, Shimcache, BAM, UserAssist;
 - user activity: PowerShell history, browser history and downloads, LNK files, the Recycle Bin;
@@ -57,7 +57,7 @@ The event logs inside the image go through Hayabusa automatically. Detection rul
 
 The **Artefacts** tab lists everything, by category, with search.
 
-**Fraud analysis.** Add a payment or transaction export (CSV or Excel, as exported from Sage, Pastel, SAP, a bank or a claims system) as evidence of type **Transactions**. Wodan recognises the columns by name (date, amount, payee, bank account, reference, captured by) and reads South African amounts (`R 1 234,56`) and day/month/year dates. Add a list of staff bank accounts as **Employee list**, and every transaction file in the case is checked against it. Tests:
+**Fraud analysis.** Add a payment or transaction export (CSV or Excel, as exported from Sage, Pastel, SAP, a bank or a claims system) as evidence of type **Transactions**. Corvard recognises the columns by name (date, amount, payee, bank account, reference, captured by) and reads South African amounts (`R 1 234,56`) and day/month/year dates. Add a list of staff bank accounts as **Employee list**, and every transaction file in the case is checked against it. Tests:
 
 | Test | Tier |
 |---|---|
@@ -85,17 +85,17 @@ The approval limit is taken from the data (the most common round ceiling). On cl
 - chain of custody;
 - an integrity anchor that the Integrity page can check later.
 
-**Large evidence, analysed in place.** Disk images are often too large to copy into Wodan's evidence store (it lives in Docker's storage on the system drive). Keep them on an external drive and point Wodan at that folder: create a file named `.env` in the Wodan Forensics folder containing
+**Large evidence, analysed in place.** Disk images are often too large to copy into Corvard's evidence store (it lives in Docker's storage on the system drive). Keep them on an external drive and point Corvard at that folder: create a file named `.env` in the Corvard Forensics folder containing
 
     WODAN_EXTERNAL_EVIDENCE=E:/Wodan-Collections
 
-and open Wodan.exe again. The folder is mounted read-only, and its files appear in the evidence inbox marked **External**. Evidence from there, and any file larger than the free space in the evidence store, is hashed once (SHA-256 and MD5), checked against the acquisition record, sealed, and analysed directly from the read-only original instead of being copied. Re-verify re-hashes the original; large items are re-hashed as a background job. If the drive is not connected, Wodan says so instead of reporting a failed verification, and the launcher starts Forensics without the external folder.
+and open Wodan.exe again. The folder is mounted read-only, and its files appear in the evidence inbox marked **External**. Evidence from there, and any file larger than the free space in the evidence store, is hashed once (SHA-256 and MD5), checked against the acquisition record, sealed, and analysed directly from the read-only original instead of being copied. Re-verify re-hashes the original; large items are re-hashed as a background job. If the drive is not connected, Corvard says so instead of reporting a failed verification, and the launcher starts Forensics without the external folder.
 
-**BitLocker.** A disk whose volumes are encrypted with BitLocker is recognised as such: the analysis says which volumes are locked, and the evidence card offers **Add key**. Enter the 48-digit recovery key (from the owner's Microsoft account, Active Directory, Intune or a printout) or the password; each group of the recovery key is checked for typos before it is used. The key is kept in a protected file in Wodan's data folder and given to Dissect as a key file, never on a command line. The case, reports and chain of custody record only that a key was added and a 12-character fingerprint of it, and any tool output Wodan keeps is scrubbed of it.
+**BitLocker.** A disk whose volumes are encrypted with BitLocker is recognised as such: the analysis says which volumes are locked, and the evidence card offers **Add key**. Enter the 48-digit recovery key (from the owner's Microsoft account, Active Directory, Intune or a printout) or the password; each group of the recovery key is checked for typos before it is used. The key is kept in a protected file in Corvard's data folder and given to Dissect as a key file, never on a command line. The case, reports and chain of custody record only that a key was added and a 12-character fingerprint of it, and any tool output Corvard keeps is scrubbed of it.
 
 ## Integrity
 
-Every case, evidence, analysis and review event is sealed into a keyed hash chain (HMAC-SHA-256). Editing or deleting a sealed record breaks the chain, and the Integrity page shows where. The key lives in the Wodan data volume.
+Every case, evidence, analysis and review event is sealed into a keyed hash chain (HMAC-SHA-256). Editing or deleting a sealed record breaks the chain, and the Integrity page shows where. The key lives in the Corvard data volume.
 
 ## Development
 
@@ -108,4 +108,4 @@ python -m pytest            # SQLite, tasks inline, a fake Volatility replaying 
 
 ## Licences of bundled tools
 
-Volatility 3 is under the Volatility Software License. Wodan runs it as a separate program and does not modify it.
+Volatility 3 is under the Volatility Software License. Corvard runs it as a separate program and does not modify it.

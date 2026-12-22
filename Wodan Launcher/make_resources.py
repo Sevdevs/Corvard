@@ -1,4 +1,4 @@
-"""Build rsrc_windows_amd64.syso: the Wodan icon, a Windows manifest and the
+"""Build rsrc_windows_amd64.syso: the Corvard icon, a Windows manifest and the
 version details shown under Properties > Details. Go's linker picks the .syso
 up automatically when building for windows/amd64.
 
@@ -38,7 +38,7 @@ WING = [
 
 @lru_cache(maxsize=None)
 def render(size: int = 1024) -> Image.Image:
-    """The Wodan mark: violet rounded square, white wing (matches the UI)."""
+    """The Corvard mark: violet rounded square, white wing (matches the UI)."""
     s = size / 64
     grad = Image.new("RGBA", (size, size))
     top, bottom = (0x8A, 0x6B, 0xFF), (0x5A, 0x32, 0xF0)
@@ -154,7 +154,7 @@ def _string(key: str, val: str) -> bytes:
     return _block(key, v, vtype=1, vlen=len(v) // 2)
 
 
-def version_info(version: str, product: str = "Wodan", filename: str = "Wodan.exe", description: str = "Wodan") -> bytes:
+def version_info(version: str, product: str = "Corvard", filename: str = "Wodan.exe", description: str = "Corvard") -> bytes:
     nums = [int(n) for n in re.findall(r"\d+", version)[:4]] + [0, 0, 0, 0]
     a, b, c, d = nums[:4]
     ms, ls = (a << 16) | b, (c << 16) | d
@@ -245,9 +245,9 @@ def main() -> None:
 
     ap = argparse.ArgumentParser(description="Build a Windows resource .syso (icon, manifest, version details).")
     ap.add_argument("version", nargs="?", default="")
-    ap.add_argument("--product", default="Wodan")
+    ap.add_argument("--product", default="Corvard")
     ap.add_argument("--filename", default="Wodan.exe")
-    ap.add_argument("--description", default="Wodan")
+    ap.add_argument("--description", default="Corvard")
     ap.add_argument("--admin", action="store_true", help="ask Windows for administrator rights on start")
     ap.add_argument("--out", default=str(HERE))
     a = ap.parse_args()
@@ -260,7 +260,7 @@ def main() -> None:
         RT_GROUP_ICON: {1: group_icon(images)},
         RT_VERSION: {1: version_info(version, a.product, a.filename, a.description)},
         RT_MANIFEST: {1: MANIFEST.format(v4=".".join(map(str, nums[:4])), level="requireAdministrator" if a.admin else "asInvoker",
-                                         ident="Wodan." + a.product.replace(" ", ""), product=a.product).encode("utf-8")},
+                                         ident="Corvard." + a.product.replace(" ", ""), product=a.product).encode("utf-8")},
     }
     section, relocs = rsrc_section(res)
     (out_dir / "rsrc_windows_amd64.syso").write_bytes(coff(section, relocs))

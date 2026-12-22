@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
-# Wodan Forensics: API, worker and the forensic tools in one image.
+# Corvard Forensics: API, worker and the forensic tools in one image.
 
 # ---- Hayabusa (event-log threat hunting), built from source -----------------
-# Pinned to the version and rules Wodan's tests were run against.
+# Pinned to the version and rules Corvard's tests were run against.
 FROM rust:1-bookworm AS hayabusa
 ARG HAYABUSA_TAG=v4.4.0
 ARG RULES_COMMIT=3616c6d2f84de96136e32c019025d62f8c1ff81b

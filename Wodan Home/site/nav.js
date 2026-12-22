@@ -1,4 +1,4 @@
-/* Wodan app switcher, shared by every Wodan app. Served by the Wodan control
+/* Corvard app switcher, shared by every Corvard app. Served by the Corvard control
  * centre (Wodan.exe) at http://127.0.0.1:8760/nav.js. An app includes it with
  *   <script src="http://127.0.0.1:8760/nav.js" async></script>
  * and, optionally, an element with id "wodan-switcher" where the button
@@ -66,7 +66,7 @@
   function current() { for (var i = 0; i < apps.length; i++) if (hereOrigin(apps[i].url)) return apps[i]; return null; }
   function list() {
     var cur = current();
-    var html = '<div class="h">Wodan apps</div>';
+    var html = '<div class="h">Corvard apps</div>';
     apps.forEach(function (a, i) {
       var here = cur && cur.id === a.id, st = a.state || "up";
       html += '<a class="i' + (here ? " here" : "") + (st !== "up" ? " off" : "") + '" href="' + esc(a.url) + '" data-i="' + i + '">' +
@@ -108,11 +108,11 @@
     btn = document.createElement("button");
     btn.className = "btn" + (slot ? "" : " float");
     btn.type = "button";
-    btn.title = "Switch between Wodan apps (Alt+W)";
+    btn.title = "Switch between Corvard apps (Alt+W)";
     btn.setAttribute("aria-haspopup", "true");
     btn.setAttribute("aria-expanded", "false");
     var cur = current();
-    btn.innerHTML = '<span class="m">' + ICON.home + "</span>" + (cur && cur.id !== "home" ? "Apps" : "Wodan") +
+    btn.innerHTML = '<span class="m">' + ICON.home + "</span>" + (cur && cur.id !== "home" ? "Apps" : "Corvard") +
       '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>';
     pop = document.createElement("div");
     pop.className = "pop";

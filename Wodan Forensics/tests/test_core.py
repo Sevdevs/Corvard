@@ -52,9 +52,9 @@ def test_other_websites_cannot_reach_the_api(app_client, case):
         r = app_client.get(f"/api/cases/{case['id']}/report.pdf", headers={"Sec-Fetch-Site": site})
         assert r.status_code == 403, site
     assert len(app_client.get(f"/api/cases/{case['id']}/custody").json()) == before
-    for site in ("same-origin", "none"):  # Wodan's own page, or a typed address
+    for site in ("same-origin", "none"):  # Corvard's own page, or a typed address
         assert app_client.get("/api/cases", headers={"Sec-Fetch-Site": site}).status_code == 200
-    # The page itself and the health check stay reachable (Wodan Home checks it).
+    # The page itself and the health check stay reachable (Corvard Home checks it).
     assert app_client.get("/healthz", headers={"Sec-Fetch-Site": "same-site"}).status_code == 200
 
 

@@ -1,5 +1,5 @@
-# Deliberately Heartbleed-vulnerable (CVE-2014-0160) target for the Wodan lab.
-# Builds OpenSSL 1.0.1f and a tiny TLS server linked against it, so Wodan's
+# Deliberately Heartbleed-vulnerable (CVE-2014-0160) target for the Corvard lab.
+# Builds OpenSSL 1.0.1f and a tiny TLS server linked against it, so Corvard's
 # sslyze/nuclei engines detect the flaw and the Metasploit verification action
 # can confirm it live. For disposable, local lab use only — never expose it.
 FROM debian:bookworm-slim AS build

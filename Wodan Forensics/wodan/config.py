@@ -17,15 +17,15 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://wodan:wodan@127.0.0.1:5434/wodan"
     redis_url: str = "redis://127.0.0.1:6381/0"
 
-    # Local tool: never listens publicly. 8770 so it can run beside Wodan 2.x.
+    # Local tool: never listens publicly. 8770 so it can run beside Corvard 2.x.
     host: str = "127.0.0.1"
     port: int = 8770
 
     data_dir: Path = ROOT / "data"
     # Where investigators drop acquired evidence. Mounted read-only in the
-    # container, so originals can never be modified by Wodan.
+    # container, so originals can never be modified by Corvard.
     inbox_dir: Path = ROOT / "evidence-inbox"
-    # Wodan's verified working copies, one folder per case.
+    # Corvard's verified working copies, one folder per case.
     evidence_dir: Path = ROOT / "evidence-store"
     # Optional second read-only evidence folder, usually on an external drive
     # holding images too large to copy (set WODAN_EXTERNAL_EVIDENCE for Docker).
@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     hayabusa_timeout_seconds: int = 3600
     # Informational events kept per evidence item (alerts are always kept in full).
     logs_info_cap: int = 20000
-    # Largest total of .evtx files Wodan will unpack from one zip.
+    # Largest total of .evtx files Corvard will unpack from one zip.
     logs_max_extract_bytes: int = 50 * 1024**3
 
     # Dissect (disk images, triage collections): its command-line tools.

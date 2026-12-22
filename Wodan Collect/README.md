@@ -1,4 +1,4 @@
-# Wodan Collect
+# Corvard Collect
 
 A field acquisition tool for Windows. Run it on the computer you are investigating, from a USB drive, as administrator. Windows asks for permission when it starts.
 
@@ -6,7 +6,7 @@ It collects in order of volatility:
 
 1. **Memory (RAM)** with the WinPmem driver.
    - The driver is signed by Microsoft (Windows Hardware Compatibility Publisher) and embedded in the exe.
-   - Wodan Collect loads it as a temporary driver service and removes it afterwards.
+   - Corvard Collect loads it as a temporary driver service and removes it afterwards.
    - Output: `memory.raw`, where gaps between memory ranges are zero-filled, so file offsets equal physical addresses. Volatility 3 reads it directly.
    - The signed WinPmem driver lists at most 20 physical memory ranges. PCs with more (common with large amounts of RAM) are captured using the same map read from the registry (`HARDWARE\RESOURCEMAP\System Resources\Physical Memory`). `collection.json` records which map was used (`memory_range_source`) and how many bytes it covers.
 2. **Triage artefacts**, read from a Volume Shadow Copy so files Windows keeps locked (registry hives, event logs, browser databases) are copied consistently.
@@ -21,17 +21,17 @@ Everything lands in `Wodan-Collections\<HOST>_<UTC time>\` next to the exe, alon
 - **collection.json**: who collected, for which case, from which host (OS, domain, boot time, clock); each output's SHA-256, MD5, method and UTC start and finish times; every triage file's hash; everything that was skipped, and why.
 - **collection.log**: everything shown on screen, timestamped.
 
-## Started from Wodan Home
+## Started from Corvard Home
 
-Wodan Home's **Collect** tile does the usual cases without the questions:
-- **This PC:** Wodan Home starts Wodan Collect with your answers (`-job`), Windows asks for administrator rights, and the collection is saved straight into Wodan Forensics' evidence folder.
-- **Another PC:** Wodan Home copies `WodanCollect.exe` and your answers (`collect-job.json`) into a `Wodan Collect` folder on a USB drive, with a `READ ME.txt`. On the other PC, double-click it and choose Yes when Windows asks: it collects without asking anything. Delete `collect-job.json` to be asked instead.
+Corvard Home's **Collect** tile does the usual cases without the questions:
+- **This PC:** Corvard Home starts Corvard Collect with your answers (`-job`), Windows asks for administrator rights, and the collection is saved straight into Corvard Forensics' evidence folder.
+- **Another PC:** Corvard Home copies `WodanCollect.exe` and your answers (`collect-job.json`) into a `Wodan Collect` folder on a USB drive, with a `READ ME.txt`. On the other PC, double-click it and choose Yes when Windows asks: it collects without asking anything. Delete `collect-job.json` to be asked instead.
 
-Settings it can't use (a damaged or edited job file) are reported, and Wodan Collect asks the questions instead.
+Settings it can't use (a damaged or edited job file) are reported, and Corvard Collect asks the questions instead.
 
-## Into Wodan Forensics
+## Into Corvard Forensics
 
-Copy the collection folder into Wodan Forensics' `evidence-inbox` (or the external evidence folder). Forensics shows it as a new collection that can be added to a case in one click. When you add `memory.raw`, `triage.zip` or `disk*.raw` to a case, Wodan reads `collection.json`. It fills in the type, examiner, host, tool and acquisition time, and checks the file against the SHA-256 recorded at collection time.
+Copy the collection folder into Corvard Forensics' `evidence-inbox` (or the external evidence folder). Forensics shows it as a new collection that can be added to a case in one click. When you add `memory.raw`, `triage.zip` or `disk*.raw` to a case, Corvard reads `collection.json`. It fills in the type, examiner, host, tool and acquisition time, and checks the file against the SHA-256 recorded at collection time.
 
 ## Building
 
@@ -39,9 +39,9 @@ Go 1.22+, standard library only:
 
 ```
 go test ./                       # path matching, hashing, the record, and the memory/disk copy logic with simulated faulty devices
-python ../Wodan\ Launcher/make_resources.py 1.1.1 --product "Wodan Collect" --filename WodanCollect.exe \
-       --description "Wodan Collect: forensic acquisition" --admin --out .
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.1.1" -o WodanCollect.exe .
+python ../Wodan\ Launcher/make_resources.py 1.1.2 --product "Corvard Collect" --filename WodanCollect.exe \
+       --description "Corvard Collect: forensic acquisition" --admin --out .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.1.2" -o WodanCollect.exe .
 ```
 
 `embed/winpmem_x64.sys.gz` is from WinPmem (Velocidex), Apache-2.0: see `embed/WINPMEM-LICENSE.txt` and `embed/WINPMEM-SOURCE.txt`. The acquisition code is a standard-library port of go-winpmem. It also fixes go-winpmem's page-by-page retry, which wrote each retried page to the start of the buffer.

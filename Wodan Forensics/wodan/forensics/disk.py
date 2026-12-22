@@ -1,5 +1,5 @@
 """Disk images (E01, raw/dd, VMDK, VHD/VHDX) and triage collections (zip of a
-KAPE, Velociraptor or Wodan Collect folder): Windows artefacts through
+KAPE, Velociraptor or Corvard Collect folder): Windows artefacts through
 Dissect, plus Hayabusa over the event logs found inside."""
 
 from __future__ import annotations

@@ -4,7 +4,7 @@ package main
 
 // RAM acquisition with the WinPmem driver (Velocidex, Apache-2.0), ported
 // from go-winpmem to Go's standard library. The driver is signed by Microsoft
-// (Windows Hardware Compatibility Publisher). Wodan Collect loads it as a
+// (Windows Hardware Compatibility Publisher). Corvard Collect loads it as a
 // temporary kernel service, reads physical memory through \\.\pmem, and
 // removes the service and the driver file afterwards.
 

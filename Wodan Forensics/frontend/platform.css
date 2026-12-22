@@ -1,4 +1,4 @@
-/* Wodan platform additions on top of the shared Wodan theme (app.css). */
+/* Corvard platform additions on top of the shared Corvard theme (app.css). */
 
 .nav-item.soon { opacity: .55; cursor: default; }
 .nav-item.soon:hover { background: none; color: var(--text-weak); }

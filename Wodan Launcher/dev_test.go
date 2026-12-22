@@ -1,6 +1,6 @@
 package main
 
-// go test -run TestDevServer with WODAN_DEV=<seconds> serves Wodan Home with
+// go test -run TestDevServer with WODAN_DEV=<seconds> serves Corvard Home with
 // pretend apps on 127.0.0.1:8760, for looking at the page in a browser.
 
 import (
@@ -54,7 +54,7 @@ func TestDevServer(t *testing.T) {
 		},
 		CollectLocal: func(j CollectJob) error {
 			if j.Notes == "decline" {
-				return errors.New("Windows' administrator prompt was declined, so Wodan Collect didn't start")
+				return errors.New("Windows' administrator prompt was declined, so Corvard Collect didn't start")
 			}
 			return nil
 		},
@@ -62,7 +62,7 @@ func TestDevServer(t *testing.T) {
 			return []Drive{{Letter: "E:", Label: "Personal HDD", FS: "NTFS", Free: 1100 << 30, Size: 1800 << 30},
 				{Letter: "G:", Label: "SANDISK", FS: "exFAT", Free: 58 << 30, Size: 64 << 30, Removable: true}}, nil
 		},
-		PrepareUSB: func(d Drive, j CollectJob) (string, error) { return d.Letter + `\Wodan Collect`, nil },
+		PrepareUSB: func(d Drive, j CollectJob) (string, error) { return d.Letter + `\Corvard Collect`, nil },
 		CollectOut: func() (string, string) {
 			return `E:\Wodan-Collections`, "the external evidence folder (E:/Wodan-Collections)"
 		},
@@ -78,7 +78,7 @@ func TestDevServer(t *testing.T) {
 		},
 		CheckUpdate: func(ctx context.Context) (*Available, error) {
 			return &Available{Version: "1.3.0", Released: "2026-12-14", Size: 96 << 20,
-				Notes: "- Wodan tells you when there's a new version, and you choose whether to update\n- Updates are signed and checked before anything is installed\n- One click to go back to the previous version"}, nil
+				Notes: "- Corvard tells you when there's a new version, and you choose whether to update\n- Updates are signed and checked before anything is installed\n- One click to go back to the previous version"}, nil
 		},
 		InstallUpdate: func(ag *Agent, a *Available) error {
 			for i := int64(0); i <= 96; i += 8 {
@@ -90,7 +90,7 @@ func TestDevServer(t *testing.T) {
 				time.Sleep(1500 * time.Millisecond)
 			}
 			ag.SetPhase("running")
-			return errors.New("Wodan Console could not be stopped, so nothing was changed")
+			return errors.New("Corvard Console could not be stopped, so nothing was changed")
 		},
 	})
 	ag.settingsPath = filepath.Join(t.TempDir(), "settings.json")

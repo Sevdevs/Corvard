@@ -186,8 +186,8 @@ EXPLOIT_TERMINAL = ("completed", "failed", "stopped", "interrupted")
 
 class ExploitRun(Base):
     """One operator-launched exploit/verification action against a single
-    finding. Wodan never creates these on its own — a human picks one of the
-    suggestions Wodan offered for an in-scope finding, and the launch is
+    finding. Corvard never creates these on its own — a human picks one of the
+    suggestions Corvard offered for an in-scope finding, and the launch is
     re-gated against the engagement scope at the moment it fires. The target
     is taken from the finding, never from operator input, so an action can
     never be pointed outside what the finding already covers."""

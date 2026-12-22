@@ -2,7 +2,7 @@
 
 Each adapter only knows how to (1) find and identify its binary, (2) build a
 command line, (3) read progress out of its console output, and (4) parse its
-native output file into Wodan's unified finding/asset shapes. Running,
+native output file into Corvard's unified finding/asset shapes. Running,
 streaming, cancelling and time-limiting the process is shared code here, so
 every tool behaves the same way under the orchestrator."""
 

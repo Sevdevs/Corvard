@@ -1,4 +1,4 @@
-"""Wodan - authorised security assessment platform.
+"""Corvard - authorised security assessment platform.
 
 Generation 2: recon, scanning, exploitation (operator-driven) and reporting,
 all gated behind authorised engagements. The build stamp follows the
@@ -6,5 +6,5 @@ year.month.day scheme used by the v1 releases, so "which build am I running"
 stays answerable; __version__ carries the product generation.
 """
 
-__version__ = "2.14.1"
-__build__ = "26.12.22.2"
+__version__ = "2.14.2"
+__build__ = "26.12.22.3"

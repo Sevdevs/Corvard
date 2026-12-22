@@ -1,7 +1,7 @@
 "use strict";
 
 /* ===================================================================== *
- *  Wodan platform front end. Vanilla JS, same shell and theme as Wodan.
+ *  Corvard platform front end. Vanilla JS, same shell and theme as Corvard.
  *  Module: Forensics (cases, evidence, memory analysis, custody).
  * ===================================================================== */
 
@@ -281,11 +281,11 @@ const LOAD = {
   integrity: async () => { await loadIntegrity(); renderIntegrity(); },
 };
 
-/* ---- collections from Wodan Collect ------------------------------------ */
+/* ---- collections from Corvard Collect ------------------------------------ */
 const COL_KIND = { memory: "Memory", triage: "Triage", disk: "Disk image" };
 // Cards for collections that have files not yet in any case. In a case, the
 // button adds them to that case; elsewhere, to the case whose number the
-// examiner gave in Wodan Collect, or to one picked from the list.
+// examiner gave in Corvard Collect, or to one picked from the list.
 function collectionCards(inCase = null) {
   const cols = state.collections.filter(c => c.new > 0);
   if (!cols.length || (inCase && inCase.status !== "open")) return "";
@@ -307,9 +307,9 @@ function collectionCards(inCase = null) {
         <div class="cell-sub" style="margin-top:3px">${esc(col.tool)}${col.examiner ? ` · collected by ${esc(col.examiner)}` : ""}${col.finished_utc ? ` · ${esc(when(col.finished_utc))}` : ""}${col.case_reference && !other ? ` · for ${esc(col.case_reference)}` : ""}${other}</div>
       </div><div>${action}</div></div>
       <div class="tier-row" style="margin-top:10px">${files.map(o => `<span class="badge" title="${esc(o.path)}">${esc(COL_KIND[o.kind] || o.kind)} · ${esc(o.size_human)}</span>`).join("")}
-        ${col.warnings.length ? `<span class="badge" title="${esc(col.warnings.join("\n"))}">${col.warnings.length} note${col.warnings.length > 1 ? "s" : ""} from Wodan Collect</span>` : ""}
+        ${col.warnings.length ? `<span class="badge" title="${esc(col.warnings.join("\n"))}">${col.warnings.length} note${col.warnings.length > 1 ? "s" : ""} from Corvard Collect</span>` : ""}
         ${col.external ? `<span class="badge" title="Analysed where it is, not copied">External folder</span>` : ""}</div>
-      <div class="cell-sub" style="margin-top:8px">Wodan checks each file against the hash Wodan Collect recorded, seals it into the chain of custody and analyses it.</div>
+      <div class="cell-sub" style="margin-top:8px">Corvard checks each file against the hash Corvard Collect recorded, seals it into the chain of custody and analyses it.</div>
     </div></div></div>`;
   }).join("");
 }
@@ -479,7 +479,7 @@ function tabOverview() {
           <div class="card-title">${ICON.findings}<span class="t">Investigate first</span><span class="spacer"></span><button class="btn btn-sm btn-ghost" data-casetab="findings">All findings</button></div>
           ${top.length ? top.map(findingItem).join("")
             : c.evidence.length ? emptyState("findings", "Nothing flagged", running.length ? "Analysis is still running." : "No finding is open for this case.")
-            : emptyState("inbox", "No evidence yet", "Add a memory image from the evidence inbox. Wodan hashes it, keeps a verified read-only copy and analyses it.", c.status === "open" ? `<button class="btn btn-primary" data-addevidence>${ICON.plus}Add evidence</button>` : "")}
+            : emptyState("inbox", "No evidence yet", "Add a memory image from the evidence inbox. Corvard hashes it, keeps a verified read-only copy and analyses it.", c.status === "open" ? `<button class="btn btn-primary" data-addevidence>${ICON.plus}Add evidence</button>` : "")}
         </div>
       </div>
       <div class="stack">
@@ -551,7 +551,7 @@ function tabEvidence() {
         ${e.status === "ready" && ANALYSABLE.includes(e.kind) && !jobs.length ? `<button class="btn btn-sm" data-analyse="${esc(e.id)}">${ICON.play}${mem || logs || sys || fr || emp ? "Re-analyse" : "Analyse"}</button>` : ""}
       </div></div>`;
   }).join("")}</div>`
-    : `<div class="card">${emptyState("inbox", "No evidence yet", "Use Collect in Wodan Home, or put acquired evidence in the <b>evidence-inbox</b> folder next to Wodan, then add it here.", c.status === "open" ? `<button class="btn btn-primary" data-addevidence>${ICON.plus}Add evidence</button>` : "")}</div>`);
+    : `<div class="card">${emptyState("inbox", "No evidence yet", "Use Collect in Corvard Home, or put acquired evidence in the <b>evidence-inbox</b> folder next to Corvard, then add it here.", c.status === "open" ? `<button class="btn btn-primary" data-addevidence>${ICON.plus}Add evidence</button>` : "")}</div>`);
 }
 
 function encryptionLine(e) {
@@ -571,7 +571,7 @@ function openKeyModal(evId) {
   openModal(`
     <div class="modal-head"><h2>BitLocker key</h2><span class="spacer"></span><button class="btn btn-ghost icon-btn" data-close>${ICON.x}</button></div>
     <form id="keyForm" autocomplete="off"><div class="modal-body">
-      <p class="muted" style="margin-top:0">For <b>${esc(e.label)}</b>. The key is kept in Wodan's protected key store and used only to read this evidence. The case, the reports and the chain of custody record only that a key was added and a short fingerprint of it.</p>
+      <p class="muted" style="margin-top:0">For <b>${esc(e.label)}</b>. The key is kept in Corvard's protected key store and used only to read this evidence. The case, the reports and the chain of custody record only that a key was added and a short fingerprint of it.</p>
       <div class="field"><label>Type</label><select class="input" name="kind"><option value="recovery_key">Recovery key (48 digits)</option><option value="passphrase">Password</option></select></div>
       <div class="field"><label id="keyLabel">Recovery key</label><input class="input mono" name="value" required autocomplete="off" spellcheck="false" placeholder="123456-123456-123456-123456-123456-123456-123456-123456">
         <span class="hint" id="keyHint">Found in the owner's Microsoft account (account.microsoft.com/devices/recoverykey), Active Directory, Intune or a printout. Each group is checked for typos.</span></div>
@@ -883,9 +883,9 @@ async function openEvidenceModal(prefill = "") {
     <div class="modal-head"><h2>Add evidence</h2><span class="spacer"></span><button class="btn btn-ghost icon-btn" data-close>${ICON.x}</button></div>
     <form id="evForm"><div class="modal-body">
       <div class="field"><label>File from the evidence inbox</label>
-        ${files.length ? `<div class="inbox-pick">${files.map((f, i) => `<label><input type="radio" name="inbox_path" value="${esc(f.path)}" data-kind="${f.collection && f.collection.kind || guess(f.name)}" data-idx="${i}" ${f.path === prefill ? "checked" : ""} required><span class="p">${pathLabel(f.path)}${f.collection ? ` <span class="badge" title="Recorded by ${esc(f.collection.tool)}">Wodan Collect</span>` : ""}</span><span class="cell-sub" style="text-align:right">${esc(f.size_human)}</span></label>`).join("")}</div>
-          <span class="hint">Wodan reads the original once and never changes it. For a split E01 image, pick the .E01: its .E02, .E03… segments come along automatically.</span>`
-        : `<div class="warn-box">The evidence inbox is empty. Copy the acquired file into the <b>evidence-inbox</b> folder inside the Wodan folder, then click <a href="#" id="evRefresh">refresh</a>.</div>`}
+        ${files.length ? `<div class="inbox-pick">${files.map((f, i) => `<label><input type="radio" name="inbox_path" value="${esc(f.path)}" data-kind="${f.collection && f.collection.kind || guess(f.name)}" data-idx="${i}" ${f.path === prefill ? "checked" : ""} required><span class="p">${pathLabel(f.path)}${f.collection ? ` <span class="badge" title="Recorded by ${esc(f.collection.tool)}">Corvard Collect</span>` : ""}</span><span class="cell-sub" style="text-align:right">${esc(f.size_human)}</span></label>`).join("")}</div>
+          <span class="hint">Corvard reads the original once and never changes it. For a split E01 image, pick the .E01: its .E02, .E03… segments come along automatically.</span>`
+        : `<div class="warn-box">The evidence inbox is empty. Copy the acquired file into the <b>evidence-inbox</b> folder inside the Corvard folder, then click <a href="#" id="evRefresh">refresh</a>.</div>`}
       </div>
       <div class="field-row">
         <div class="field"><label>Label</label><input class="input" name="label" required minlength="2" maxlength="200" placeholder="e.g. FIN-07 RAM"></div>
@@ -899,7 +899,7 @@ async function openEvidenceModal(prefill = "") {
         <div class="field"><label>Acquisition tool</label><input class="input" name="acquisition_tool" maxlength="200" placeholder="e.g. WinPmem 4.0, FTK Imager 4.7"></div>
         <div class="field"><label>Acquired at</label><input class="input" type="datetime-local" name="acquired_at"></div>
       </div>
-      <div class="field"><label>SHA-256 from acquisition (optional)</label><input class="input mono" name="expected_sha256" maxlength="64" placeholder="Paste the hash the acquisition tool reported"><span class="hint">If given, Wodan records whether the file it received matches it.</span></div>
+      <div class="field"><label>SHA-256 from acquisition (optional)</label><input class="input mono" name="expected_sha256" maxlength="64" placeholder="Paste the hash the acquisition tool reported"><span class="hint">If given, Corvard records whether the file it received matches it.</span></div>
       <label class="check" id="inPlaceRow"><input type="checkbox" name="in_place"> Analyse in place: hash and seal the original, but don't copy it</label>
       <div class="hint" id="inPlaceHint" style="margin:-4px 0 8px 26px"></div>
       <label class="check" id="analyseRow"><input type="checkbox" name="analyse" checked> Analyse automatically once verified</label>
@@ -915,10 +915,10 @@ async function openEvidenceModal(prefill = "") {
     if (forced) form.in_place.checked = true;
     $("#inPlaceHint").textContent = !f ? "" : f.external
       ? "Files in the external evidence folder are always analysed in place. Keep the drive connected while you work on the case."
-      : forced ? `This file is larger than the free space in Wodan's evidence store (${bytes(state.inbox.store_free)}), so it is analysed in place.`
-      : "Normally Wodan works on its own verified copy. Analysing in place saves the space, but the original must stay where it is.";
+      : forced ? `This file is larger than the free space in Corvard's evidence store (${bytes(state.inbox.store_free)}), so it is analysed in place.`
+      : "Normally Corvard works on its own verified copy. Analysing in place saves the space, but the original must stay where it is.";
   };
-  // Files written by Wodan Collect carry their acquisition record: fill the form from it.
+  // Files written by Corvard Collect carry their acquisition record: fill the form from it.
   const fillFromCollection = el => {
     const col = files[Number(el.dataset.idx)] && files[Number(el.dataset.idx)].collection;
     if (!col) return;
@@ -933,7 +933,7 @@ async function openEvidenceModal(prefill = "") {
       const d = new Date(col.acquired_at);
       if (!isNaN(d)) set("acquired_at", new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
     }
-    toast("Filled in from the Wodan Collect record");
+    toast("Filled in from the Corvard Collect record");
   };
   form.addEventListener("change", e => {
     if (e.target.name === "inbox_path") {
@@ -972,13 +972,13 @@ function renderInbox() {
   el.innerHTML = `
     <div class="card" style="margin-bottom:16px"><div class="module-card"><div class="mi">${ICON.inbox}</div><div>
       <b>How evidence gets in</b>
-      <div class="muted" style="margin-top:4px">Copy acquired files into the <b>evidence-inbox</b> folder inside the Wodan Forensics folder. To acquire evidence from a Windows PC, use <b>Collect</b> in Wodan Home: it runs Wodan Collect on this PC, or prepares a USB drive for another PC. It captures memory, key artefacts and optionally a full disk image, and records every hash. Its collections appear here and can be added to a case in one go. Wodan can read that folder but never write to it. When you add a file to a case, Wodan hashes it (SHA-256 and MD5), copies it into its own evidence store, checks the copy, makes it read-only and seals each step into the chain of custody.</div>
-      <div class="muted" style="margin-top:6px">${ib && ib.external ? `External evidence folder connected: <span class="mono">${esc(ib.external)}</span>. Its files are marked <b>External</b>.` : "For disk images too large to copy, connect an external evidence folder (see evidence-external\\README.txt in the Wodan Forensics folder)."} External files, and files larger than the free space in the evidence store${ib ? ` (${bytes(ib.store_free)})` : ""}, are hashed, sealed and analysed <b>in place</b>, never copied.</div>
+      <div class="muted" style="margin-top:4px">Copy acquired files into the <b>evidence-inbox</b> folder inside the Corvard Forensics folder. To acquire evidence from a Windows PC, use <b>Collect</b> in Corvard Home: it runs Corvard Collect on this PC, or prepares a USB drive for another PC. It captures memory, key artefacts and optionally a full disk image, and records every hash. Its collections appear here and can be added to a case in one go. Corvard can read that folder but never write to it. When you add a file to a case, Corvard hashes it (SHA-256 and MD5), copies it into its own evidence store, checks the copy, makes it read-only and seals each step into the chain of custody.</div>
+      <div class="muted" style="margin-top:6px">${ib && ib.external ? `External evidence folder connected: <span class="mono">${esc(ib.external)}</span>. Its files are marked <b>External</b>.` : "For disk images too large to copy, connect an external evidence folder (see evidence-external\\README.txt in the Corvard Forensics folder)."} External files, and files larger than the free space in the evidence store${ib ? ` (${bytes(ib.store_free)})` : ""}, are hashed, sealed and analysed <b>in place</b>, never copied.</div>
     </div></div></div>
     ${collectionCards()}
     <div class="card" style="padding:0">${!ib ? '<div class="skeleton" style="margin:16px"></div>' : ib.files.length ? `<div class="table-wrap"><table>
       <thead><tr><th>File</th><th class="num">Size</th><th class="hide-sm">Modified</th><th></th></tr></thead>
-      <tbody>${ib.files.map(f => `<tr><td class="mono">${pathLabel(f.path)}${f.in_place ? ' <span class="badge" title="Analysed where it is, not copied">In place</span>' : ""}${f.collection ? ` <span class="badge" title="${esc(f.collection.tool)} · ${esc(f.collection.examiner)}">Wodan Collect${f.collection.case_reference ? " · " + esc(f.collection.case_reference) : ""}</span>` : ""}</td><td class="num">${esc(f.size_human)}</td><td class="hide-sm cell-sub">${esc(when(new Date(f.modified * 1000).toISOString()))}</td>
+      <tbody>${ib.files.map(f => `<tr><td class="mono">${pathLabel(f.path)}${f.in_place ? ' <span class="badge" title="Analysed where it is, not copied">In place</span>' : ""}${f.collection ? ` <span class="badge" title="${esc(f.collection.tool)} · ${esc(f.collection.examiner)}">Corvard Collect${f.collection.case_reference ? " · " + esc(f.collection.case_reference) : ""}</span>` : ""}</td><td class="num">${esc(f.size_human)}</td><td class="hide-sm cell-sub">${esc(when(new Date(f.modified * 1000).toISOString()))}</td>
         <td style="text-align:right">${open.length ? `<select class="input" data-addto="${esc(f.path)}" style="width:auto;display:inline-block"><option value="">Add to case…</option>${open.map(c => `<option value="${c.id}">${esc(c.number)} · ${esc(c.title.slice(0, 40))}</option>`).join("")}</select>` : `<button class="btn btn-sm" data-newcase>Open a case first</button>`}</td></tr>`).join("")}</tbody></table></div>`
       : emptyState("inbox", "The inbox is empty", "Copy a memory image (.raw, .mem, .dmp, .vmem) or other evidence into the evidence-inbox folder, then refresh.")}</div>`;
 }
@@ -1076,7 +1076,7 @@ async function checkHealth() {
     const ok = h.database && h.queue !== false && h.worker !== false;
     const problem = !h.database ? "Database offline" : h.queue === false ? "Task queue offline" : h.worker === false ? "No analysis worker" : "";
     setHealthRow(ok, ok ? "All services online" : problem);
-  } catch (e) { setHealthRow(false, "Wodan is not responding"); }
+  } catch (e) { setHealthRow(false, "Corvard is not responding"); }
 }
 
 /* ---- global events ------------------------------------------------------ */

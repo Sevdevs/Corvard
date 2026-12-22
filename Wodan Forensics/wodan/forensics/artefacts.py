@@ -1,5 +1,5 @@
 """Windows artefacts from disk images and triage collections: which Dissect
-functions Wodan runs, how each record becomes one row, and the rules that
+functions Corvard runs, how each record becomes one row, and the rules that
 turn artefacts into ranked findings."""
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 package main
 
-// The Wodan control centre. Wodan.exe -agent runs in the background for as
-// long as Wodan is running. It serves Wodan Home (so Home opens at once,
+// The Corvard control centre. Wodan.exe -agent runs in the background for as
+// long as Corvard is running. It serves Corvard Home (so Home opens at once,
 // before Docker has started anything), starts and watches the apps, and
-// carries out what Home asks: stop everything, run Wodan Collect on this PC,
+// carries out what Home asks: stop everything, run Corvard Collect on this PC,
 // or prepare a USB drive with it. Free of Windows calls (those are passed in
 // as Ops), so it is unit-tested on any OS.
 
@@ -47,7 +47,7 @@ type Ops struct {
 	RestoreUpdate func(ag *Agent, rec *UpdateRecord) error
 }
 
-// updateState is what Wodan Home shows about updates.
+// updateState is what Corvard Home shows about updates.
 type updateState struct {
 	Stage   string `json:"stage,omitempty"` // downloading, checking, stopping, installing, restarting, restoring, failed
 	Done    int64  `json:"done,omitempty"`
@@ -67,8 +67,8 @@ type Drive struct {
 	Removable bool   `json:"removable"`
 }
 
-// CollectJob is what Wodan Collect should do without asking (the same
-// collect-job.json Wodan Collect reads).
+// CollectJob is what Corvard Collect should do without asking (the same
+// collect-job.json Corvard Collect reads).
 type CollectJob struct {
 	Examiner string `json:"examiner"`
 	CaseRef  string `json:"case_reference,omitempty"`
@@ -146,7 +146,7 @@ type Agent struct {
 
 	settingsPath string
 	settings     Settings
-	avail        *Available // newest signed release newer than this Wodan
+	avail        *Available // newest signed release newer than this Corvard
 	upd          updateState
 	lastRec      *UpdateRecord // the last install, while it can still be undone
 }
@@ -174,7 +174,7 @@ func newToken() string {
 	return hex.EncodeToString(b)
 }
 
-// Done is closed once Wodan has stopped.
+// Done is closed once Corvard has stopped.
 func (ag *Agent) Done() <-chan struct{} { return ag.done }
 
 func (ag *Agent) Log(level, format string, a ...any) {
@@ -236,7 +236,7 @@ func (ag *Agent) ProbeAll() {
 	}
 }
 
-// Watch probes the apps every couple of seconds until Wodan stops.
+// Watch probes the apps every couple of seconds until Corvard stops.
 func (ag *Agent) Watch(every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
@@ -259,14 +259,14 @@ func (ag *Agent) Stop() {
 	ag.once.Do(func() {
 		go func() {
 			ag.SetPhase("stopping")
-			ag.Log("info", "Stopping Wodan...")
+			ag.Log("info", "Stopping Corvard...")
 			if err := ag.ops.StopAll(ag); err != nil {
 				ag.mu.Lock()
 				ag.stopErr = err.Error()
 				ag.mu.Unlock()
 				ag.Log("bad", "Some apps could not be stopped: %v", err)
 			} else {
-				ag.Log("ok", "Wodan stopped. Your cases, evidence and custody records are kept.")
+				ag.Log("ok", "Corvard stopped. Your cases, evidence and custody records are kept.")
 			}
 			ag.ProbeAll()
 			ag.SetPhase("stopped")
@@ -341,14 +341,14 @@ func (ag *Agent) appOrigins() map[string]bool {
 
 var siteFile = regexp.MustCompile(`^/[a-z0-9][a-z0-9_-]*\.(svg|js|css|png|ico)$`)
 
-// Server is Wodan Home plus the control centre's API.
+// Server is Corvard Home plus the control centre's API.
 func (ag *Agent) Server() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" || r.URL.Path == "/index.html" {
 			b, err := os.ReadFile(filepath.Join(ag.SiteDir, "index.html"))
 			if err != nil {
-				http.Error(w, "Wodan Home's page is missing: "+err.Error(), http.StatusInternalServerError)
+				http.Error(w, "Corvard Home's page is missing: "+err.Error(), http.StatusInternalServerError)
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -432,7 +432,7 @@ func (ag *Agent) Server() http.Handler {
 			writeJSON(w, 404, map[string]any{"ok": false, "error": "no such app"})
 			return
 		case ag.Phase() != "running":
-			writeJSON(w, 409, map[string]any{"ok": false, "error": "Wodan is still " + ag.Phase() + "; try again in a moment"})
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "Corvard is still " + ag.Phase() + "; try again in a moment"})
 			return
 		}
 		ag.mu.Lock()
@@ -501,7 +501,7 @@ func (ag *Agent) Server() http.Handler {
 			writeJSON(w, 409, map[string]any{"ok": false, "error": "that version isn't available any more; check again"})
 			return
 		case ag.Phase() != "running":
-			writeJSON(w, 409, map[string]any{"ok": false, "error": "Wodan is still " + ag.Phase() + "; try again in a moment"})
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "Corvard is still " + ag.Phase() + "; try again in a moment"})
 			return
 		}
 		if !ag.beginUpdate("downloading") {
@@ -565,7 +565,7 @@ func (ag *Agent) Server() http.Handler {
 		}
 		dir, label := ag.ops.CollectOut()
 		if dir == "" {
-			writeJSON(w, 409, map[string]any{"ok": false, "error": "Wodan Forensics' evidence folder wasn't found, so there is nowhere to save the collection."})
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "Corvard Forensics' evidence folder wasn't found, so there is nowhere to save the collection."})
 			return
 		}
 		job.Output = dir
@@ -573,7 +573,7 @@ func (ag *Agent) Server() http.Handler {
 			writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		ag.Log("ok", "Wodan Collect started on this PC (saving to %s)", label)
+		ag.Log("ok", "Corvard Collect started on this PC (saving to %s)", label)
 		writeJSON(w, 200, map[string]any{"ok": true, "to": label})
 	})
 	api("/api/collect/usb", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
@@ -588,7 +588,7 @@ func (ag *Agent) Server() http.Handler {
 			writeJSON(w, 422, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		req.Job.Output = "" // decided on the other PC: next to Wodan Collect on the drive
+		req.Job.Output = "" // decided on the other PC: next to Corvard Collect on the drive
 		ds, err := ag.ops.Drives()
 		if err != nil {
 			writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
@@ -619,7 +619,7 @@ func (ag *Agent) Server() http.Handler {
 			writeJSON(w, 200, map[string]any{"ok": false, "error": err.Error()})
 			return
 		}
-		ag.Log("ok", "Wodan Collect is ready on %s (%s)", d.Letter, where)
+		ag.Log("ok", "Corvard Collect is ready on %s (%s)", d.Letter, where)
 		writeJSON(w, 200, map[string]any{"ok": true, "where": where})
 	})
 	return hostGuard(mux)
@@ -662,7 +662,7 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
-// collectOutput is where a collection made on this PC should go: Wodan
+// collectOutput is where a collection made on this PC should go: Corvard
 // Forensics' external evidence folder if its .env names one that exists,
 // otherwise Forensics' evidence inbox. Both are where Forensics looks.
 func collectOutput(mods []App) (dir, label string) {
@@ -675,7 +675,7 @@ func collectOutput(mods []App) (dir, label string) {
 			if !filepath.IsAbs(p) && !(len(p) >= 3 && p[1] == ':') {
 				p = filepath.Join(m.dir, p)
 			}
-			if dirExists(p) {
+			if p = followRename(p); p != "" {
 				return filepath.Clean(p), "the external evidence folder (" + ext + ")"
 			}
 		}
@@ -699,9 +699,9 @@ func (ag *Agent) latest() *Available { ag.mu.Lock(); defer ag.mu.Unlock(); retur
 func (ag *Agent) changeSettings(fn func(*Settings)) {
 	ag.mu.Lock()
 	fn(&ag.settings)
-	s := ag.settings
+	s, path := ag.settings, ag.settingsPath
 	ag.mu.Unlock()
-	if err := SaveSettings(ag.settingsPath, s); err != nil {
+	if err := SaveSettings(path, s); err != nil {
 		ag.Log("bad", "Could not save the update settings: %v", err)
 	}
 }
@@ -723,7 +723,7 @@ func (ag *Agent) CheckForUpdate(ctx context.Context) error {
 	ag.avail = a
 	ag.mu.Unlock()
 	if a != nil && changed {
-		ag.Log("info", "Wodan %s is available (this is %s)", a.Version, ag.Home.Version)
+		ag.Log("info", "Corvard %s is available (this is %s)", a.Version, ag.Home.Version)
 	}
 	return nil
 }

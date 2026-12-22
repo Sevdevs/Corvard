@@ -1,5 +1,5 @@
-"""Collections from Wodan Collect: found in the evidence folders and added to a
-case in one go, with the details and hashes Wodan Collect recorded."""
+"""Collections from Corvard Collect: found in the evidence folders and added to a
+case in one go, with the details and hashes Corvard Collect recorded."""
 
 import hashlib
 import json

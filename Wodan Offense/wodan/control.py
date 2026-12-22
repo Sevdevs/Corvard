@@ -1,7 +1,7 @@
-"""Find and stop running Wodan processes, from any release folder.
+"""Find and stop running Corvard processes, from any release folder.
 
 Window titles can't be used for this: when Windows Terminal hosts the
-console, the title belongs to the terminal, not to Wodan's processes, so
+console, the title belongs to the terminal, not to Corvard's processes, so
 `taskkill /FI "WINDOWTITLE ..."` silently matches nothing. Matching on each
 process's own command line is reliable everywhere."""
 
@@ -23,7 +23,7 @@ class WodanProcess:
 
 
 def classify(cmdline: list[str]) -> str | None:
-    """Return the Wodan role for a command line, or None if it isn't Wodan."""
+    """Return the Corvard role for a command line, or None if it isn't Corvard."""
     args = [a.lower() for a in cmdline]
     if not args:
         return None
@@ -94,17 +94,17 @@ def stop_all(verbose: bool = True) -> int:
     procs = find_processes()
     for p in procs:
         if verbose:
-            print(f"  Stopping Wodan {p.role} (PID {p.pid}) running from {p.folder}")
+            print(f"  Stopping Corvard {p.role} (PID {p.pid}) running from {p.folder}")
         kill_tree(p.pid)
     if verbose and not procs:
-        print("  No running Wodan processes found.")
+        print("  No running Corvard processes found.")
     return len(procs)
 
 
 def status() -> int:
     procs = find_processes()
     if not procs:
-        print("No Wodan processes are running.")
+        print("No Corvard processes are running.")
     for p in procs:
-        print(f"Wodan {p.role}: PID {p.pid}, folder {p.folder}")
+        print(f"Corvard {p.role}: PID {p.pid}, folder {p.folder}")
     return len(procs)

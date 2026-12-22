@@ -1,5 +1,5 @@
 """Synthetic but realistic supplier-payment ledger with planted fraud, for testing
-Wodan's fraud tests. Deterministic (seeded). South African formatting:
+Corvard's fraud tests. Deterministic (seeded). South African formatting:
 dd/mm/yyyy dates, amounts like 'R 12 345,67', space thousands separators.
 
 Legitimate payments: 60 suppliers, ~1 200 weekday payments over a year,

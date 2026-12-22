@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Wodan all-in-one image: the scanner tools, the API and the Celery worker.
+# Corvard all-in-one image: the scanner tools, the API and the Celery worker.
 # Built once; the same image runs as both the `api` and `worker` services in
 # docker-compose.yml. This is what removes the per-machine tool install and the
 # Windows firewall/Npcap friction — a host only needs Docker.

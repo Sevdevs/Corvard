@@ -9,7 +9,7 @@ fingerprints of every artifact an analysis produces.
 * Reports print the chain head (seq + hash). An anchor printed in an earlier
   report that no longer matches proves history was rewritten after it.
 
-Ported from Wodan 2.12, where it was proven under concurrent sealing.
+Ported from Corvard 2.12, where it was proven under concurrent sealing.
 """
 
 from __future__ import annotations
@@ -154,7 +154,7 @@ def verify_chain(page: int = 5000) -> dict:
         "ok": not problems, "entries": count, "pending": pending,
         "head": {"seq": last.seq, "hash": last.hash} if last else None,
         "problem_count": len(problems), "key_mismatch_suspected": key_mismatch,
-        "hint": ("Every record fails to verify. That almost always means this Wodan is using a different "
+        "hint": ("Every record fails to verify. That almost always means this Corvard is using a different "
                  "evidence key than the one that sealed the chain, not that every record was edited. "
                  "Restore the original data/evidence.key and verify again.") if key_mismatch else "",
         "problems": problems[:50], "key_fingerprint": key_fingerprint(), "checked_at": utcnow().isoformat(),

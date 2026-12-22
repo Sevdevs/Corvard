@@ -1,4 +1,4 @@
-// Wodan Console: a serial console (Cisco and other network gear) shown as a
+// Corvard Console: a serial console (Cisco and other network gear) shown as a
 // local web page. The port is opened by the Windows-specific code; everything
 // here is portable and tested on any OS.
 package main
@@ -93,7 +93,7 @@ func (h *Hub) Open(name string, baud int) error {
 	h.mu.Lock()
 	h.port, h.name, h.baud, h.logf, h.logPath, h.err = p, name, baud, lf, lp, ""
 	h.mu.Unlock()
-	h.note(fmt.Sprintf("\r\n[Wodan Console: connected to %s at %d baud. Press Enter if the switch shows nothing.]\r\n", name, baud))
+	h.note(fmt.Sprintf("\r\n[Corvard Console: connected to %s at %d baud. Press Enter if the switch shows nothing.]\r\n", name, baud))
 	go h.pump(p)
 	return nil
 }
@@ -153,7 +153,7 @@ func (h *Hub) pump(p Port) {
 				h.mu.Lock()
 				h.err = err.Error()
 				h.mu.Unlock()
-				h.note(fmt.Sprintf("\r\n[Wodan Console: the connection stopped (the device was disconnected or restarted): %v]\r\n", err))
+				h.note(fmt.Sprintf("\r\n[Corvard Console: the connection stopped (the device was disconnected or restarted): %v]\r\n", err))
 				h.closeIf(p)
 			} else if !still {
 				_ = p.Close() // never leave a replaced port open
@@ -249,7 +249,7 @@ func (h *Hub) closeLocked() {
 	h.mu.Unlock()
 	if p != nil {
 		_ = p.Close()
-		h.note(fmt.Sprintf("\r\n[Wodan Console: disconnected from %s]\r\n", name))
+		h.note(fmt.Sprintf("\r\n[Corvard Console: disconnected from %s]\r\n", name))
 	}
 	if lf != nil {
 		_ = lf.Close()
@@ -286,7 +286,7 @@ func Server(h *Hub, token string, port int) http.Handler {
 		_, _ = io.WriteString(w, page)
 	})
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
-	// Health check for Wodan.exe and Wodan Home: says only that it is running.
+	// Health check for Wodan.exe and Corvard Home: says only that it is running.
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "http://127.0.0.1:8760")
 		writeJSON(w, map[string]any{"ok": true, "app": "console", "version": version})

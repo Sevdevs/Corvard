@@ -1,6 +1,6 @@
-# Disposable, deliberately-vulnerable targets for the Wodan lab (see lab/).
+# Disposable, deliberately-vulnerable targets for the Corvard lab (see lab/).
 # Brought up on their own `wodanlab` bridge network; `lab/run.py` connects the
-# Wodan worker to it so scans and exploit checks can reach these targets and
+# Corvard worker to it so scans and exploit checks can reach these targets and
 # nothing else. Everything here is throwaway — never expose it to a real
 # network, and tear it down with `python lab/run.py --down` when finished.
 name: wodan-lab

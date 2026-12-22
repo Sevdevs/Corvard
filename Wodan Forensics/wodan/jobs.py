@@ -45,7 +45,7 @@ def recover_orphans() -> int:
     with session_scope() as s:
         for j in s.scalars(select(Job).where(Job.status == "running")):
             j.status, j.finished_at = "failed", utcnow()
-            j.error = "Interrupted: Wodan stopped while this was running. Run it again."
+            j.error = "Interrupted: Corvard stopped while this was running. Run it again."
             audit.record(s, f"{j.kind.replace('_', ' ')} interrupted", case_id=j.case_id, entity="job",
                          entity_id=j.id, details="worker restarted while the job was running")
             n += 1

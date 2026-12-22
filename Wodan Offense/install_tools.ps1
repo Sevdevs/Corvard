@@ -92,7 +92,7 @@ if (Test-Path $nuclei) {
 }
 
 Write-Host ""
-Write-Host "sslyze (TLS checks) installs into Wodan's Python environment the first" -ForegroundColor Cyan
+Write-Host "sslyze (TLS checks) installs into Corvard's Python environment the first" -ForegroundColor Cyan
 Write-Host "time you run start_windows.bat - it's a pip dependency, not a download here."
 
 Write-Host ""
@@ -107,4 +107,4 @@ if ($nmapFound) {
     Write-Host "  or run:  winget install -e --id Insecure.Nmap"
 }
 Write-Host ""
-Write-Host "Done. Start Wodan with start_windows.bat."
+Write-Host "Done. Start Corvard with start_windows.bat."

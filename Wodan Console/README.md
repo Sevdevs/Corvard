@@ -1,11 +1,11 @@
-# Wodan Console
+# Corvard Console
 
 A serial console for switches, routers and firewalls (for example a Cisco
 Catalyst 3560-CX), shown as a web page on this PC. Double-click
 `WodanConsole.exe`: it opens `http://127.0.0.1:8790/` in your browser.
-It is also part of the Wodan Platform: `Wodan.exe` starts it in the background
-(`-background`: no window, no new browser tab) and Wodan Home has a Console
-tile. Stopping Wodan from `Wodan.exe` stops it too.
+It is also part of the Corvard Platform: `Wodan.exe` starts it in the background
+(`-background`: no window, no new browser tab) and Corvard Home has a Console
+tile. Stopping Corvard from `Wodan.exe` stops it too.
 
 - **Connect:** pick the COM port and speed (Cisco: 9600 baud, 8N1, no flow
   control) and click Connect. Type straight into the black area, or use the
@@ -27,7 +27,7 @@ can send commands to the device through it.
 
 Build (from any OS, Go standard library only):
 
-    python3 ../Wodan\ Launcher/make_resources.py 1.1.2 --product "Wodan Console" --filename WodanConsole.exe --description "Wodan Console: serial console" --out .
-    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=1.1.2" -o WodanConsole.exe .
+    python3 ../Wodan\ Launcher/make_resources.py 1.1.3 --product "Corvard Console" --filename WodanConsole.exe --description "Corvard Console: serial console" --out .
+    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=1.1.3" -o WodanConsole.exe .
 
 `go run .` on Linux or macOS serves the same page with a simulated switch.

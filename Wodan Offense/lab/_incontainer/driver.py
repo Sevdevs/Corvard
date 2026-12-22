@@ -1,4 +1,4 @@
-"""Wodan end-to-end lab driver — runs INSIDE the api container.
+"""Corvard end-to-end lab driver — runs INSIDE the api container.
 
 Reads targets from /tmp/targets.txt ("label=IP" lines; IPs are used because the
 scanner tools cannot resolve Docker-internal names), then drives the real HTTP
@@ -138,7 +138,7 @@ def main():
     engines = PROFILES[args.profile]
 
     targets = load_targets()
-    log(f"WODAN LAB TEST {time.strftime('%H:%M:%S')}  profile={args.profile}  engines={engines}")
+    log(f"CORVARD LAB TEST {time.strftime('%H:%M:%S')}  profile={args.profile}  engines={engines}")
     log(f"targets: {targets}")
 
     html = urllib.request.urlopen(BASE + "/", timeout=30).read().decode("utf-8", "replace")

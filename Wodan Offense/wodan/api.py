@@ -143,7 +143,7 @@ async def health():
         report["worker"] = await asyncio.to_thread(_queue_checks)
         report["queue"] = True
         if not report["worker"]:
-            report["detail"]["worker"] = "No worker answered. If this lasts more than a minute, start Offense again from Wodan Home."
+            report["detail"]["worker"] = "No worker answered. If this lasts more than a minute, start Offense again from Corvard Home."
     except Exception as exc:
         report["detail"]["queue"] = str(exc).splitlines()[0][:200]
     return report
@@ -403,7 +403,7 @@ def create_scan(body: ScanIn, s: Session = Depends(get_session)):
     s.commit()  # the worker must be able to see the row before it gets the task
     scan_id = scan.id
     if _queue_run(scan_id) is None:
-        raise HTTPException(503, "The task queue is unavailable, so the scan was not started. Start Offense again from Wodan Home.")
+        raise HTTPException(503, "The task queue is unavailable, so the scan was not started. Start Offense again from Corvard Home.")
     with session_scope() as s2:
         sc = s2.get(Scan, scan_id)
         return scan_out(sc) if sc is not None else {"id": scan_id}
@@ -599,7 +599,7 @@ def export_scan(scan_id: str, format: str = Query("json", pattern="^(json|csv)$"
         raise HTTPException(404, "Scan not found.")
     rows = s.scalars(select(Finding).where(Finding.scan_id == scan_id).order_by(Finding.id)).all()
     findings = [finding_out(f) for f in rows]
-    name = _download_name("wodan", scan.target, scan_id)
+    name = _download_name("corvard", scan.target, scan_id)
     if format == "json":
         body = json.dumps({"wodan_version": __version__, "scan": scan_out(scan), "findings": findings}, indent=2)
         return Response(body, media_type="application/json",
@@ -729,7 +729,7 @@ def scan_report(scan_id: str, format: str = Query("html", pattern="^(html|docx|r
         raise HTTPException(404, "Scan not found.")
     data = _report_data(scan, s)
     data["integrity"] = _report_integrity(scan, format, s)
-    name = _download_name("wodan-report", scan.target, scan_id)
+    name = _download_name("corvard-report", scan.target, scan_id)
     if format == "retest":
         from .reporting import build_retest_html
 
@@ -864,7 +864,7 @@ def _latest_finished_scan_ids(s: Session) -> list[str]:
 @router.get("/priorities")
 def priorities(scan_id: str | None = None, limit: int = Query(50, ge=1, le=1000),
                s: Session = Depends(get_session)):
-    """Open findings ranked by exploitability: confirmed by Wodan, known
+    """Open findings ranked by exploitability: confirmed by Corvard, known
     exploited (CISA KEV), likely to be exploited (EPSS), then severity.
     Without scan_id, covers the latest finished scan of every target."""
     from . import intel
@@ -1061,7 +1061,7 @@ def exploit_plan(scan_id: str | None = None, s: Session = Depends(get_session)):
         "plan": plan_for_findings(in_scope),
         "tools": {t: get_executor(t).locate(tools_dir) is not None for t in ("metasploit", "zap")},
         "executable": True,
-        "note": ("Exploitation is operator-driven. Wodan only suggests; you launch each action by hand "
+        "note": ("Exploitation is operator-driven. Corvard only suggests; you launch each action by hand "
                  "(POST /api/exploit/launch). Every action is re-checked against the engagement scope "
                  "when it fires, runs against the finding's own target only, and never escalates or "
                  "runs automatically."),
@@ -1103,12 +1103,12 @@ def exploit_launch(body: ExploitLaunch, s: Session = Depends(get_session)):
 
     suggestions = suggest_for_finding(finding_out(finding))
     if not suggestions:
-        raise HTTPException(422, "Wodan has no exploit suggestion for this finding.")
+        raise HTTPException(422, "Corvard has no exploit suggestion for this finding.")
     if not (0 <= body.suggestion_index < len(suggestions)):
         raise HTTPException(422, "No such suggestion for this finding.")
     choice = suggestions[body.suggestion_index]
     if choice.get("tool") not in ("metasploit", "zap"):
-        raise HTTPException(422, "That suggestion is not something Wodan can launch.")
+        raise HTTPException(422, "That suggestion is not something Corvard can launch.")
     if choice.get("risk") == "intrusive" and not body.acknowledge_intrusive:
         raise HTTPException(422, "This action is intrusive and needs your explicit acknowledgement.")
 

@@ -1,5 +1,5 @@
 """BitLocker: a locked disk is recognised, a key unlocks it, and the key never
-leaves Wodan's key store (not in the database, the custody log, the reports or
+leaves Corvard's key store (not in the database, the custody log, the reports or
 any command line)."""
 
 import json

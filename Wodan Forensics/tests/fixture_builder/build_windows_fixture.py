@@ -1,4 +1,4 @@
-"""Builds a realistic Windows triage collection for Wodan's integration tests.
+"""Builds a realistic Windows triage collection for Corvard's integration tests.
 
 Real artefacts from public, permissively-licensed test sets:
   * registry hives (SYSTEM, SOFTWARE, SAM, SECURITY, NTUSER.DAT, UsrClass.dat, Amcache.hve)

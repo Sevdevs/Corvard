@@ -46,7 +46,7 @@ def extract_cves(text: str | None) -> list[str]:
 
 def _get_json(url: str, timeout: float):
     req = urllib.request.Request(url, headers={
-        "User-Agent": f"Wodan/{__version__} (+exploitability-intel)",
+        "User-Agent": f"Corvard/{__version__} (+exploitability-intel)",
         "Accept": "application/json",
     })
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (operator-configured URL)

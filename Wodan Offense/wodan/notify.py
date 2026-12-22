@@ -92,7 +92,7 @@ def _summary_text(summary: dict) -> str:
     parts = [f"{c.get(sev, 0)} {sev}" for sev in ("critical", "high", "medium", "low")
              if c.get(sev, 0)]
     headline = ", ".join(parts) if parts else "no findings at or above low"
-    return (f"Wodan scan of {summary['target']} {summary['status']} — "
+    return (f"Corvard scan of {summary['target']} {summary['status']} — "
             f"{summary['total']} finding(s): {headline}.")
 
 
@@ -180,7 +180,7 @@ def _send_email(settings: Settings, summary: dict) -> bool:
         return False
     try:
         _smtp_send(settings, recipients,
-                   subject=f"Wodan: scan of {summary['target']} {summary['status']}",
+                   subject=f"Corvard: scan of {summary['target']} {summary['status']}",
                    body=_summary_text(summary))
         _record("notify email", "delivered", f"{len(recipients)} recipient(s)")
         return True

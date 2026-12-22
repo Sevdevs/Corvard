@@ -19,7 +19,7 @@ from .db import init_db
 
 FRONTEND = ROOT / "frontend"
 # Fresh per launch; injected into the page and required on every mutating
-# API call, so another website open in the same browser can't drive Wodan.
+# API call, so another website open in the same browser can't drive Corvard.
 CSRF_TOKEN = secrets.token_urlsafe(32)
 
 
@@ -29,7 +29,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Wodan", version=__version__, lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
+app = FastAPI(title="Corvard", version=__version__, lifespan=lifespan, docs_url="/api/docs", redoc_url=None)
 
 
 def _allowed_hosts() -> set[str]:
@@ -42,7 +42,7 @@ async def local_only_guard(request: Request, call_next):
     # Reject anything not addressed to the loopback host (DNS-rebinding guard).
     host = (request.headers.get("host") or "").lower()
     if host not in _allowed_hosts():
-        return JSONResponse({"detail": "Wodan only accepts requests addressed to localhost."}, status_code=403)
+        return JSONResponse({"detail": "Corvard only accepts requests addressed to localhost."}, status_code=403)
     # Browsers say where a request comes from: another website (or another
     # local app) must not reach the API, not even with a plain link or image.
     site = request.headers.get("sec-fetch-site", "")
@@ -62,8 +62,8 @@ async def local_only_guard(request: Request, call_next):
 @app.exception_handler(DataError)
 async def unusable_value(_: Request, __: DataError):
     """A number too large, or text the database can't hold: the request is at
-    fault, not Wodan."""
-    return JSONResponse({"detail": "That request contains a value Wodan can't use."}, status_code=422)
+    fault, not Corvard."""
+    return JSONResponse({"detail": "That request contains a value Corvard can't use."}, status_code=422)
 
 
 @app.exception_handler(RequestValidationError)
@@ -75,7 +75,7 @@ async def invalid_request(_: Request, exc: RequestValidationError):
 
 @app.get("/healthz", include_in_schema=False)
 async def healthz():
-    """Cheap liveness check for Wodan.exe and the Wodan home screen."""
+    """Cheap liveness check for Wodan.exe and the Corvard home screen."""
     return {"ok": True, "version": __version__}
 
 

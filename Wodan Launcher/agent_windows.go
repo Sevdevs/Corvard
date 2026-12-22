@@ -35,10 +35,10 @@ func collectApp(mods []App) (App, error) {
 			return m, nil
 		}
 	}
-	return App{}, errors.New("Wodan Collect wasn't found in the Wodan Platform folder")
+	return App{}, errors.New("Corvard Collect wasn't found in the platform folder")
 }
 
-// collectHere starts Wodan Collect on this PC with the job's answers. Windows
+// collectHere starts Corvard Collect on this PC with the job's answers. Windows
 // asks the examiner for administrator rights (needed to read memory).
 func collectHere(mods []App, job CollectJob) error {
 	c, err := collectApp(mods)
@@ -46,7 +46,7 @@ func collectHere(mods []App, job CollectJob) error {
 		return err
 	}
 	host, _ := os.Hostname()
-	job.Created, job.By = time.Now().UTC().Format(time.RFC3339), "Wodan Home on "+host
+	job.Created, job.By = time.Now().UTC().Format(time.RFC3339), "Corvard Home on "+host
 	f, err := os.CreateTemp("", "wodan-collect-job-*.json")
 	if err != nil {
 		return err
@@ -70,9 +70,9 @@ func collectHere(mods []App, job CollectJob) error {
 	if r <= 32 {
 		os.Remove(f.Name())
 		if r == 5 { // SE_ERR_ACCESSDENIED: the administrator prompt was declined
-			return errors.New("Windows' administrator prompt was declined, so Wodan Collect didn't start")
+			return errors.New("Windows' administrator prompt was declined, so Corvard Collect didn't start")
 		}
-		return fmt.Errorf("Windows could not start Wodan Collect (code %d)", r)
+		return fmt.Errorf("Windows could not start Corvard Collect (code %d)", r)
 	}
 	return nil
 }
@@ -112,7 +112,7 @@ func listDrives() ([]Drive, error) {
 	return out, nil
 }
 
-// prepareUSB puts Wodan Collect and the job's answers on the drive.
+// prepareUSB puts Corvard Collect and the job's answers on the drive.
 func prepareUSB(mods []App, d Drive, job CollectJob) (string, error) {
 	c, err := collectApp(mods)
 	if err != nil {
@@ -122,8 +122,8 @@ func prepareUSB(mods []App, d Drive, job CollectJob) (string, error) {
 		return "", err
 	}
 	host, _ := os.Hostname()
-	job.Created, job.By = time.Now().UTC().Format(time.RFC3339), "Wodan Home on "+host
-	dest := filepath.Join(d.Letter+`\`, "Wodan Collect")
+	job.Created, job.By = time.Now().UTC().Format(time.RFC3339), "Corvard Home on "+host
+	dest := filepath.Join(d.Letter+`\`, "Corvard Collect")
 	if err := WriteKit(filepath.Join(c.dir, c.Exe), dest, job, c.Version); err != nil {
 		return "", err
 	}

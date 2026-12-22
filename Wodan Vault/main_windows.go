@@ -17,12 +17,12 @@ import (
 
 func main() {
 	// -background: started by Wodan.exe, with no window and no browser tab;
-	// Wodan Home opens it. Stopped by Wodan.exe (which also locks the vault:
+	// Corvard Home opens it. Stopped by Wodan.exe (which also locks the vault:
 	// the key only ever lives in this process's memory).
 	background := flag.Bool("background", false, "run without opening the browser (started by Wodan.exe)")
 	flag.Parse()
 	k32 := syscall.NewLazyDLL("kernel32.dll")
-	if t, err := syscall.UTF16PtrFromString("Wodan Vault"); err == nil {
+	if t, err := syscall.UTF16PtrFromString("Corvard Vault"); err == nil {
 		k32.NewProc("SetConsoleTitleW").Call(uintptr(unsafe.Pointer(t)))
 	}
 	exe, _ := os.Executable()
@@ -37,10 +37,10 @@ func main() {
 		os.Exit(1)
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
-	fmt.Printf("\n  WODAN VAULT  ·  version %s\n\n", version)
+	fmt.Printf("\n  CORVARD VAULT  ·  version %s\n\n", version)
 	fmt.Printf("  Open %s in your browser (it opens by itself).\n", url)
 	fmt.Printf("  Vault file: %s\n\n", path)
-	fmt.Println("  Close this window to stop Wodan Vault (and lock the vault).")
+	fmt.Println("  Close this window to stop Corvard Vault (and lock the vault).")
 	if !*background {
 		_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
 	}

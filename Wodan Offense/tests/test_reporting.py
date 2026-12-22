@@ -55,7 +55,7 @@ def test_docx_report_is_a_valid_openxml_document():
 
 def test_report_defaults_to_wodan_branding():
     html = reporting.build_html(DATA)
-    assert "Wodan" in html                       # default company + generator credit
+    assert "Corvard" in html                       # default company + generator credit
     assert "--brand:#5c38f0" in html             # default accent
 
 def test_html_report_applies_white_label_branding():
@@ -69,7 +69,7 @@ def test_html_report_applies_white_label_branding():
 
 def test_branding_accent_and_company_fall_back_when_blank():
     b = reporting._branding({"branding": {"company": "  ", "accent": ""}})
-    assert b["company"] == "Wodan" and b["accent"] == "5c38f0"
+    assert b["company"] == "Corvard" and b["accent"] == "5c38f0"
 
 def test_logo_embeds_in_html_and_survives_bad_path(tmp_path):
     # 1x1 PNG

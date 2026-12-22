@@ -3,7 +3,7 @@
 A scanner's severity says how bad a flaw *could* be. This module ranks
 findings by evidence that it *will* be, or already has been, exploited:
 
-1. Wodan's own verification of this issue on this target. A Metasploit
+1. Corvard's own verification of this issue on this target. A Metasploit
    module that confirmed it is proof of exploitation. A ZAP active scan that
    confirmed it verified serious vulnerabilities at the location, which is
    strong evidence but not exploitation, and is weighted as such.

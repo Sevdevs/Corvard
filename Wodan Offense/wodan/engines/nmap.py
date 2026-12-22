@@ -182,7 +182,7 @@ class NmapEngine(Engine):
                         description=why or "Open port discovered by Nmap.",
                         evidence=f"{addr}:{portid}/{proto} {svc_name} {product}".strip(),
                         matched_at=f"{label}:{portid}",
-                        severity_source="Wodan exposure heuristic" if why else "Informational",
+                        severity_source="Corvard exposure heuristic" if why else "Informational",
                     )
                 )
                 result.assets.append(AssetData(addr, "ip", "nmap", service=f"{portid}/{proto} {svc_name} {product}".strip()))

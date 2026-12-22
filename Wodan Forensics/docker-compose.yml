@@ -1,4 +1,4 @@
-# Wodan platform. Started by Wodan.exe (or: docker compose up -d --build).
+# Corvard platform. Started by Wodan.exe (or: docker compose up -d --build).
 # The UI is published to 127.0.0.1 only. Database and queue are internal.
 name: wodan-forensics
 
@@ -16,7 +16,7 @@ x-app: &app
     - wodan-data:/app/data
     - wodan-evidence:/evidence
     - wodan-volcache:/cache/volatility
-    - ./evidence-inbox:/inbox:ro        # originals are never writable by Wodan
+    - ./evidence-inbox:/inbox:ro        # originals are never writable by Corvard
     # Optional second evidence folder, e.g. an external drive with disk images
     # too large to copy. Set WODAN_EXTERNAL_EVIDENCE in .env (E:/Wodan-Collections).
     # Read-only like the inbox; evidence from here is analysed in place.

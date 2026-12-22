@@ -1,16 +1,16 @@
-# Wodan 2.0
+# Corvard 2.0
 
 [![CI](https://github.com/Sevdevs/Wodan/actions/workflows/ci.yml/badge.svg)](https://github.com/Sevdevs/Wodan/actions/workflows/ci.yml)
 
 ▶ **[Watch the ~2-minute demo](docs/wodan-demo.mp4)** — scan → Heartbleed exploited and confirmed → exploitability-ranked findings → compliance mapping → tamper-evident report.
 
-Wodan is a local, scope-gated security assessment platform. It drives a set of
+Corvard is a local, scope-gated security assessment platform. It drives a set of
 open-source tools from one GUI, organised into the way an engagement actually
 runs — **Recon & Scan → Exploit → Report** — and records the authorisation
 behind every action. It's built for a team that does authorised penetration
 testing for client companies: every target is bound to a signed engagement.
 
-Version 2.14.1, build 26.12.22.2.
+Version 2.14.2, build 26.12.22.3.
 
 ## Quick start
 
@@ -55,7 +55,7 @@ Metasploit, and asserts the result. See [`lab/`](lab/) for details.
 Stage 3 tests every URL **katana** crawled, not just the home page — that's
 where parameterised checks (injection, XSS, open redirect) find things.
 
-**Exploit** — operator-driven. Wodan suggests which tool and module fits a
+**Exploit** — operator-driven. Corvard suggests which tool and module fits a
 confirmed, in-scope finding (e.g. Heartbleed → a Metasploit module, an admin
 panel → a ZAP active scan); you review and launch it yourself. **Nothing is
 exploited automatically.** Launching (ZAP + Metasploit) is wired up in the next
@@ -105,7 +105,7 @@ To run the app directly against your own Python instead of the container:
 - **Authorisation gate** on both scanning and exploitation: the target is
   checked against active, in-date engagements at submission and again in the
   worker before any tool runs.
-- **Exploitation is never autonomous.** Wodan only suggests; a human launches.
+- **Exploitation is never autonomous.** Corvard only suggests; a human launches.
   Nuclei's `dos`/`fuzz`/`intrusive`/`bruteforce` templates stay off unless
   explicitly enabled.
 - **Local only.** The server binds to localhost and rejects requests addressed
@@ -123,14 +123,14 @@ by evidence of exploitation rather than severity alone:
 
 | Tier | Meaning | When |
 |---|---|---|
-| **P1** | Fix now | Wodan exploited it with Metasploit, or the CVE is in CISA's Known Exploited Vulnerabilities catalog |
+| **P1** | Fix now | Corvard exploited it with Metasploit, or the CVE is in CISA's Known Exploited Vulnerabilities catalog |
 | **P2** | Fix soon | Critical or high severity, EPSS ≥ 10%, or verified by an OWASP ZAP active scan |
 | **P3** | Plan | Medium severity, or EPSS ≥ 1% |
 | **P4** | Track | Everything else still open |
 
 Each finding lists the reasons behind its tier (for example *"CVE-2014-0160 is on
 CISA's Known Exploited Vulnerabilities list"*, *"EPSS: 99.999% chance … in the
-next 30 days"*). Only Metasploit's proof of exploitation earns P1 on Wodan's own
+next 30 days"*). Only Metasploit's proof of exploitation earns P1 on Corvard's own
 evidence: a ZAP active scan that confirms serious alerts at a URL is strong
 evidence, but not exploitation, so it is worded and weighted as verification.
 Verdicts count for every later sighting of the same issue, kept per tool. Findings triaged as false positive, resolved or accepted risk drop out.
