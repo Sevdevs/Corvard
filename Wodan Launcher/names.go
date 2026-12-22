@@ -30,7 +30,7 @@ func mainExe(root string) string {
 
 // homeDir is the Home folder in root, under whichever name it has.
 func homeDir(root string) string {
-	if fileExists(filepath.Join(root, brand+" Home", manifestName)) {
+	if fileExists(filepath.Join(root, brand+" Home", "VERSION")) {
 		return filepath.Join(root, brand+" Home")
 	}
 	return filepath.Join(root, oldBrand+" Home")

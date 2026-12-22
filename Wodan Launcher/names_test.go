@@ -12,7 +12,7 @@ func newNameFiles(version string) map[string]string {
 	return map[string]string{
 		"Corvard.exe":                          "MZ launcher " + version,
 		"Corvard Home/VERSION":                 version + "\n",
-		"Corvard Home/wodan-app.json":          `{"id":"home","role":"home","name":"Corvard Home"}`,
+		"Corvard Home/corvard-app.json":        `{"id":"home","role":"home","name":"Corvard Home"}`,
 		"Corvard Home/site/index.html":         "<p>home " + version + "</p>",
 		"Corvard Forensics/wodan/api.py":       "print('" + version + "')",
 		"Corvard Forensics/docker-compose.yml": "name: wodan-forensics",
@@ -212,7 +212,7 @@ func TestNamesInReleases(t *testing.T) {
 
 func TestTidyOldHome(t *testing.T) {
 	root := t.TempDir()
-	writeAt(t, root, "Corvard Home/wodan-app.json", "{}")
+	writeAt(t, root, "Corvard Home/VERSION", "2.0.0")
 	writeAt(t, root, "Wodan Home/updates/backup-1.6.0/x", "x")
 	writeAt(t, root, "Wodan Home/logs/wodan.log", "log")
 	TidyOldHome(root, &UpdateRecord{Backup: filepath.Join(root, "Corvard Home", "updates", "backup-2.0.0")})
