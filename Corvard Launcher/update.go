@@ -895,7 +895,7 @@ func CleanAside(root string) {
 // move to Corvard Home, and the folder goes if nothing else is in it.
 func TidyOldHome(root string, rec *UpdateRecord) {
 	oldHome, home := filepath.Join(root, oldBrand+" Home"), filepath.Join(root, brand+" Home")
-	if !dirExists(oldHome) || homeDir(root) != home || fileExists(filepath.Join(oldHome, manifestName)) {
+	if !dirExists(oldHome) || homeDir(root) != home || fileExists(filepath.Join(oldHome, "VERSION")) {
 		return
 	}
 	if rec != nil {
