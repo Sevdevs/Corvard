@@ -39,9 +39,9 @@ Go 1.22+, standard library only:
 
 ```
 go test ./                       # path matching, hashing, the record, and the memory/disk copy logic with simulated faulty devices
-python ../Wodan\ Launcher/make_resources.py 1.1.0 --product "Wodan Collect" --filename WodanCollect.exe \
+python ../Wodan\ Launcher/make_resources.py 1.1.1 --product "Wodan Collect" --filename WodanCollect.exe \
        --description "Wodan Collect: forensic acquisition" --admin --out .
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.1.0" -o WodanCollect.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.1.1" -o WodanCollect.exe .
 ```
 
 `embed/winpmem_x64.sys.gz` is from WinPmem (Velocidex), Apache-2.0: see `embed/WINPMEM-LICENSE.txt` and `embed/WINPMEM-SOURCE.txt`. The acquisition code is a standard-library port of go-winpmem. It also fixes go-winpmem's page-by-page retry, which wrote each retried page to the start of the buffer.
