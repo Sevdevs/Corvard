@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sign a Corvard release manifest with the release key.
 
-    python3 sign.py corvard-1.3.0.json "F:/Project 1/Corvard Release Signing/corvard-release-signing.key"
+    python3 sign.py corvard-1.3.0.json "F:/Corvard Release Signing/corvard-release-signing.key"
 
 Writes corvard-1.3.0.json.sig beside the manifest: the Ed25519 signature of the
 manifest's exact bytes, in base64. Corvard only installs an update whose
@@ -17,7 +17,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 # The public key built into Corvard (Corvard Launcher/update.go).
-CORVARD_PUBLIC_KEY = "fwBGZAO6lfdbkhBcsTNdz0wM195IpFSmT76+2Qjx/qA="
+CORVARD_PUBLIC_KEY = "uDI3PfHDpjvMIY1FVl3BO4Aah2xcsgRsnD1ak2risFQ="
 
 
 def main():

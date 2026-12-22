@@ -39,7 +39,7 @@ import (
 
 // The public half of the release signing key (the private half stays on the
 // maintainer's computer, outside the repository).
-const releasePublicKeyB64 = "fwBGZAO6lfdbkhBcsTNdz0wM195IpFSmT76+2Qjx/qA="
+const releasePublicKeyB64 = "uDI3PfHDpjvMIY1FVl3BO4Aah2xcsgRsnD1ak2risFQ="
 
 const defaultReleaseRepo = "Sevdevs/Corvard"
 

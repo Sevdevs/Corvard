@@ -23,7 +23,7 @@ in the zip matches the manifest.
    `python3 release/build_release.py --version 1.3.1 --notes release/notes/1.3.1.md --previous dist/corvard-1.3.0.json`
    (`--previous` lists files the new version no longer has, so updating removes them.)
 4. Sign, on the computer that holds the release key (it never leaves it):
-   `python sign.py corvard-1.3.1.json "F:/Project 1/Corvard Release Signing/corvard-release-signing.key"`
+   `python sign.py corvard-1.3.1.json "F:/Corvard Release Signing/corvard-release-signing.key"`
 5. Check with Corvard's own code and key:
    `cd "Corvard Launcher" && CORVARD_RELEASE=../dist go test -run TestReleaseFiles -v .`
    Add `CORVARD_RELEASE_TRY=<copy of a Corvard Platform folder>` to also install
