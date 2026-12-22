@@ -6,6 +6,12 @@
 # machine and nowhere else, the same localhost-only guarantee as before.
 name: wodan
 
+# Your settings: notifications, report branding, limits (see .env.example).
+# Optional; without a .env file every default applies.
+x-settings: &settings
+  - path: .env
+    required: false
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -44,6 +50,7 @@ services:
     image: wodan:local
     restart: unless-stopped
     command: ["uvicorn", "wodan.main:app", "--host", "0.0.0.0", "--port", "8765", "--log-level", "warning"]
+    env_file: *settings
     environment:
       WODAN_DATABASE_URL: postgresql+psycopg://wodan:${WODAN_DB_PASSWORD:-wodan}@postgres:5432/wodan
       WODAN_REDIS_URL: redis://redis:6379/0
@@ -51,6 +58,7 @@ services:
       - "127.0.0.1:8765:8765"   # loopback only — never exposed to the network
     volumes:
       - wodan-data:/app/data
+      - ./branding:/app/branding:ro   # your logo for reports
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
@@ -66,6 +74,7 @@ services:
     # A stale-heartbeat reaper (beat) reclaims scans from any worker that dies,
     # so adding or restarting workers never clobbers in-flight scans.
     command: ["celery", "-A", "wodan.worker", "worker", "--pool=threads", "--concurrency=2", "-l", "info"]
+    env_file: *settings
     environment:
       WODAN_DATABASE_URL: postgresql+psycopg://wodan:${WODAN_DB_PASSWORD:-wodan}@postgres:5432/wodan
       WODAN_REDIS_URL: redis://redis:6379/0
@@ -90,6 +99,7 @@ services:
     # One beat process fires the every-minute scheduler tick. Keep it to a
     # single replica so recurring scans are never double-fired.
     command: ["celery", "-A", "wodan.worker", "beat", "-l", "info"]
+    env_file: *settings
     environment:
       WODAN_DATABASE_URL: postgresql+psycopg://wodan:${WODAN_DB_PASSWORD:-wodan}@postgres:5432/wodan
       WODAN_REDIS_URL: redis://redis:6379/0

@@ -51,6 +51,7 @@ const TOKEN = "{{TOKEN}}";
 const $ = s => document.querySelector(s);
 async function api(path, opts = {}) {
   const r = await fetch(path, {...opts, headers: {"X-Token": TOKEN, ...(opts.headers || {})}});
+  if (r.status === 403) { location.reload(); throw new Error("reloading"); } // Wodan was restarted: get its new page
   if (!r.ok) throw new Error(await r.text());
   return r.json();
 }

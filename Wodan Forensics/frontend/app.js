@@ -257,6 +257,19 @@ async function loadCaseTab() {
   if (tab === "custody" || tab === "overview") state.custody = await api(`/cases/${id}/custody`);
 }
 
+const onTab = tab => state.page === "case" && state.caseTab === tab;
+// Load a tab's data again and redraw it, unless the examiner has moved on to
+// another tab or page meanwhile. `box` is a search box to keep typing in.
+async function refreshTab(tab, render, box) {
+  if (!onTab(tab)) return;
+  try { await loadCaseTab(); } catch (e) { toast(e.message, "bad"); return; }
+  if (!onTab(tab)) return;
+  const el = box && document.getElementById(box), text = el ? el.value : "", at = el ? el.selectionStart : 0;
+  render();
+  const now = box && document.getElementById(box);
+  if (now) { now.value = text; now.focus(); now.setSelectionRange(at, at); }
+}
+
 const LOAD = {
   dashboard: async () => {
     const [d] = await Promise.all([api("/dashboard"), loadCases(), loadInbox(), loadIntegrity(), loadCollections()]);
@@ -346,7 +359,7 @@ function renderDashboard() {
   el.innerHTML = `${collectionCards()}
     <div class="grid grid-4">
       <div class="card stat" style="--glow:rgba(109,74,255,.25)"><div class="stat-label">${ICON.cases}Open cases</div><div class="stat-value">${d ? d.open_cases : "—"}</div><div class="stat-foot">${state.cases.length} in total</div></div>
-      <div class="card stat" style="--glow:rgba(240,70,107,.22)"><div class="stat-label">${ICON.findings}Investigate now / soon</div><div class="stat-value">${urgent ?? "—"}</div><div class="stat-foot">P1 and P2 findings awaiting review</div></div>
+      <div class="card stat" style="--glow:rgba(240,70,107,.22)"><div class="stat-label">${ICON.findings}Investigate now / soon</div><div class="stat-value">${urgent ?? "—"}</div><div class="stat-foot">P1 and P2 findings in open cases</div></div>
       <div class="card stat" style="--glow:rgba(59,167,224,.2)"><div class="stat-label">${ICON.memory}Evidence items</div><div class="stat-value">${d ? d.evidence_items : "—"}</div><div class="stat-foot">Hashed, copied and verified</div></div>
       <div class="card stat" style="--glow:rgba(31,191,143,.2)"><div class="stat-label">${ICON.inbox}In the inbox</div><div class="stat-value">${state.inbox ? state.inbox.files.length : "—"}</div><div class="stat-foot">Files ready to add to a case</div></div>
     </div>
@@ -1084,7 +1097,7 @@ document.addEventListener("click", async e => {
   const oc = t.closest("[data-opencase]");
   if (oc) return go("case", { caseId: Number(oc.dataset.opencase) });
   const tab = t.closest("[data-casetab]");
-  if (tab) { state.caseTab = tab.dataset.casetab; closeDrawer(); renderCase(); await loadCaseTab(); return renderCase(); }
+  if (tab) { state.caseTab = tab.dataset.casetab; closeDrawer(); renderCase(); return refreshTab(state.caseTab, renderCase); }
   const tg = t.closest("[data-tiergo]");
   if (tg) { state.caseTab = "findings"; renderCase(); await loadCaseTab(); return renderCase(); }
   if (t.closest("[data-addevidence]")) return openEvidenceModal();
@@ -1109,7 +1122,7 @@ document.addEventListener("click", async e => {
   const an = t.closest("[data-analyse]");
   if (an) {
     an.disabled = true;
-    try { await api(`/evidence/${an.dataset.analyse}/analyse`, { method: "POST" }); toast("Memory analysis started"); await LOAD.case(); schedulePoll(); }
+    try { await api(`/evidence/${an.dataset.analyse}/analyse`, { method: "POST" }); toast("Analysis started"); await LOAD.case(); schedulePoll(); }
     catch (err) { toast(err.message, "bad"); an.disabled = false; }
     return;
   }
@@ -1152,17 +1165,17 @@ document.addEventListener("click", async e => {
     return;
   }
   const tf = t.closest("[data-txnflag]");
-  if (tf) { state.txnFlagged = tf.dataset.txnflag === "1"; await loadCaseTab(); return tabTransactions(); }
+  if (tf) { state.txnFlagged = tf.dataset.txnflag === "1"; return refreshTab("transactions", tabTransactions); }
   const ac = t.closest("[data-artcat]");
-  if (ac) { const k = ac.dataset.artcat; state.artCats.has(k) ? state.artCats.delete(k) : state.artCats.add(k); await loadCaseTab(); return tabArtefacts(); }
+  if (ac) { const k = ac.dataset.artcat; state.artCats.has(k) ? state.artCats.delete(k) : state.artCats.add(k); return refreshTab("artefacts", tabArtefacts); }
   const ar = t.closest("[data-art]");
   if (ar) return openArtefact(Number(ar.dataset.art));
   const dl = t.closest("[data-detlevel]");
-  if (dl) { const l = dl.dataset.detlevel; state.detLevels.has(l) ? state.detLevels.delete(l) : state.detLevels.add(l); await loadCaseTab(); return tabLogs(); }
+  if (dl) { const l = dl.dataset.detlevel; state.detLevels.has(l) ? state.detLevels.delete(l) : state.detLevels.add(l); return refreshTab("logs", tabLogs); }
   const dr = t.closest("[data-det]");
   if (dr) return openDetection(Number(dr.dataset.det));
   const tk = t.closest("[data-tlkind]");
-  if (tk) { const k = tk.dataset.tlkind; state.tlKinds.has(k) ? state.tlKinds.delete(k) : state.tlKinds.add(k); await loadCaseTab(); return tabTimeline(); }
+  if (tk) { const k = tk.dataset.tlkind; state.tlKinds.has(k) ? state.tlKinds.delete(k) : state.tlKinds.add(k); return refreshTab("timeline", tabTimeline); }
 
   if (t.closest("#integrityVerify")) {
     try { await api("/integrity/seal", { method: "POST" }); await loadIntegrity(); renderIntegrity(); toast(state.integrity.ok ? "Chain verified: intact" : "Chain problems found", state.integrity.ok ? "ok" : "bad"); }
@@ -1180,7 +1193,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", async e => {
   const t = e.target;
   if (t.id === "evFilter") { state.evFilter = t.value; await loadCaseTab(); return renderCase(); }
-  if (t.id === "showDismissed") { state.showDismissed = t.checked; await loadCaseTab(); return tabFindings(); }
+  if (t.id === "showDismissed") { state.showDismissed = t.checked; return refreshTab("findings", tabFindings); }
   if (t.dataset.importto !== undefined && t.value) return importCollection(t.dataset.importto, Number(t.value));
   if (t.dataset.addto !== undefined && t.value) {
     const caseId = Number(t.value), path = t.dataset.addto;
@@ -1194,16 +1207,16 @@ const debounced = {};
 function debounce(key, fn, ms = 300) { clearTimeout(debounced[key]); debounced[key] = setTimeout(fn, ms); }
 document.addEventListener("input", e => {
   const t = e.target;
-  if (t.id === "caseSearch") { state.caseQuery = t.value; debounce("cs", () => { renderCases(); const i = $("#caseSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }
+  if (t.id === "caseSearch") { state.caseQuery = t.value; debounce("cs", () => { if (state.page !== "cases") return; renderCases(); const i = $("#caseSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }); }
   if (t.id === "procSearch") {
     state.procQuery = t.value;
     if (state.procView === "tree" && t.value) state.procView = "list";
-    debounce("ps", () => { tabProcesses(); const i = $("#procSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); });
+    debounce("ps", () => { if (!onTab("processes")) return; tabProcesses(); const i = $("#procSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); });
   }
-  if (t.id === "txnSearch") { state.txnQuery = t.value; debounce("txn", async () => { await loadCaseTab(); tabTransactions(); const i = $("#txnSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 400); }
-  if (t.id === "artSearch") { state.artQuery = t.value; debounce("art", async () => { await loadCaseTab(); tabArtefacts(); const i = $("#artSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 400); }
-  if (t.id === "detSearch") { state.detQuery = t.value; debounce("det", async () => { await loadCaseTab(); tabLogs(); const i = $("#detSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 400); }
-  if (t.id === "tlSearch") { state.tlQuery = t.value; debounce("tl", async () => { await loadCaseTab(); tabTimeline(); const i = $("#tlSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 400); }
+  if (t.id === "txnSearch") { state.txnQuery = t.value; debounce("txn", () => refreshTab("transactions", tabTransactions, "txnSearch"), 400); }
+  if (t.id === "artSearch") { state.artQuery = t.value; debounce("art", () => refreshTab("artefacts", tabArtefacts, "artSearch"), 400); }
+  if (t.id === "detSearch") { state.detQuery = t.value; debounce("det", () => refreshTab("logs", tabLogs, "detSearch"), 400); }
+  if (t.id === "tlSearch") { state.tlQuery = t.value; debounce("tl", () => refreshTab("timeline", tabTimeline, "tlSearch"), 400); }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeDrawer(); } });
 

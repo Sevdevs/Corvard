@@ -12,7 +12,7 @@ from ..config import get_settings
 from ..db import session_scope
 from ..evidence import stored_path
 from ..models import EvidenceItem
-from . import rules
+from . import reviews, rules
 from . import volatility as vol
 from .models import Finding, MemConnection, MemInjection, MemProcess, TimelineEvent
 
@@ -209,6 +209,7 @@ def run_memory_analysis(job_id: str, evidence_id: str) -> dict:
         timeline = build_timeline(processes, connections, findings, info)
 
         with session_scope() as s:
+            earlier = reviews.remember(s, evidence_id)
             for model in (MemProcess, MemConnection, MemInjection, TimelineEvent, Finding):
                 s.execute(delete(model).where(model.evidence_id == evidence_id))
             base = {"case_id": case_id, "evidence_id": evidence_id}
@@ -217,6 +218,7 @@ def run_memory_analysis(job_id: str, evidence_id: str) -> dict:
             s.add_all(MemInjection(**base, **j) for j in injections)
             s.add_all(Finding(**base, source="memory", **f) for f in findings)
             s.add_all(TimelineEvent(**base, **e) for e in timeline)
+            kept = reviews.restore(s, evidence_id, earlier)
             item = s.get(EvidenceItem, evidence_id)
             item.meta = {**(item.meta or {}), "memory": {
                 "os": info, "volatility": version, "plugins": used, "warnings": warnings,
@@ -227,7 +229,8 @@ def run_memory_analysis(job_id: str, evidence_id: str) -> dict:
                          details=f"{label}: Volatility {version or '?'}; {len(processes)} processes, "
                                  f"{len(connections)} connections, {len(injections)} injected regions; findings "
                                  + ", ".join(f"{k}:{v}" for k, v in tiers.items())
-                                 + (f"; {len(warnings)} plugin warning(s)" if warnings else ""))
+                                 + (f"; {len(warnings)} plugin warning(s)" if warnings else "")
+                                 + reviews.note(kept, earlier))
         integrity.record_artifacts(job_id, evidence_id, case_id, artifacts)
         integrity.seal_pending()
         jobs.finish(job_id, f"{len(findings)} finding(s)")

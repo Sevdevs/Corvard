@@ -92,7 +92,7 @@ def test_web_engines_emit_auth_headers(tmp_path, engine_id):
 def test_gowitness_uses_its_own_header_flag(tmp_path):
     c = ctx(tmp_path, auth_headers=["Cookie: s=1"])
     cmd = get_engine("gowitness").build_command(c, Path("gowitness"))
-    assert "--header" in cmd and "Cookie: s=1" in cmd
+    assert cmd[cmd.index("Cookie: s=1") - 1] == "--chrome-header"  # checked against gowitness 3.2.2
     assert "-H" not in cmd
 
 

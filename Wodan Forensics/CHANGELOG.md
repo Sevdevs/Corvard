@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0.dev15 — full check
+
+- **Your reviews survive a new analysis.** Re-analyse, adding a BitLocker key or adding an employee list used to replace the findings and lose every decision and note on them. They are carried over to the same finding, and the chain of custody says how many.
+- **Odd values in evidence no longer stop an analysis.** Zero bytes, damaged characters, over-long names and impossible numbers (common in memory images) are stored in a safe form; the tool's raw output is kept unchanged.
+- Switching tabs right after typing in a search box no longer draws the old tab's results over the new one.
+- The dashboard's findings count open cases only, as it says.
+- A request with an unusable value gets a clear answer instead of an internal error.
+
 ## 3.0.0.dev14 — review fixes
 
 - **Other websites can't reach the API**, not even with a plain link or image: the browser's `Sec-Fetch-Site` header must say the request comes from Wodan's own page (or a typed address). Before, a page elsewhere could load a report link in the background, building a report and writing "report generated / issued" into the chain of custody.

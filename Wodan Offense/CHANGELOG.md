@@ -1,5 +1,35 @@
 # Changelog
 
+## 2.14.0 (build 26.12.22.1)
+
+A full check of Offense with the real scanners, PostgreSQL and a browser.
+
+- **A scan waiting in the queue is no longer marked interrupted after 5 minutes.**
+  It waits as long as it needs. If its place in the queue is lost, it is queued
+  again by itself.
+- **A scan is no longer marked interrupted while a tool works quietly** for more
+  than 5 minutes.
+- **Screenshots work again.** gowitness saves JPEG files unless told otherwise and
+  Wodan only looked for PNG, so none ever reached a finding or a report. Scans
+  with a login also failed, because gowitness calls its header option
+  `--chrome-header`. Screenshots now fit the page in the Word report.
+- **Settings in `.env` reach the app.** Notifications (Slack, webhook, email, Jira,
+  Azure DevOps), report branding and limits could not be switched on before. A
+  logo goes in the new `branding` folder.
+- **Triaging an issue removes it from the list** even if older scans saw it too.
+  The dashboard counts each issue once.
+- **Every finding opens**, also from an older scan.
+- **Rescan** keeps the login details and asks again before intrusive templates.
+- **Changes tab and Re-test report**: what is new, fixed and still open since the
+  previous scan. An issue only counts as fixed if the tool that found it ran again.
+- Schedules can be paused (the switch had no clickable area) and deleting one no
+  longer shows an error.
+- The Exploit page says when Metasploit or ZAP isn't installed and how to add
+  them, and shows results without a reload.
+- One unusual character in a tool's output no longer loses all of its results,
+  and a tool that fails always says why.
+- Opening the New scan form a second time no longer mixes in the first form's tools.
+
 ## 2.13.4 (build 26.12.14.3)
 
 - Reports without a company logo show the Wodan "W" in their brand mark,

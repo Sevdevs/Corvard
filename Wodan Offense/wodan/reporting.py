@@ -91,7 +91,9 @@ def _screenshots(screenshot_dir: str | None) -> list[Path]:
     if not screenshot_dir:
         return []
     d = Path(screenshot_dir)
-    return sorted(d.glob("*.png"))[:30] if d.is_dir() else []
+    if not d.is_dir():
+        return []
+    return sorted(p for p in d.iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg"))[:30]
 
 
 # ---- HTML ---------------------------------------------------------------
@@ -250,7 +252,7 @@ def build_html(data: dict) -> str:
     for p in _screenshots((data.get("outputs") or {}).get("screenshot_dir")):
         try:
             b64 = base64.b64encode(p.read_bytes()).decode()
-            shots += f'<figure><img src="data:image/png;base64,{b64}"><figcaption>{e(p.name)}</figcaption></figure>'
+            shots += f'<figure><img src="data:image/{"png" if p.suffix.lower() == ".png" else "jpeg"};base64,{b64}"><figcaption>{e(p.name)}</figcaption></figure>'
         except OSError:
             continue
 
@@ -357,6 +359,11 @@ def build_retest_html(data: dict) -> str:
     baseline = (f'previous scan {e(prev["id"][:8])} on {e(_fmt(prev.get("finished_at") or prev.get("created_at")))}'
                 if prev else "no previous scan — every current finding is new")
 
+    skipped = diff.get("not_retested") or {"total": 0, "engines": []}
+    unchecked = (f'<h2>Not checked this time</h2><p>{skipped["total"]} earlier finding(s) came from tools that did not '
+                 f'run to the end in this scan ({e(", ".join(skipped["engines"]))}). They are not counted as fixed; '
+                 'run those tools again to confirm them.</p>' if skipped["total"] else "")
+
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>{e(brand["company"])} re-test — {e(scan.get("target", ""))}</title>
 <style>
@@ -397,6 +404,7 @@ def build_retest_html(data: dict) -> str:
 {section("New findings", diff.get("new") or [], "No new findings since the previous scan.")}
 {section("Still open", diff.get("still_open") or [], "Nothing carried over from the previous scan.")}
 {section("Fixed since last scan", diff.get("fixed") or [], "No previously reported findings were resolved.")}
+{unchecked}
 {_integrity_html(data, e)}
 
 <p class="muted" style="margin-top:40px;font-size:11px;border-top:1px solid var(--line);padding-top:10px">
@@ -551,7 +559,7 @@ def build_docx(data: dict) -> bytes:
 
     for shot in _screenshots((data.get("outputs") or {}).get("screenshot_dir")):
         try:
-            doc.add_picture(str(shot))
+            doc.add_picture(str(shot), width=Inches(6.2))
         except Exception:
             continue
 

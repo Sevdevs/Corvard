@@ -11,7 +11,7 @@ from ..config import get_settings
 from ..db import session_scope
 from ..evidence import stored_path
 from ..models import EvidenceItem
-from . import fraud
+from . import fraud, reviews
 from .models import Finding, TimelineEvent, Transaction
 
 
@@ -59,6 +59,7 @@ def run_fraud_analysis(job_id: str, evidence_id: str) -> dict:
         report.write_text(json.dumps({"mapping": mapping, "summary": summary, "findings": found}, default=str, indent=1),
                           encoding="utf-8")
         with session_scope() as s:
+            earlier = reviews.remember(s, evidence_id)
             for model in (Transaction, TimelineEvent, Finding):
                 s.execute(delete(model).where(model.evidence_id == evidence_id))
             base = {"case_id": case_id, "evidence_id": evidence_id}
@@ -67,6 +68,7 @@ def run_fraud_analysis(job_id: str, evidence_id: str) -> dict:
                       for t in txns)
             s.add_all(Finding(**base, source="fraud", **f) for f in found)
             s.add_all(TimelineEvent(**base, **e) for e in events)
+            kept = reviews.restore(s, evidence_id, earlier)
             item = s.get(EvidenceItem, evidence_id)
             item.meta = {**(item.meta or {}), "fraud": {
                 **{k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in summary.items()},
@@ -77,7 +79,8 @@ def run_fraud_analysis(job_id: str, evidence_id: str) -> dict:
                          details=f"{label}: {len(txns)} transactions, {summary['payees']} payees, total paid "
                                  f"{fraud._money(summary['total_paid'])}; {len(flags)} flagged; findings "
                                  + ", ".join(f"{t}:{tiers.get(t, 0)}" for t in ("P1", "P2", "P3", "P4"))
-                                 + (f"; checked against {len(employees)} employee account(s)" if employees else ""))
+                                 + (f"; checked against {len(employees)} employee account(s)" if employees else "")
+                                 + reviews.note(kept, earlier))
         integrity.record_artifacts(job_id, evidence_id, case_id, [(report, "wodan fraud tests")])
         integrity.seal_pending()
         jobs.finish(job_id, f"{len(found)} finding(s); {len(flags)} of {len(txns)} transactions flagged")

@@ -38,15 +38,15 @@ class GowitnessEngine(Engine):
         # gowitness v3: scan a file of URLs, write screenshots to a folder.
         return [
             str(exe), "scan", "file", "-f", str(infile),
-            "--screenshot-path", str(shots),
+            "--screenshot-path", str(shots), "--screenshot-format", "png",
             "--timeout", "15", "--write-none",
-            *ctx.header_args("--header"),
+            *ctx.header_args("--chrome-header"),
         ]
 
     def parse_results(self, ctx: EngineContext) -> EngineResult:
         result = EngineResult()
         shots = self.shots_dir(ctx)
-        pngs = sorted(shots.glob("*.png")) if shots.is_dir() else []
+        pngs = sorted(p for p in shots.iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg")) if shots.is_dir() else []
         if pngs:
             result.findings.append(FindingData(
                 title=f"{len(pngs)} screenshot{'s' if len(pngs) != 1 else ''} captured",

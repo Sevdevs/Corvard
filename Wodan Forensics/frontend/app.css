@@ -201,7 +201,7 @@ textarea.input { resize: vertical; min-height: 70px; }
 .check input { accent-color: var(--primary); width: 16px; height: 16px; }
 
 /* toggle switch */
-.switch { position: relative; width: 36px; height: 20px; flex: none; }
+.switch { position: relative; display: inline-block; width: 36px; height: 20px; flex: none; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
 .switch span { position: absolute; inset: 0; border-radius: 20px; background: var(--surface-3); transition: background 0.2s var(--ease); cursor: pointer; }
 .switch span::before {

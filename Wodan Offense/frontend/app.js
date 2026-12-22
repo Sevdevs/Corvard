@@ -146,6 +146,7 @@ async function api(path, opts = {}) {
     init.body = JSON.stringify(opts.body);
   }
   const res = await fetch(`/api${path}`, init);
+  if (res.status === 204) return null;  // done, nothing to say (a deleted schedule)
   const type = res.headers.get("content-type") || "";
   const data = type.includes("json") ? await res.json() : await res.text();
   if (!res.ok) {
@@ -204,7 +205,7 @@ function go(page) {
   renderNav();
   renderTopActions();
   RENDER[page]();
-  LOAD[page] && LOAD[page]();
+  LOAD[page] && LOAD[page]().catch(e => toast(e.message, "bad"));
   $("#content").scrollTop = 0;
 }
 
@@ -255,10 +256,11 @@ const LOAD = {
     state.exploit = plan;
     state.exploitRuns = runs;
     renderExploit();
+    watchExploits();
   },
   report: async () => { await loadScans(); renderReport(); },
   schedules: async () => { await Promise.all([loadSchedules(), loadEngines()]); renderSchedules(); },
-  queue: async () => { state.queue = await api("/queue"); renderQueue(); },
+  queue: async () => { state.queue = await api("/queue"); renderQueue(); watchExploits(); },
   settings: async () => { const [st] = await Promise.all([api("/settings"), loadIntel(), loadIntegrity()]); state.settings = st; renderSettings(); },
 };
 
@@ -533,7 +535,7 @@ function renderTools() {
   el.innerHTML = `
     ${missing.length ? `<div class="card" style="margin-bottom:16px;border-color:color-mix(in srgb,var(--warning) 40%,transparent)">
       <div class="card-title" style="color:var(--warning)">${ICON.info}${missing.length} tool${missing.length > 1 ? "s" : ""} not installed</div>
-      <div class="muted">Run <code>install_tools.ps1</code> in the Wodan folder to download subfinder, httpx, Nuclei and ffuf (checksums verified) into <code>tools\\</code>. Nmap is installed separately from nmap.org because it includes the Npcap driver.</div>
+      <div class="muted">The tools are part of Offense and are installed when Wodan builds it. If one is missing, the build was interrupted: stop Wodan from Wodan Home, connect to the internet and open <b>Wodan.exe</b> again.</div>
     </div>` : ""}
     <div class="engine-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${state.engines.map(e => `
       <div class="card" style="display:flex;flex-direction:column;gap:8px">
@@ -591,7 +593,10 @@ function renderExploit() {
       ${ICON.shieldOk}
       <div><b>Operator-driven by design.</b> <span class="muted">Wodan suggests which tool and module fits each confirmed finding; you review and launch it yourself, by hand. Each action runs only against that finding's own in-scope target, is re-checked against the engagement when it fires, and is logged. Nothing is exploited automatically.</span></div>
     </div>
-    <div class="toolbar">${scanPicker}<span class="hint">Launch an action and its verdict appears below. Intrusive actions ask you to confirm first.</span></div>
+    ${data.plan.length && data.tools && Object.values(data.tools).some(v => !v) ? `<div class="card" style="margin-bottom:16px;border-color:color-mix(in srgb,var(--warning) 40%,transparent)">
+      <div class="card-title" style="color:var(--warning)">${ICON.info}${[["metasploit", "Metasploit"], ["zap", "OWASP ZAP"]].filter(([k]) => data.tools[k] === false).map(([, n]) => n).join(" and ")} not installed</div>
+      <div class="muted">They are optional because of their size (about 3 GB). To add them: in the <b>Wodan Offense</b> folder, create a text file named <code>.env</code> with the line <code>WODAN_INSTALL_EXPLOIT_TOOLS=true</code>, then stop Wodan from Wodan Home and open <b>Wodan.exe</b> again. The next start takes longer while they download.</div></div>` : ""}
+    <div class="toolbar">${scanPicker}<span class="hint">Launch an action and its verdict appears under Recent actions. Intrusive actions ask you to confirm first.</span></div>
     ${runs.length ? `<div class="card" style="margin-bottom:16px"><div class="card-title">Recent actions</div>
       ${runs.slice(0, 12).map(r => `<div class="row" style="padding:8px 0;gap:12px;border-bottom:1px solid var(--border)">
         <div class="engine-icon" style="width:30px;height:30px">${ICON[r.tool] || ICON.exploit}</div>
@@ -606,14 +611,15 @@ function renderExploit() {
         <div class="row" style="margin-bottom:8px">${sevBadge(r.severity)}<b>${esc(r.title)}</b><span style="flex:1"></span><span class="cell-sub mono">${esc(r.target)}</span></div>
         ${r.matched_at ? `<div class="cell-sub mono" style="margin-bottom:8px">${esc(r.matched_at)}</div>` : ""}
         <div class="runs">${r.suggestions.map((sg, i) => {
-          const canLaunch = launchable && (sg.tool === "zap" || sg.tool === "metasploit");
+          const missing = data.tools && data.tools[sg.tool] === false;
+          const canLaunch = launchable && (sg.tool === "zap" || sg.tool === "metasploit") && !missing;
           return `<div class="run" style="display:flex;align-items:center;gap:12px">
             <div class="engine-icon" style="width:30px;height:30px">${ICON[sg.tool] || ICON.exploit}</div>
             <div style="flex:1;min-width:0"><b>${esc(sg.tool)}</b> <span class="mono cell-sub">${esc(sg.action)}</span><div class="cell-sub">${esc(sg.detail)}</div></div>
             ${riskBadge(sg.risk)}
             ${canLaunch
               ? `<button class="btn btn-sm" data-launch="${r.finding_id}" data-sgidx="${i}" data-risk="${esc(sg.risk)}" data-sgtool="${esc(sg.tool)}" data-sgaction="${esc(sg.action)}">${ICON.play}Launch</button>`
-              : `<button class="btn btn-sm" disabled title="Informational suggestion">—</button>`}
+              : `<button class="btn btn-sm" disabled title="${missing ? "This tool isn't installed" : "Informational suggestion"}">${missing ? "Not installed" : "—"}</button>`}
           </div>`;
         }).join("")}</div>
       </div>`).join("")
@@ -625,7 +631,7 @@ function renderReport() {
   const el = $("#page-report");
   const done = state.scans.filter(s => ["completed", "partial"].includes(s.status));
   el.innerHTML = `
-    <div class="card" style="margin-bottom:16px"><div class="muted">Generate a client-ready report from a completed scan. The HTML opens in a tab (print to PDF from there); the Word version is editable before you send it.</div></div>
+    <div class="card" style="margin-bottom:16px"><div class="muted">Generate a client-ready report from a completed scan. The HTML opens in a tab (print to PDF from there); the Word version is editable before you send it. Once a target has been scanned more than once, <b>Re-test</b> shows what is new, fixed and still open since the scan before.</div></div>
     ${done.length ? `<div class="table-wrap"><table>
       <thead><tr><th>Target</th><th>Scan</th><th>Findings</th><th>Finished</th><th>Report</th></tr></thead>
       <tbody>${done.map(s => `<tr>
@@ -636,6 +642,8 @@ function renderReport() {
         <td class="row">
           <a class="btn btn-sm" href="/api/scans/${esc(s.id)}/report?format=html" target="_blank" rel="noopener">${ICON.report}HTML</a>
           <a class="btn btn-sm" href="/api/scans/${esc(s.id)}/report?format=docx">${ICON.download}Word</a>
+          ${done.some(o => o.id !== s.id && o.target === s.target && o.engagement_id === s.engagement_id && o.created_at < s.created_at)
+            ? `<a class="btn btn-sm" href="/api/scans/${esc(s.id)}/report?format=retest" target="_blank" rel="noopener" title="What is new, fixed and still open since the previous scan of this target">${ICON.refresh}Re-test</a>` : ""}
         </td></tr>`).join("")}</tbody></table></div>`
     : `<div class="card">${emptyState("report", "No completed scans yet", "Finish a scan and it'll be available here to turn into a report.")}</div>`}`;
 }
@@ -733,6 +741,10 @@ async function openNewSchedule() {
     const preset = e.target.closest("[data-schedpreset]");
     if (preset) { chosen.clear(); PRESETS[preset.dataset.schedpreset].forEach(id => chosen.add(id)); refresh(); }
   });
+  m.addEventListener("keydown", e => {
+    const card = e.target.closest("[data-schedengine]");
+    if (card && (e.key === " " || e.key === "Enter")) { e.preventDefault(); card.click(); }
+  });
   m.addEventListener("input", refresh);
   $("#scheduleForm").addEventListener("submit", async ev => {
     ev.preventDefault();
@@ -801,7 +813,7 @@ function renderSettings() {
     <div class="grid grid-2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
       <div class="card">
         <div class="card-title">${ICON.bell}Integrations</div>
-        <div class="muted" style="margin-bottom:8px">A finished scan notifies every configured sink. Jira and Azure DevOps open one ticket per finding at or above the threshold below. These are set via <code>WODAN_*</code> environment variables (secrets never appear here).</div>
+        <div class="muted" style="margin-bottom:8px">A finished scan notifies every configured sink. Jira and Azure DevOps open one ticket per finding at or above the threshold below. Set them in a text file named <code>.env</code> in the <b>Wodan Offense</b> folder (<code>.env.example</code> there lists every setting), then restart Wodan. Secrets never appear here.</div>
         ${Object.keys(label).map(k => svc(intg[k], label[k])).join("")}
         <div class="row" style="margin-top:12px"><button class="btn ${anyOn ? "btn-primary" : ""}" id="testIntegrations2" ${anyOn ? "" : "disabled"}>${ICON.bell}Send test notification</button>
           ${anyOn ? "" : `<span class="hint">Configure at least one integration first.</span>`}</div>
@@ -893,7 +905,10 @@ const RENDER = {
 
 /* ---- modal & drawer ----------------------------------------------------- */
 function openModal(html, narrow = false) {
-  const m = $("#modal");
+  // A fresh element every time: the scan and schedule forms listen on it, and
+  // listeners left from an earlier form would act on this one too.
+  const old = $("#modal"), m = old.cloneNode(false);
+  old.replaceWith(m);
   m.className = `modal ${narrow ? "narrow" : ""}`;
   m.innerHTML = html;
   $("#modalBackdrop").classList.add("open");
@@ -939,7 +954,7 @@ function renderScanDrawer(scan) {
   const top = `
       <div class="progress ${progressClass(scan.status)}" style="margin-bottom:6px"><i style="width:${scan.status === "completed" ? 100 : scan.progress}%"></i></div>
       ${scan.error && !isActive ? `<div class="cell-sub" style="margin-bottom:10px">${esc(scan.error)}</div>` : ""}
-      <div class="tabs">${["overview", "findings", "logs"].map(t => `<button class="tab ${d.tab === t ? "active" : ""}" data-tab="${t}">${t[0].toUpperCase() + t.slice(1)}${t === "findings" ? ` (${scan.findings_count || 0})` : ""}</button>`).join("")}</div>`;
+      <div class="tabs">${["overview", "findings", ...(isActive ? [] : ["changes"]), "logs"].map(t => `<button class="tab ${d.tab === t ? "active" : ""}" data-tab="${t}">${t[0].toUpperCase() + t.slice(1)}${t === "findings" ? ` (${scan.findings_count || 0})` : ""}</button>`).join("")}</div>`;
   // Patch the open drawer in place rather than rebuilding it, so live
   // updates don't reset the log viewer's scroll or re-fetch findings.
   const inPlace = $("#drawer").classList.contains("open") && $("#scanHead") && d.scan && d.scan.id === scan.id;
@@ -956,6 +971,10 @@ function renderScanDrawer(scan) {
       d.rendered = "findings";
       renderScanFindings(scan.id);
     }
+    return;
+  }
+  if (d.tab === "changes") {
+    if (!inPlace || d.rendered !== "changes") { d.rendered = "changes"; renderChanges(scan.id); }
     return;
   }
   if (d.tab === "logs") {
@@ -996,6 +1015,25 @@ async function renderScanFindings(scanId) {
     : emptyState("findings", "No findings for this scan", "");
 }
 
+async function renderChanges(scanId) {
+  $("#drawerTab").innerHTML = '<div class="skeleton"></div>';
+  let r;
+  try { r = await api(`/scans/${encodeURIComponent(scanId)}/diff`); } catch (e) { toast(e.message, "bad"); return; }
+  if (!state.drawer || state.drawer.id !== scanId || state.drawer.tab !== "changes") return;
+  if (!r.previous_scan) {
+    $("#drawerTab").innerHTML = emptyState("scans", "Nothing to compare with yet", "This is the first finished scan of this target. Rescan it later to see what is new, fixed or still open.");
+    return;
+  }
+  const list = (title, rows, empty) => `<div class="section-title">${title} (${rows.length})</div>${rows.length
+    ? `<div class="table-wrap"><table><tbody>${rows.map(f => `<tr class="clickable" data-finding="${f.id}"><td style="width:100px">${sevBadge(f.severity)}</td>
+      <td><div class="cell-title" style="max-width:420px">${esc(f.title)}</div><div class="cell-sub">${esc(f.matched_at || f.target)} · ${esc(engineName(f.engine))}</div></td></tr>`).join("")}</tbody></table></div>`
+    : `<div class="hint">${empty}</div>`}`;
+  $("#drawerTab").innerHTML = `
+    <div class="hint" style="margin-bottom:8px">Compared with the scan of ${esc(when(r.previous_scan.finished_at || r.previous_scan.created_at))}. <a href="#" data-openscan="${esc(r.previous_scan.id)}">Open that scan</a></div>
+    ${r.not_retested.total ? `<div class="warn-box" style="margin-bottom:8px">${r.not_retested.total} earlier finding${r.not_retested.total === 1 ? " was" : "s were"} not checked this time, because ${esc(r.not_retested.engines.map(engineName).join(", "))} didn't run to the end in this scan. ${r.not_retested.total === 1 ? "It is" : "They are"} not counted as fixed.</div>` : ""}
+    ${list("New", r.new, "Nothing new.")}${list("Fixed", r.fixed, "Nothing has gone away.")}${list("Still open", r.still_open, "Nothing from before is still open.")}`;
+}
+
 function renderLogsTab(scan) {
   const runs = scan.runs.filter(r => r.started_at);
   if (!runs.length) { $("#drawerTab").innerHTML = emptyState("audit", "No output yet", "Console output appears once a tool starts."); return; }
@@ -1027,9 +1065,8 @@ async function refreshLog() {
 
 /* ---- finding detail ----------------------------------------------------- */
 async function openFinding(id) {
-  const rows = state.findings.find(f => f.id === id) ? state.findings : await api(`/findings?limit=5000`);
-  const f = rows.find(x => x.id === id);
-  if (!f) return;
+  let f;
+  try { f = await api(`/findings/${id}`); } catch (e) { toast(e.message, "bad"); return; }
   state.drawer = { type: "finding", id };
   openDrawer(`
     <div class="drawer-head"><div style="flex:1;min-width:0"><h2>${esc(f.title)}</h2>
@@ -1256,6 +1293,27 @@ async function openNewScan(prefill = "") {
 }
 
 /* ---- live updates ------------------------------------------------------- */
+// Redraw a page without taking the cursor, or what was just typed, from a box.
+function keepTyping(id, render) {
+  const el = document.getElementById(id);
+  const typing = el && document.activeElement === el;
+  const value = typing ? el.value : "", at = typing ? el.selectionStart : 0;
+  render();
+  if (!typing) return;
+  const now = document.getElementById(id);
+  if (now) { now.value = value; now.focus(); now.setSelectionRange(at, at); }
+}
+
+// Exploit actions aren't part of the scan stream: while one is running, keep
+// the pages that show it up to date.
+let exploitTimer = null;
+function watchExploits() {
+  clearTimeout(exploitTimer);
+  const active = state.page === "exploit" ? (state.exploitRuns || []).some(r => ACTIVE.includes(r.status))
+    : state.page === "queue" ? !!(state.queue && state.queue.exploit_active.length) : false;
+  if (active) exploitTimer = setTimeout(() => { if (LOAD[state.page]) LOAD[state.page]().catch(() => watchExploits()); }, 3000);
+}
+
 function onScans(scans) {
   const before = new Map(state.scans.map(s => [s.id, s.status]));
   state.scans = scans;
@@ -1269,7 +1327,7 @@ function onScans(scans) {
     }
   }
   if (state.page === "dashboard") renderDashboard();
-  if (state.page === "scans") renderScans();
+  if (state.page === "scans") keepTyping("scanSearch", renderScans);
   if (state.page === "queue") LOAD.queue();
   if (state.drawer && state.drawer.type === "scan") {
     const cur = scans.find(s => s.id === state.drawer.id);
@@ -1417,11 +1475,15 @@ document.addEventListener("click", async e => {
   if (rescan) {
     const s = state.drawer && state.drawer.scan;
     if (!s) return;
+    const intrusive = !!(s.options && s.options.nuclei && s.options.nuclei.include_intrusive);
+    if (intrusive && !confirm("This scan includes intrusive templates, which can disrupt the target or lock accounts.\n\nRun it again only if you still have explicit permission for intrusive testing.")) return;
+    rescan.disabled = true;
     try {
-      const scan = await api("/scans", { method: "POST", body: { target: s.target, engines: s.engines, options: s.options } });
+      const scan = await api(`/scans/${s.id}/rescan`, { method: "POST", body: { acknowledge_intrusive: intrusive } });
       toast("Rescan queued");
+      await loadScans();
       openScan(scan.id);
-    } catch (err) { toast(err.message, "bad"); }
+    } catch (err) { toast(err.message, "bad"); rescan.disabled = false; }
     return;
   }
   const scanEl = t.closest("[data-scan]");
@@ -1524,9 +1586,9 @@ const debounced = {};
 function debounce(key, fn, ms = 300) { clearTimeout(debounced[key]); debounced[key] = setTimeout(fn, ms); }
 document.addEventListener("input", e => {
   const t = e.target;
-  if (t.id === "ffQuery") debounce("ff", () => { state.ff.q = t.value.trim(); LOAD.findings().then(() => { const el = $("#ffQuery"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); });
-  if (t.id === "scanSearch") debounce("ss", () => { state.scanQuery = t.value; renderScans(); const el = $("#scanSearch"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 150);
-  if (t.id === "assetSearch") debounce("as", () => { state.assetQuery = t.value.trim(); LOAD.assets().then(() => { const el = $("#assetSearch"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); });
+  if (t.id === "ffQuery") debounce("ff", () => { state.ff.q = t.value.trim(); state.selected.clear(); LOAD.findings().then(() => { const el = $("#ffQuery"); if (!el || state.page !== "findings") return; el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); });
+  if (t.id === "scanSearch") debounce("ss", () => { state.scanQuery = t.value; if (state.page !== "scans") return; renderScans(); const el = $("#scanSearch"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 150);
+  if (t.id === "assetSearch") debounce("as", () => { state.assetQuery = t.value.trim(); LOAD.assets().then(() => { const el = $("#assetSearch"); if (!el || state.page !== "assets") return; el.focus(); el.setSelectionRange(el.value.length, el.value.length); }); });
 });
 
 document.addEventListener("keydown", e => {

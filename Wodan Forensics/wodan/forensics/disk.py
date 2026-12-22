@@ -14,7 +14,7 @@ from ..config import get_settings
 from ..db import session_scope
 from ..evidence import stored_path
 from ..models import EvidenceItem
-from . import artefacts, dissect, hayabusa
+from . import artefacts, dissect, hayabusa, reviews
 from .logs import logs_meta, scan_logs
 from .models import Finding, LogDetection, SystemArtefact, TimelineEvent
 
@@ -123,6 +123,7 @@ def run_target_analysis(job_id: str, evidence_id: str) -> dict:
         events = artefacts.timeline(rows)
 
         with session_scope() as s:
+            earlier = reviews.remember(s, evidence_id)
             for model in (SystemArtefact, LogDetection, TimelineEvent, Finding):
                 s.execute(delete(model).where(model.evidence_id == evidence_id))
             base = {"case_id": case_id, "evidence_id": evidence_id}
@@ -133,6 +134,7 @@ def run_target_analysis(job_id: str, evidence_id: str) -> dict:
                 s.add_all(LogDetection(**base, **d) for d in scan["kept"])
                 s.add_all(Finding(**base, source="logs", **f) for f in scan["findings"])
                 s.add_all(TimelineEvent(**base, **e) for e in scan["events"])
+            kept = reviews.restore(s, evidence_id, earlier)
             item = s.get(EvidenceItem, evidence_id)
             meta = {**(item.meta or {}), "system": {
                 **system, "dissect": ver, "evidence_type": kind, "artefacts": counts,
@@ -153,7 +155,8 @@ def run_target_analysis(job_id: str, evidence_id: str) -> dict:
                                  f"{system.get('os_version') or 'Windows'}; {len(rows)} artefacts from "
                                  f"{len(counts)} sources, {len(evtx)} event log(s); findings "
                                  + ", ".join(f"{t}:{tiers.get(t, 0)}" for t in ("P1", "P2", "P3", "P4"))
-                                 + (f"; {len(warnings)} warning(s)" if warnings else ""))
+                                 + (f"; {len(warnings)} warning(s)" if warnings else "")
+                                 + reviews.note(kept, earlier))
         integrity.record_artifacts(job_id, evidence_id, case_id, raw)
         integrity.seal_pending()
         shutil.rmtree(logs_dir, ignore_errors=True)  # copies; the sealed original stays in the store

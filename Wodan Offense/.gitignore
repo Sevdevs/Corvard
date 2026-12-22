@@ -31,3 +31,7 @@ Thumbs.db
 Releases/
 Demo/
 Archive/
+
+# Your report logo
+branding/*
+!branding/README.txt

@@ -248,7 +248,7 @@ function render() {
       <div class="tile">${ICONS[a.icon] || ICONS.default}</div>
       <div class="name">${esc(a.name)}</div>
       ${a.description ? `<div class="desc">${esc(a.description)}</div>` : ""}
-      <div class="status"><span class="dot"></span>${LABEL[st] || st}</div></a>${retry}</div>`;
+      <div class="status"><span class="dot"></span><span>${LABEL[st] || st}${st === "failed" && a.status.why ? ": " + esc(a.status.why) : ""}</span></div></a>${retry}</div>`;
   }).join("");
   if (html !== lastRender) { $("#grid").innerHTML = html; lastRender = html; }
   const log = S.log || [], bad = log.filter(l => l.level === "bad").length;
@@ -446,7 +446,7 @@ async function doStop() {
 }
 
 /* ---- collect ------------------------------------------------------------- */
-function openDialog(html) { $("#dlgBody").innerHTML = html; const d = $("#dlg"); if (!d.open) d.showModal(); }
+function openDialog(html) { $("#dlgBody").innerHTML = html; const d = $("#dlg"); if (!d.open) d.showModal(); openDialog.at = Date.now(); }
 function closeDialog() { $("#dlg").close(); }
 const remembered = k => { try { return localStorage.getItem("wodan-collect-" + k) || ""; } catch (e) { return ""; } };
 const remember = (k, v) => { try { localStorage.setItem("wodan-collect-" + k, v); } catch (e) {} };
@@ -546,12 +546,14 @@ document.addEventListener("click", async e => {
       e.preventDefault();
       toast(a.status.state === "starting" ? `${a.name} is still starting, one moment…`
         : a.status.state === "failed" ? `${a.name} didn't start: ${a.status.why || "see Activity below"}.`
-        : `${a.name} isn't running. Stop Wodan and open Wodan.exe again to restart it.`);
+        : `${a.name} isn't running. Choose Start again under it.`);
     }
     return;
   }
   const ua = t.closest("[data-upd]");
   if (ua) { if (ua.closest("dialog")) closeDialog(); return updAction(ua.dataset.upd); }
+  // The second half of a double-click must not confirm a dialog that has just appeared.
+  if (t.closest("#updYes, #restoreYes, #stopYes") && Date.now() - openDialog.at < 500) return;
   if (t.closest("#updYes")) return doUpdate(t.closest("#updYes"));
   if (t.closest("#restoreYes")) return doRestore(t.closest("#restoreYes"));
   if (t.closest("#goBack")) return confirmRestore();

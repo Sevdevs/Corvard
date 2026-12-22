@@ -16,7 +16,7 @@ TOOLS = TMP / "tools"
 TOOLS.mkdir()
 
 os.environ.update(
-    WODAN_DATABASE_URL=f"sqlite:///{TMP / 'wodan.db'}",
+    WODAN_DATABASE_URL=os.environ.get("WODAN_TEST_DATABASE_URL", f"sqlite:///{TMP / 'wodan.db'}"),
     WODAN_DATA_DIR=str(TMP / "data"),
     WODAN_TOOLS_DIR=str(TOOLS),
     WODAN_TASK_ALWAYS_EAGER="true",

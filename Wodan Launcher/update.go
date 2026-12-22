@@ -718,7 +718,9 @@ func CleanLeftovers(rec *UpdateRecord, updatesDir string) {
 	keep := filepath.Base(rec.Backup)
 	var old []string
 	for _, e := range entries {
-		if e.IsDir() && strings.HasPrefix(e.Name(), "backup-") && e.Name() != keep {
+		// Backups older than the last one, and downloads of versions that were
+		// never installed or no longer matter.
+		if e.IsDir() && e.Name() != keep && (strings.HasPrefix(e.Name(), "backup-") || semverRE.MatchString(e.Name())) {
 			old = append(old, e.Name())
 		}
 	}

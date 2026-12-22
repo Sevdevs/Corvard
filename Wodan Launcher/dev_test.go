@@ -20,7 +20,7 @@ func TestDevServer(t *testing.T) {
 	if secs <= 0 {
 		t.Skip("set WODAN_DEV=<seconds> to run")
 	}
-	home := App{ID: "home", Role: "home", Version: "1.1.0", dir: filepath.Join("..", "home")}
+	home := App{ID: "home", Role: "home", Version: "1.1.0", dir: filepath.Join("..", "Wodan Home")}
 	mods := []App{
 		{ID: "forensics", Name: "Forensics", Description: "Cases, evidence and memory analysis", Icon: "forensics", URL: "http://127.0.0.1:8770/", Version: "3.0.0.dev13"},
 		{ID: "offense", Name: "Offense", Description: "Authorised pentesting and reporting", Icon: "offense", URL: "http://127.0.0.1:8765/", Version: "2.13.2"},

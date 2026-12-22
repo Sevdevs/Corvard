@@ -14,7 +14,7 @@ from ..config import get_settings
 from ..db import session_scope
 from ..evidence import stored_path
 from ..models import EvidenceItem
-from . import hayabusa
+from . import hayabusa, reviews
 from .models import Finding, LogDetection, TimelineEvent
 
 
@@ -112,12 +112,14 @@ def run_logs_analysis(job_id: str, evidence_id: str) -> dict:
             scan["version"], scan["output"], scan["detections"], scan["kept"], scan["findings"], scan["events"])
 
         with session_scope() as s:
+            earlier = reviews.remember(s, evidence_id)
             for model in (LogDetection, TimelineEvent, Finding):
                 s.execute(delete(model).where(model.evidence_id == evidence_id))
             base = {"case_id": case_id, "evidence_id": evidence_id}
             s.add_all(LogDetection(**base, **d) for d in kept)
             s.add_all(Finding(**base, source="logs", **f) for f in found)
             s.add_all(TimelineEvent(**base, **e) for e in events)
+            kept = reviews.restore(s, evidence_id, earlier)
             item = s.get(EvidenceItem, evidence_id)
             item.meta = {**(item.meta or {}), "logs": logs_meta(scan, len(files), job_id)}
             tiers = Counter(f["tier"] for f in found)
@@ -125,7 +127,8 @@ def run_logs_analysis(job_id: str, evidence_id: str) -> dict:
                          details=f"{label}: Hayabusa {ver or '?'}"
                                  + (f" (rules {hayabusa.rules_version()})" if hayabusa.rules_version() else "")
                                  + f"; {len(files)} log file(s), {len(detections)} rule matches; findings "
-                                 + ", ".join(f"{t}:{tiers.get(t, 0)}" for t in ("P1", "P2", "P3", "P4")))
+                                 + ", ".join(f"{t}:{tiers.get(t, 0)}" for t in ("P1", "P2", "P3", "P4"))
+                                 + reviews.note(kept, earlier))
         integrity.record_artifacts(job_id, evidence_id, case_id, [(result, f"hayabusa {ver}".strip())])
         integrity.seal_pending()
         if work.exists():

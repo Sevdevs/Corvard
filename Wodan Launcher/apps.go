@@ -5,6 +5,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -235,4 +236,37 @@ func (a App) pathFallbacks() (env map[string]string, notes []string) {
 		notes = append(notes, fmt.Sprintf("%s: %s is not available (is the drive connected?); starting without it", a.Name, v))
 	}
 	return env, notes
+}
+
+// startErr is a start failure with a short reason for Wodan Home's tile.
+type startErr struct {
+	short string
+	err   error
+}
+
+func (e startErr) Error() string { return e.err.Error() }
+
+func shortReason(err error) string {
+	var se startErr
+	if errors.As(err, &se) {
+		return se.short
+	}
+	return "it could not start"
+}
+
+// virtualizationProblem explains why Docker can't run when the Windows
+// hypervisor isn't running, from what Windows reported ("hypervisor=False",
+// "firmware=True"). Anything unclear is no problem: Docker is tried as usual.
+func virtualizationProblem(report string) error {
+	r := strings.ToLower(report)
+	if !strings.Contains(r, "hypervisor=false") {
+		return nil
+	}
+	if strings.Contains(r, "firmware=true") {
+		return startErr{"Windows' virtualization feature is off", errors.New("Docker can't run because the Windows hypervisor isn't running. " +
+			"Open 'Turn Windows features on or off', tick 'Virtual Machine Platform' and 'Windows Subsystem for Linux', restart the PC, then open Wodan.exe again")}
+	}
+	return startErr{"virtualization is off in this PC's BIOS", errors.New("Docker can't run because virtualization is turned off in this PC's BIOS/UEFI settings. " +
+		"Restart into the BIOS (usually Del or F2 while the PC starts), turn on SVM Mode (AMD) or Intel Virtualization Technology (Intel), save, and open Wodan.exe again. " +
+		"This is often switched off by a BIOS update or reset")}
 }

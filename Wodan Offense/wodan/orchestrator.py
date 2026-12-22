@@ -16,15 +16,15 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from . import audit
 from .config import get_settings
-from .db import session_scope
+from .db import _storable, session_scope
 from .engines import get_engine
 from .engines.base import EngineContext, EngineResult, EngineSkip, run_process
-from .models import Asset, EngineRun, Finding, Scan, utcnow
+from .models import Asset, EngineRun, ExploitRun, Finding, Scan, utcnow
 from .scope import is_ip, matching_engagements, normalize_target
 from .webauth import normalize_auth, redact_command
 
@@ -38,6 +38,9 @@ RUN_TERMINAL = ("completed", "failed", "skipped", "stopped", "timed_out", "inter
 # a database round-trip per running engine, so this trades a little stop
 # latency (at most this long) for half the polling load of the old 0.5s.
 CANCEL_POLL_SECONDS = 1.0
+# A tool can work for many minutes without printing progress. As long as its
+# process is being supervised the scan is alive, so say so this often.
+HEARTBEAT_SECONDS = 30.0
 # Bound IN (...) lists so SQLite's variable limit is never hit.
 _IN_CHUNK = 500
 
@@ -48,6 +51,11 @@ def _cancel_requested(scan_id: str) -> bool:
         # options and engine list) on every poll.
         flag = s.scalar(select(Scan.cancel_requested).where(Scan.id == scan_id))
         return flag is None or bool(flag)
+
+
+def _heartbeat(scan_id: str) -> None:
+    with session_scope() as s:
+        s.execute(update(Scan).where(Scan.id == scan_id).values(heartbeat_at=utcnow()))
 
 
 def _chunks(items: list, size: int = _IN_CHUNK):
@@ -84,7 +92,7 @@ def _update_run(run_id: int, **fields) -> None:
 
 
 def _key(*parts: str) -> str:
-    return hashlib.sha256("|".join(p.lower().strip() for p in parts).encode()).hexdigest()
+    return hashlib.sha256("|".join(p.lower().strip() for p in parts).encode("utf-8", "replace")).hexdigest()
 
 
 def persist_results(scan_id: str, run_id: int, engine_id: str, result: EngineResult) -> int:
@@ -164,7 +172,7 @@ def _persist_results_once(scan_id: str, run_id: int, engine_id: str, result: Eng
 
         assets = []
         for a in result.assets:
-            value = a.value.strip().lower().rstrip("/")[:500]
+            value = _storable(a.value).strip().lower().rstrip("/")[:500]
             if value:
                 assets.append((a, value))
         by_value: dict[str, Asset] = {}
@@ -212,7 +220,7 @@ def _run_engine(scan_id: str, run_id: int, engine_id: str, target: str, options:
     exe, version = engine.locate(settings.tools_dir)
     if exe is None:
         _update_run(run_id, status="failed", progress=100, finished_at=utcnow(), progress_label="Not installed",
-                    error=f"{engine.name} was not found. Install it into the tools folder (see install_tools.ps1) or onto PATH.")
+                    error=f"{engine.name} was not found. Install it into the tools folder or onto PATH.")
         return {}
 
     run_dir = workdir / engine_id
@@ -264,12 +272,20 @@ def _run_engine(scan_id: str, run_id: int, engine_id: str, target: str, options:
             state["last_write"] = now
             _update_run(run_id, progress=state["pct"], progress_label=state["label"][:200])
 
+    beat = {"at": time.monotonic()}
+
+    def should_cancel() -> bool:
+        if time.monotonic() - beat["at"] >= HEARTBEAT_SECONDS:
+            beat["at"] = time.monotonic()
+            _heartbeat(scan_id)
+        return _cancel_requested(scan_id)
+
     outcome = run_process(
         cmd,
         cwd=run_dir,
         log_path=run_dir / "console.log",
         on_line=on_line,
-        should_cancel=lambda: _cancel_requested(scan_id),
+        should_cancel=should_cancel,
         timeout_seconds=settings.engine_timeout_seconds,
         cancel_poll=CANCEL_POLL_SECONDS,
         on_start=lambda pid: _update_run(run_id, pid=pid),
@@ -318,6 +334,12 @@ def execute_scan(scan_id: str) -> None:
             audit.record(s, "scan blocked at execution", decision="denied", entity="scan",
                          entity_id=scan.id, target=scan.target)
             return
+        # Claim it in one step, so a scan queued twice still runs once.
+        claimed = s.execute(update(Scan).where(Scan.id == scan_id, Scan.status == "queued")
+                            .values(status="running")).rowcount
+        if not claimed:
+            return
+        s.refresh(scan)
         scan.status, scan.started_at = "running", utcnow()
         scan.worker_id, scan.heartbeat_at = _worker_id(), utcnow()
         audit.record(s, "scan started", decision="allowed", entity="scan", entity_id=scan.id,
@@ -341,11 +363,12 @@ def execute_scan(scan_id: str) -> None:
                     pool.submit(_run_engine, scan_id, run_id, engine_id, target, options, workdir, snapshot)
                     for run_id, engine_id, _ in stage_runs
                 ]
-                for fut in futures:
+                for fut, (run_id, _, _) in zip(futures, stage_runs):
                     try:
                         upstream.update(fut.result() or {})
-                    except Exception:
-                        pass
+                    except Exception as exc:  # one engine must not stop the others, but say what happened
+                        _update_run(run_id, status="failed", progress=100, finished_at=utcnow(), pid=None,
+                                    progress_label="Failed", error=f"{type(exc).__name__}: {exc}"[:4000])
     finally:
         finalize_scan(scan_id)
 
@@ -419,12 +442,17 @@ def reap_stale_scans(now: dt.datetime | None = None) -> int:
     than ``scan_stale_seconds``. This is the heartbeat-based reaper that makes
     horizontal scaling safe: a scan that is still heartbeating on a live worker
     is never touched, so starting or restarting a worker can't clobber another
-    worker's in-flight scans. Runs periodically (beat) and once at startup."""
+    worker's in-flight scans. Runs periodically (beat) and once at startup.
+
+    A queued scan has no worker, so silence means nothing: it may simply be
+    waiting behind other scans, however long those take. It is never marked
+    interrupted. If no scan is running and it still hasn't been picked up, its
+    message may have been lost, so it is handed to the queue again."""
     settings = get_settings()
     now = now or utcnow()
     cutoff = now - dt.timedelta(seconds=settings.scan_stale_seconds)
     host = socket.gethostname()
-    count = 0
+    count, waiting, alive = 0, [], False
     with session_scope() as s:
         scans = s.scalars(select(Scan).where(Scan.status.in_(("running", "queued")))).all()
         for scan in scans:
@@ -433,7 +461,12 @@ def reap_stale_scans(now: dt.datetime | None = None) -> int:
             pulse = scan.heartbeat_at or scan.started_at or scan.created_at
             if pulse is not None and pulse.tzinfo is None:
                 pulse = pulse.replace(tzinfo=dt.timezone.utc)
+            if scan.status == "queued":
+                if pulse is None or pulse <= cutoff:
+                    waiting.append(scan.id)
+                continue
             if pulse is not None and pulse > cutoff:
+                alive = True
                 continue  # still alive on some worker
             _kill_local_runs(scan, host)
             for r in scan.runs:
@@ -444,6 +477,42 @@ def reap_stale_scans(now: dt.datetime | None = None) -> int:
             audit.record(s, "scan interrupted", entity="scan", entity_id=scan.id, target=scan.target,
                          details="reaped: worker heartbeat went stale")
             count += 1
+    count += _reap_exploit_runs(now)
+    if waiting and not alive:
+        _requeue(waiting)
+    return count
+
+
+def _requeue(scan_ids: list[str]) -> None:
+    """Queue waiting scans again. Harmless if the first message still arrives:
+    execute_scan claims a scan before running it, so it can only run once."""
+    from .worker import run_scan
+
+    for scan_id in scan_ids:
+        _heartbeat(scan_id)  # not again until another stale period has passed
+        try:
+            run_scan.delay(scan_id)
+        except Exception:  # the queue is unreachable; try again next time
+            return
+
+
+def _reap_exploit_runs(now: dt.datetime) -> int:
+    """An exploit action can run for TIMEOUT_SECONDS at most. One still marked
+    running well after that lost its worker (Wodan was stopped, or crashed)."""
+    from .exploit_exec import TIMEOUT_SECONDS
+
+    cutoff, count = now - dt.timedelta(seconds=TIMEOUT_SECONDS + 120), 0
+    with session_scope() as s:
+        for run in s.scalars(select(ExploitRun).where(ExploitRun.status == "running")):
+            began = run.started_at or run.created_at
+            if began.tzinfo is None:
+                began = began.replace(tzinfo=dt.timezone.utc)
+            if began <= cutoff:
+                run.status, run.finished_at, run.pid = "interrupted", utcnow(), None
+                run.error = "The worker stopped before this action finished. Launch it again if you still need it."
+                audit.record(s, "exploit interrupted", entity="exploit", entity_id=run.id, target=run.target,
+                             details="reaped: ran past its time limit")
+                count += 1
     return count
 
 

@@ -10,7 +10,7 @@ runs — **Recon & Scan → Exploit → Report** — and records the authorisati
 behind every action. It's built for a team that does authorised penetration
 testing for client companies: every target is bound to a signed engagement.
 
-Version 2.13.4, build 26.12.14.3.
+Version 2.14.0, build 26.12.22.1.
 
 ## Quick start
 

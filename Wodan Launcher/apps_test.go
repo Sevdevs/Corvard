@@ -161,3 +161,18 @@ func TestDockerIsTheDefaultKind(t *testing.T) {
 		t.Fatal("kind docker")
 	}
 }
+
+func TestVirtualizationProblem(t *testing.T) {
+	for _, c := range []struct{ report, short string }{
+		{"hypervisor=True\r\nfirmware=False\r\n", ""}, // with the hypervisor on, Windows reports firmware as off
+		{"", ""},
+		{"Get-CimInstance : Access denied", ""},
+		{"hypervisor=False\r\nfirmware=False\r\n", "virtualization is off in this PC's BIOS"},
+		{"hypervisor=False\r\nfirmware=True\r\n", "Windows' virtualization feature is off"},
+	} {
+		err := virtualizationProblem(c.report)
+		if (err == nil) != (c.short == "") || (err != nil && shortReason(err) != c.short) {
+			t.Errorf("%q: %v", c.report, err)
+		}
+	}
+}

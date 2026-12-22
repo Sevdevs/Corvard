@@ -24,7 +24,6 @@ from .models import (
     EXPLOIT_ACTIVE,
     REVIEW_STATUSES,
     SCAN_ACTIVE,
-    SCAN_TERMINAL,
     SEVERITIES,
     Asset,
     AuditEvent,
@@ -144,7 +143,7 @@ async def health():
         report["worker"] = await asyncio.to_thread(_queue_checks)
         report["queue"] = True
         if not report["worker"]:
-            report["detail"]["worker"] = "No worker answered. Start it with start_windows.bat."
+            report["detail"]["worker"] = "No worker answered. If this lasts more than a minute, start Offense again from Wodan Home."
     except Exception as exc:
         report["detail"]["queue"] = str(exc).splitlines()[0][:200]
     return report
@@ -364,6 +363,22 @@ def _queue_run(scan_id: str) -> str | None:
     return task_id
 
 
+class RescanIn(BaseModel):
+    acknowledge_intrusive: bool = False
+
+
+@router.post("/scans/{scan_id}/rescan", status_code=201)
+def rescan(scan_id: str, body: RescanIn, s: Session = Depends(get_session)):
+    """Run a scan again exactly as it was. The options come from the stored
+    scan, because what the API shows has the login details taken out. Goes
+    through every check a new scan does."""
+    scan = s.get(Scan, scan_id)
+    if scan is None:
+        raise HTTPException(404, "Scan not found.")
+    return create_scan(ScanIn(target=scan.target, engines=scan.engines, options=scan.options or {},
+                              acknowledge_intrusive=body.acknowledge_intrusive), s)
+
+
 @router.post("/scans", status_code=201)
 def create_scan(body: ScanIn, s: Session = Depends(get_session)):
     report = _validate_scan(body, s)
@@ -388,7 +403,7 @@ def create_scan(body: ScanIn, s: Session = Depends(get_session)):
     s.commit()  # the worker must be able to see the row before it gets the task
     scan_id = scan.id
     if _queue_run(scan_id) is None:
-        raise HTTPException(503, "The task queue is unavailable. Is Redis running? (start_windows.bat starts it.)")
+        raise HTTPException(503, "The task queue is unavailable, so the scan was not started. Start Offense again from Wodan Home.")
     with session_scope() as s2:
         sc = s2.get(Scan, scan_id)
         return scan_out(sc) if sc is not None else {"id": scan_id}
@@ -667,7 +682,9 @@ def _previous_scan(scan: Scan, s: Session) -> Scan | None:
     stmt = select(Scan).where(
         Scan.id != scan.id,
         Scan.target == scan.target,
-        Scan.status.in_(SCAN_TERMINAL),
+        # A scan that failed, was stopped or was cut off is no baseline: what
+        # it didn't get round to checking would all look new.
+        Scan.status.in_(("completed", "partial")),
         Scan.created_at < scan.created_at,
     )
     if scan.engagement_id:
@@ -683,7 +700,12 @@ def _diff_data(scan: Scan, s: Session) -> dict:
         select(Finding).where(Finding.scan_id == scan.id)).all()]
     prev_f = [finding_out(f) for f in s.scalars(
         select(Finding).where(Finding.scan_id == prev.id)).all()] if prev else []
-    diff = diff_findings(cur_f, prev_f)
+    # Only a tool that ran to the end this time can show that something is gone.
+    # Without this, a re-test with fewer tools would report issues as fixed.
+    checked = {r.engine for r in scan.runs if r.status == "completed"}
+    not_retested = [f for f in prev_f if f["engine"] not in checked]
+    diff = diff_findings(cur_f, [f for f in prev_f if f["engine"] in checked])
+    diff["not_retested"] = {"total": len(not_retested), "engines": sorted({f["engine"] for f in not_retested})}
     diff["previous_scan"] = (
         {"id": prev.id, "created_at": _iso(prev.created_at), "finished_at": _iso(prev.finished_at)}
         if prev else None
@@ -768,6 +790,11 @@ class BulkReviewIn(ReviewIn):
     ids: list[int] = Field(min_length=1, max_length=5000)
 
 
+def _latest_sightings():
+    """Ids of the latest sighting of every distinct issue across all scans."""
+    return select(func.max(Finding.id)).group_by(Finding.fingerprint)
+
+
 @router.get("/findings")
 def list_findings(
     scan_id: str | None = None,
@@ -778,9 +805,10 @@ def list_findings(
     limit: int = Query(500, le=5000),
     s: Session = Depends(get_session),
 ):
-    stmt = select(Finding)
-    if scan_id:
-        stmt = stmt.where(Finding.scan_id == scan_id)
+    # Without a scan, each issue is shown once: its latest sighting, chosen
+    # before any filter. Filtering first would bring an older sighting (still
+    # "open") back as soon as the latest one was triaged.
+    stmt = select(Finding).where(Finding.scan_id == scan_id if scan_id else Finding.id.in_(_latest_sightings()))
     if severity:
         stmt = stmt.where(Finding.severity.in_(severity.split(",")))
     if review_status:
@@ -808,21 +836,15 @@ def list_findings(
         for f in out:
             f["sightings"] = 1
     else:
-        # Collapse repeat sightings of the same concrete finding (stable across
-        # scans by fingerprint) to its latest occurrence, with a sighting count,
-        # so the global findings page shows each issue once. rows are already in
-        # worst-first, newest-first order, so the first per fingerprint is the
-        # one to keep.
-        reps, counts = [], {}
-        seen = set()
-        for f in rows:
-            counts[f.fingerprint] = counts.get(f.fingerprint, 0) + 1
-            if f.fingerprint not in seen:
-                seen.add(f.fingerprint)
-                reps.append(f)
-        out = [finding_out(f) for f in reps]
-        for f, rep in zip(out, reps):
-            f["sightings"] = counts[rep.fingerprint]
+        counts: dict[str, int] = {}
+        prints = [f.fingerprint for f in rows]
+        for i in range(0, len(prints), 500):
+            counts.update(s.execute(select(Finding.fingerprint, func.count())
+                                    .where(Finding.fingerprint.in_(prints[i:i + 500]))
+                                    .group_by(Finding.fingerprint)).all())
+        out = [finding_out(f) for f in rows]
+        for f in out:
+            f["sightings"] = counts.get(f["fingerprint"], 1)
 
     return compliance.attach(attach(s, out))
 
@@ -961,7 +983,9 @@ def exploit_evidence(run_id: str, s: Session = Depends(get_session)):
 @router.get("/findings/summary")
 def findings_summary(s: Session = Depends(get_session)):
     rows = s.execute(
-        select(Finding.severity, Finding.review_status, func.count()).group_by(Finding.severity, Finding.review_status)
+        select(Finding.severity, Finding.review_status, func.count())
+        .where(Finding.id.in_(_latest_sightings()))  # count each issue once, as the findings page does
+        .group_by(Finding.severity, Finding.review_status)
     ).all()
     by_sev = {sev: 0 for sev in SEVERITIES}
     by_status = {st: 0 for st in REVIEW_STATUSES}
@@ -989,6 +1013,18 @@ def bulk_review(body: BulkReviewIn, s: Session = Depends(get_session)):
     return {"updated": len(rows)}
 
 
+@router.get("/findings/{fid}")
+def get_finding(fid: int, s: Session = Depends(get_session)):
+    from . import compliance
+    from .priority import attach
+
+    f = s.get(Finding, fid)
+    if f is None:
+        raise HTTPException(404, "Finding not found.")
+    out = {**finding_out(f), "sightings": 1}
+    return compliance.attach(attach(s, [out]))[0]
+
+
 @router.patch("/findings/{fid}")
 def review_finding(fid: int, body: ReviewIn, s: Session = Depends(get_session)):
     _check_review(body.review_status)
@@ -1010,9 +1046,7 @@ def exploit_plan(scan_id: str | None = None, s: Session = Depends(get_session)):
     from .exploit import plan_for_findings
     from .scope import engagement_is_current, target_matches
 
-    stmt = select(Finding)
-    if scan_id:
-        stmt = stmt.where(Finding.scan_id == scan_id)
+    stmt = select(Finding).where(Finding.scan_id == scan_id if scan_id else Finding.id.in_(_latest_sightings()))
     findings = [finding_out(f) for f in s.scalars(stmt.order_by(Finding.id)).all()]
     current = [e for e in s.scalars(select(Engagement).where(Engagement.active.is_(True))).all()
                if engagement_is_current(e)]
@@ -1020,8 +1054,12 @@ def exploit_plan(scan_id: str | None = None, s: Session = Depends(get_session)):
     # active engagement, exactly like a scan.
     in_scope = [f for f in findings
                 if any(target_matches(f["target"], sc) for e in current for sc in (e.scope or []))]
+    from .exploit_exec import get_executor
+
+    tools_dir = get_settings().tools_dir
     return {
         "plan": plan_for_findings(in_scope),
+        "tools": {t: get_executor(t).locate(tools_dir) is not None for t in ("metasploit", "zap")},
         "executable": True,
         "note": ("Exploitation is operator-driven. Wodan only suggests; you launch each action by hand "
                  "(POST /api/exploit/launch). Every action is re-checked against the engagement scope "

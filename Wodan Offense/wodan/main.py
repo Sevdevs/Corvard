@@ -7,8 +7,10 @@ import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy.exc import DataError
 
 from . import __version__
 from .api import router
@@ -55,6 +57,20 @@ async def local_only_guard(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     return response
+
+
+@app.exception_handler(DataError)
+async def unusable_value(_: Request, __: DataError):
+    """A number too large, or text the database can't hold: the request is at
+    fault, not Wodan."""
+    return JSONResponse({"detail": "That request contains a value Wodan can't use."}, status_code=422)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_: Request, exc: RequestValidationError):
+    # Without echoing the input back: it may hold secrets, or text that can't be encoded.
+    return JSONResponse({"detail": [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()]},
+                        status_code=422)
 
 
 @app.get("/healthz", include_in_schema=False)

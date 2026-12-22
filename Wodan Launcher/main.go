@@ -225,7 +225,7 @@ func ensureUnpaused(docker string) error {
 			"1. Click the whale icon in the taskbar, next to the clock (it may be under the ^ arrow).\n"+
 			"2. Choose Resume.\n"+
 			"3. Click OK here.", "Wodan", mbOKCancel|mbIconWarn) != idOK {
-			return errors.New("Docker Desktop is paused. Resume it from the whale icon in the taskbar, then open Wodan.exe again")
+			return startErr{"Docker Desktop is paused", errors.New("Docker Desktop is paused. Resume it from the whale icon in the taskbar, then choose Start again")}
 		}
 		for i := 0; i < 5; i++ {
 			if !dockerPaused(docker) {
@@ -245,7 +245,12 @@ func ensureDocker(docker string) error {
 	}
 	desk := dockerDesktopExe()
 	if desk == "" {
-		return errors.New("Docker is installed but not running, and Docker Desktop could not be found to start it. Start Docker Desktop yourself, then open Wodan.exe again")
+		return startErr{"Docker isn't running", errors.New("Docker is installed but not running, and Docker Desktop could not be found to start it. Start Docker Desktop yourself, then choose Start again")}
+	}
+	// Without the Windows hypervisor Docker Desktop can never start, and only
+	// a restart can change that: say so now instead of waiting for minutes.
+	if err := virtualizationProblem(windowsVirtualization()); err != nil {
+		return err
 	}
 	step("Starting Docker Desktop (this can take a minute)...")
 	cmd := exec.Command(desk)
@@ -261,7 +266,19 @@ func ensureDocker(docker string) error {
 			return ensureUnpaused(docker)
 		}
 	}
-	return errors.New("Docker Desktop did not finish starting within 4 minutes. Open Docker Desktop, wait until it says it is running, then open Wodan.exe again")
+	return startErr{"Docker Desktop did not finish starting", errors.New("Docker Desktop did not finish starting within 4 minutes. Open Docker Desktop, wait until it says it is running, then choose Start again")}
+}
+
+// windowsVirtualization asks Windows whether its hypervisor is running, and
+// whether the processor's virtualization is on in the BIOS/UEFI settings.
+func windowsVirtualization() string {
+	out, err := quiet(20*time.Second, "", "powershell", "-NoProfile", "-NonInteractive", "-Command",
+		"'hypervisor=' + (Get-CimInstance Win32_ComputerSystem).HypervisorPresent; "+
+			"'firmware=' + @(Get-CimInstance Win32_Processor)[0].VirtualizationFirmwareEnabled")
+	if err != nil {
+		return ""
+	}
+	return out
 }
 
 // freePort makes sure no other container holds the app's port. An older
@@ -403,10 +420,9 @@ func front(root string, home *App, modules []App, problems []string, err error) 
 		bad("%s", p)
 	}
 	if findDocker() == "" {
-		if msgBox("Wodan's apps run inside Docker Desktop, which isn't installed on this PC.\n\nOpen the Docker Desktop download page now?\n\nInstall it, restart if asked, then open Wodan.exe again.", "Wodan", mbYesNo|mbIconWarn) == idYes {
+		if msgBox("Wodan Forensics and Wodan Offense run inside Docker Desktop, which isn't installed on this PC.\n\nOpen the Docker Desktop download page now?\n\nInstall it, restart if asked, then open Wodan.exe again. Wodan Console and Wodan Vault work without it and start now.", "Wodan", mbYesNo|mbIconWarn) == idYes {
 			openURL(download)
 		}
-		os.Exit(1)
 	}
 	if _, up := alive(*home); up {
 		// An older control centre: ask it to step aside for this version.
@@ -551,6 +567,9 @@ func startApps(ag *Agent) {
 			ag.SetPhase("running")
 		}
 	}()
+	// Windows programs (Console, Vault) don't need Docker: they start first and
+	// are usable while Docker is still starting, or if it can't.
+	startEach(ag, "", App.native)
 	docker := ""
 	if hasDockerApps(ag.Mods) {
 		var err error
@@ -558,26 +577,14 @@ func startApps(ag *Agent) {
 			bad("%v", err)
 			for _, a := range ag.Mods {
 				if a.dockerd() {
-					ag.Fail(a.ID, "Docker isn't available")
+					ag.Fail(a.ID, shortReason(err))
 				}
 			}
 		} else {
 			retireOldHome(docker)
 		}
 	}
-	for _, a := range ag.Mods {
-		if a.tool() || ag.failed(a.ID) || ag.Phase() != "starting" {
-			continue
-		}
-		appsMu.Lock()
-		if ag.Phase() == "starting" {
-			if err := startOne(docker, a); err != nil {
-				bad("%s could not start: %v", a.Name, err)
-				ag.Fail(a.ID, shortReason(err))
-			}
-		}
-		appsMu.Unlock()
-	}
+	startEach(ag, docker, App.dockerd)
 	deadline := time.Now().Add(4 * time.Minute)
 	for _, a := range ag.Mods {
 		if a.tool() || ag.failed(a.ID) {
@@ -595,6 +602,23 @@ func startApps(ag *Agent) {
 	}
 }
 
+// startEach starts the apps that pick chooses, one after another.
+func startEach(ag *Agent, docker string, pick func(App) bool) {
+	for _, a := range ag.Mods {
+		if !pick(a) || ag.failed(a.ID) || ag.Phase() != "starting" {
+			continue
+		}
+		appsMu.Lock()
+		if ag.Phase() == "starting" {
+			if err := startOne(docker, a); err != nil {
+				bad("%s could not start: %v", a.Name, err)
+				ag.Fail(a.ID, shortReason(err))
+			}
+		}
+		appsMu.Unlock()
+	}
+}
+
 func hasDockerApps(apps []App) bool {
 	for _, a := range apps {
 		if a.dockerd() {
@@ -608,25 +632,9 @@ func hasDockerApps(apps []App) bool {
 func dockerUp() (string, error) {
 	docker := findDocker()
 	if docker == "" {
-		return "", errors.New("Docker Desktop isn't installed")
+		return "", startErr{"Docker Desktop isn't installed", errors.New("Docker Desktop isn't installed. Forensics and Offense need it: install it from docker.com, then open Wodan.exe again")}
 	}
 	return docker, ensureDocker(docker)
-}
-
-// startErr is a start failure with a short reason for Wodan Home's tile.
-type startErr struct {
-	short string
-	err   error
-}
-
-func (e startErr) Error() string { return e.err.Error() }
-
-func shortReason(err error) string {
-	var se startErr
-	if errors.As(err, &se) {
-		return se.short
-	}
-	return "it could not start"
 }
 
 // startOne starts one app if it isn't already running its current version.
@@ -700,7 +708,7 @@ func restartApp(ag *Agent, a App) error {
 		var err error
 		if docker, err = dockerUp(); err != nil {
 			bad("%v", err)
-			return errors.New("Docker isn't available")
+			return errors.New(shortReason(err))
 		}
 	}
 	if err := startOne(docker, a); err != nil {
@@ -757,6 +765,9 @@ func stopEverything(ag *Agent) error {
 	}
 	defer appsMu.Unlock()
 	docker := findDocker()
+	// With Docker off (or gone) its apps can't be running, so there is nothing
+	// to stop: that must not hold up stopping Wodan or installing an update.
+	dockerOn := docker != "" && dockerReady(docker)
 	failed := []string{}
 	for i := len(ag.Mods) - 1; i >= 0; i-- {
 		a := ag.Mods[i]
@@ -767,9 +778,7 @@ func stopEverything(ag *Agent) error {
 		var err error
 		if a.native() {
 			err = stopNative(a)
-		} else if docker == "" {
-			err = errors.New("Docker isn't installed")
-		} else {
+		} else if dockerOn {
 			var out string
 			if out, err = quiet(5*time.Minute, a.dir, docker, compose(a, "down")...); err != nil {
 				err = fmt.Errorf("%v %s", err, lastLines(out, 3))

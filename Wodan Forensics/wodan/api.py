@@ -124,7 +124,8 @@ def health(s: Session = Depends(get_session)):
 def dashboard(s: Session = Depends(get_session)):
     open_cases = s.scalar(select(func.count()).select_from(Case).where(Case.status == "open")) or 0
     items = s.scalar(select(func.count()).select_from(EvidenceItem)) or 0
-    tiers = dict(s.execute(select(Finding.tier, func.count()).where(Finding.review_status.in_(("open", "confirmed")))
+    tiers = dict(s.execute(select(Finding.tier, func.count()).join(Case, Case.id == Finding.case_id)
+                           .where(Case.status == "open", Finding.review_status.in_(("open", "confirmed")))
                            .group_by(Finding.tier)).all())
     recent = s.scalars(select(Case).order_by(Case.created_at.desc()).limit(6)).all()
     active_jobs = s.scalars(select(Job).where(Job.status.in_(("queued", "running"))).order_by(Job.created_at)).all()

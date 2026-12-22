@@ -4,5 +4,5 @@ first module, Offense joins later.
 
 __version__ carries the platform generation; __build__ is year.month.day.n."""
 
-__version__ = "3.0.0.dev14"
-__build__ = "26.12.13.1"
+__version__ = "3.0.0.dev15"
+__build__ = "26.12.22.1"
