@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -24,6 +25,51 @@ _SENSITIVE = [
     (re.compile(r"phpinfo|info\.php|server-status|server-info", re.I), "medium", "Diagnostic page discloses server configuration."),
     (re.compile(r"(^|/)(admin|administrator|wp-admin|phpmyadmin|pma|manager|console|cpanel|webadmin|adminer)", re.I), "low", "Administrative interface is reachable."),
 ]
+
+
+# Made-up paths, asked for along with the wordlist. Whatever answers them is how
+# the site treats an address that doesn't exist (a catch-all page, a firewall
+# that refuses everything), so results that look the same are not discoveries.
+# ffuf's own calibration misses paths inside folders and pages that repeat the
+# address. Paths with a part starting with a dot get their own check, because
+# many servers refuse all of those without looking whether they exist.
+_MADE_UP = ("wodan-nx-7f3kq", "wodan-nx-a", "wodan-nx-7f3kq2m9x1c8/", "wodan-nx-b/wodan-nx-41c", "wodan-nx-9d2/x/wodan-nx-long-name-here",
+            "wodan-nx-c.php", ".wodan-nx-5t", ".wodan-nx-d/wodan-nx-e", "wodan-nx-f/.wodan-nx-g2h4")
+_MADE_UP_RE = re.compile(r"wodan-nx-")
+
+
+def _has_dot_part(route: str) -> bool:
+    return any(part.startswith(".") for part in route.split("/"))
+
+
+def _number(value) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+class _NothingThere:
+    """How each site answers addresses that don't exist, learnt from _MADE_UP."""
+
+    def __init__(self, rows: list[tuple[str, str, dict]]):
+        self._sizes: dict[tuple, set[int]] = {}
+        for root, route, r in rows:
+            if _MADE_UP_RE.search(route):
+                self._sizes.setdefault(self._key(root, _has_dot_part(route), r), set()).add(_number(r.get("length")))
+
+    @staticmethod
+    def _key(root: str, dotted: bool, r: dict) -> tuple:
+        return root, dotted, _number(r.get("status")), _number(r.get("words")), _number(r.get("lines"))
+
+    def matches(self, root: str, route: str, r: dict) -> bool:
+        for dotted in ((False, True) if _has_dot_part(route) else (False,)):
+            sizes = self._sizes.get(self._key(root, dotted, r))
+            # One size every time: the answer is fixed, so only that size counts.
+            # Several sizes: the page repeats the address, so size means nothing.
+            if sizes and (len(sizes) > 1 or _number(r.get("length")) in sizes):
+                return True
+        return False
 
 
 class FfufEngine(Engine):
@@ -63,7 +109,11 @@ class FfufEngine(Engine):
         roots = ctx.base_urls()[:5]
         urls_file = ctx.workdir / "ffuf-roots.txt"
         urls_file.write_text("\n".join(roots) + "\n", encoding="utf-8")
-        wordlist = o["wordlist"] or str(ctx.wordlist)
+        wordlist = ctx.workdir / "ffuf-words.txt"
+        with wordlist.open("wb") as out:
+            out.write(("\n".join(_MADE_UP) + "\n").encode())
+            with Path(o["wordlist"] or ctx.wordlist).open("rb") as words:
+                shutil.copyfileobj(words, out)
         cmd = [
             str(exe),
             "-u", "ROOT/FUZZ",
@@ -104,13 +154,19 @@ class FfufEngine(Engine):
             data = json.loads(path.read_text(encoding="utf-8", errors="replace"))
         except json.JSONDecodeError:
             return result
+        rows = []
         for r in data.get("results") or []:
             url = str(r.get("url") or "")
-            if not url:
+            if url:
+                p = urlsplit(url)
+                rows.append((f"{p.scheme}://{p.netloc}", p.path or "/", r))
+        nothing_there = _NothingThere(rows)
+        for root, route, r in rows:
+            if _MADE_UP_RE.search(route) or nothing_there.matches(root, route, r):
                 continue
-            status = int(r.get("status") or 0)
+            url = str(r["url"])
             p = urlsplit(url)
-            route = p.path or "/"
+            status = _number(r.get("status"))
             severity, why = "info", "Path discovered by content brute-forcing."
             for pattern, sev, reason in _SENSITIVE:
                 if pattern.search(route):

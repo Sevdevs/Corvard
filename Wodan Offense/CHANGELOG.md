@@ -6,6 +6,10 @@
   name for a page path and found nothing, so every web tool after it was skipped.
 - **A port typed in the target is tested** (`http://host:9000`), also when it
   isn't in the httpx port list.
+- **Far fewer false alarms from ffuf.** On a site that refuses every address, or
+  answers every address with the same page, made-up paths such as `/.git/HEAD`
+  and `/.env` were reported. Wodan now checks how the site answers addresses
+  that don't exist and leaves out results that look the same.
 
 ## 2.14.0 (build 26.12.22.1)
 

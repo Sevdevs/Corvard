@@ -239,3 +239,45 @@ def test_target_port(value, port):
     from wodan.scope import target_port
 
     assert target_port(value) == port
+
+
+def _ffuf(tmp_path, *results):
+    import json
+    from pathlib import Path
+
+    from wodan.engines import get_engine
+    from wodan.engines.base import EngineContext
+
+    rows = [{"url": "http://t.test" + p, "status": st, "length": ln, "words": w, "lines": 1} for p, st, ln, w in results]
+    (tmp_path / "ffuf.json").write_text(json.dumps({"results": rows}))
+    ctx = EngineContext(target="t.test", host="t.test", is_ip=False, options={}, workdir=tmp_path, wordlist=Path("x"))
+    return [f.title for f in get_engine("ffuf").parse_results(ctx).findings]
+
+
+def test_a_site_that_refuses_everything_has_no_hidden_paths(tmp_path):
+    assert _ffuf(tmp_path, ("/wodan-nx-b/wodan-nx-41c", 403, 64, 7), ("/.git/HEAD", 403, 64, 7), ("/api/v1", 403, 64, 7),
+                 ("/admin/login", 200, 64, 7), ("/server", 403, 80, 7)) == ["/admin/login [200]", "/server [403]"]
+
+
+def test_a_catch_all_page_that_repeats_the_address_is_not_a_finding(tmp_path):
+    assert _ffuf(tmp_path, ("/wodan-nx-a", 200, 70, 9), ("/wodan-nx-c.php", 200, 74, 9), ("/.env", 200, 62, 9),
+                 ("/login", 200, 400, 31)) == ["/login [200]"]
+
+
+def test_refusing_every_dot_path_says_nothing_about_other_paths(tmp_path):
+    assert _ffuf(tmp_path, ("/.wodan-nx-5t", 403, 64, 7), ("/.git/HEAD", 403, 64, 7), ("/admin", 403, 64, 7)) == ["/admin [403]"]
+
+
+def test_ffuf_asks_for_made_up_paths_before_the_wordlist(tmp_path):
+    from pathlib import Path
+
+    from wodan.engines import get_engine
+    from wodan.engines.base import EngineContext
+
+    words = tmp_path / "list.txt"
+    words.write_bytes(b"admin\ncaf\xe9\n")
+    ctx = EngineContext(target="t.test", host="t.test", is_ip=False, options={}, workdir=tmp_path, wordlist=words,
+                        upstream={"live_urls": ["http://t.test"]})
+    get_engine("ffuf").build_command(ctx, Path("ffuf"))
+    sent = (tmp_path / "ffuf-words.txt").read_bytes()
+    assert sent.startswith(b"wodan-nx-") and sent.endswith(b"admin\ncaf\xe9\n")
