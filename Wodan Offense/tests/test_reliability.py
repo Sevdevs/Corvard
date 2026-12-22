@@ -210,3 +210,32 @@ def test_gowitness_gets_the_login_with_its_own_flag(tmp_path):
 def test_bad_requests_are_refused_not_crashes(app_client):
     r = app_client.post("/api/scans", content='{"x": "\\ud83d", "target": "\\ud83d"}', headers={"Content-Type": "application/json"})
     assert r.status_code == 422 and all("input" not in e for e in r.json()["detail"])
+
+
+@pytest.mark.parametrize("target,host,is_ip,where", [
+    ("web.test", "web.test", False, ["-u", "web.test", "-ports", "80,443"]),
+    ("10.0.0.5", "10.0.0.5", True, ["-u", "10.0.0.5", "-ports", "80,443"]),
+    ("intranet", "intranet", False, ["-u", "intranet:80,intranet:443"]),
+    ("http://web.test:9000/app", "web.test", False, ["-u", "web.test", "-ports", "9000,80,443"]),
+    ("nas:9000", "nas", False, ["-u", "nas:9000,nas:80,nas:443"]),
+    ("https://web.test:443", "web.test", False, ["-u", "web.test", "-ports", "80,443"]),
+])
+def test_httpx_probes_the_name_and_port_that_were_typed(tmp_path, target, host, is_ip, where):
+    from pathlib import Path
+
+    from wodan.engines import get_engine
+    from wodan.engines.base import EngineContext
+
+    ctx = EngineContext(target=target, host=host, is_ip=is_ip, options={"ports": "80,443"}, workdir=tmp_path, wordlist=Path("x"))
+    cmd = get_engine("httpx").build_command(ctx, Path("httpx"))
+    assert cmd[1:1 + len(where)] == where and cmd[1 + len(where)] == "-json"
+
+
+@pytest.mark.parametrize("value,port", [
+    ("host", None), ("host:81", 81), ("http://host:9000/x", 9000), ("http://host", None),
+    ("::1", None), ("[::1]:8765", 8765), ("[::1]", None), ("http://host:99999", None), ("host:abc", None), ("", None),
+])
+def test_target_port(value, port):
+    from wodan.scope import target_port
+
+    assert target_port(value) == port

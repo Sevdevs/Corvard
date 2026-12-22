@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.14.1 (build 26.12.22.2)
+
+- **One-word names are scanned properly** (`intranet`, `nas`). httpx took such a
+  name for a page path and found nothing, so every web tool after it was skipped.
+- **A port typed in the target is tested** (`http://host:9000`), also when it
+  isn't in the httpx port list.
+
 ## 2.14.0 (build 26.12.22.1)
 
 A full check of Offense with the real scanners, PostgreSQL and a browser.

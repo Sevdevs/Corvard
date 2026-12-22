@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from ..scope import target_port
 from .base import AssetData, Engine, EngineContext, EngineResult, FindingData, cvss_bucket
 
 _LIST_RE = re.compile(r"^[a-z0-9_\-]+(,[a-z0-9_\-]+)*$")
@@ -120,9 +121,18 @@ class HttpxEngine(Engine):
 
     def build_command(self, ctx: EngineContext, exe: Path) -> list[str]:
         self._live = 0
-        o = self.validate_options(ctx.options)
+        ports = self.validate_options(ctx.options)["ports"].split(",")
+        typed = target_port(ctx.target)
+        if typed and str(typed) not in ports:
+            ports.insert(0, str(typed))  # http://host:9000 means: test port 9000
+        if ctx.is_ip or "." in ctx.host:
+            where = ["-u", ctx.host, "-ports", ",".join(ports)]
+        else:
+            # httpx takes a one-word name (intranet, nas) for a path when it
+            # comes with -ports, and finds nothing; name:port works.
+            where = ["-u", ",".join(f"{ctx.host}:{p}" for p in ports)]
         return [
-            str(exe), "-u", ctx.host, "-ports", o["ports"],
+            str(exe), *where,
             "-json", "-o", str(ctx.workdir / "httpx.jsonl"),
             "-title", "-status-code", "-web-server", "-tech-detect", "-follow-redirects",
             "-timeout", "10", "-silent", "-nc", "-duc",

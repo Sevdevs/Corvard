@@ -36,6 +36,19 @@ def normalize_target(value: str) -> str:
     return value.strip(".").strip("[]").lower()
 
 
+def target_port(value: str) -> int | None:
+    """The port typed as part of a target (http://host:9000, host:9000), if any."""
+    value = (value or "").strip()
+    if "://" not in value:
+        if value.count(":") != 1 and not value.startswith("["):
+            return None  # a bare IPv6 address has no port
+        value = "//" + value
+    try:
+        return urlsplit(value).port or None
+    except ValueError:
+        return None
+
+
 def _looks_like_cidr(value: str) -> bool:
     try:
         ipaddress.ip_network(value, strict=False)
