@@ -63,7 +63,7 @@ func tryInstall(t *testing.T, root, zip string, m *Manifest) {
 		}
 		return nil
 	})
-	rec, err := ApplyUpdate(root, zip, m, "old", filepath.Join(t.TempDir(), "backup"))
+	rec, err := ApplyUpdate(root, zip, m, "old", filepath.Join(t.TempDir(), "backup"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

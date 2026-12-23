@@ -440,7 +440,10 @@ async function confirmStop() {
 }
 async function doStop() {
   closeDialog(); stopping = true;
-  try { await api("/api/stop", { method: "POST" }); } catch (e) {}
+  try {
+    const r = await api("/api/stop", { method: "POST" });
+    if (r && r.ok === false) { stopping = false; toast(r.error, 6000); return; }
+  } catch (e) {}
   $("#activity").open = true;
   toast("Stopping Elucetic…");
 }

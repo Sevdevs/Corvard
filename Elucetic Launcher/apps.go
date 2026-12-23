@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -189,7 +190,8 @@ func readDotEnv(path string) map[string]string {
 	if err != nil {
 		return out
 	}
-	for _, line := range strings.Split(strings.ReplaceAll(string(b), "\r\n", "\n"), "\n") {
+	text := strings.TrimPrefix(string(b), "\ufeff") // Notepad may add a byte-order mark
+	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -199,8 +201,12 @@ func readDotEnv(path string) map[string]string {
 			continue
 		}
 		v = strings.TrimSpace(v)
-		if len(v) >= 2 && (v[0] == '"' || v[0] == '\'') && v[len(v)-1] == v[0] {
-			v = v[1 : len(v)-1]
+		if v != "" && (v[0] == '"' || v[0] == '\'') {
+			if end := strings.IndexByte(v[1:], v[0]); end >= 0 {
+				v = v[1 : 1+end]
+			}
+		} else if i := strings.Index(v, " #"); i >= 0 {
+			v = strings.TrimSpace(v[:i]) // a comment after the value
 		}
 		out[strings.TrimSpace(strings.TrimPrefix(k, "export "))] = v
 	}
@@ -236,6 +242,50 @@ func (a App) pathFallbacks() (env map[string]string, notes []string) {
 		notes = append(notes, fmt.Sprintf("%s: %s is not available (is the drive connected?); starting without it", a.Name, v))
 	}
 	return env, notes
+}
+
+// applyFallbacks sets the fallback folders for this start and takes away the
+// ones a previous start set: once the drive is connected again, the folder in
+// .env must count again.
+func (a App) applyFallbacks(fallbacks map[string]string) {
+	fallbackMu.Lock()
+	defer fallbackMu.Unlock()
+	for k := range a.OptionalPaths {
+		if v, missing := fallbacks[k]; missing {
+			os.Setenv(k, v)
+			fallbackSet[k] = true
+		} else if fallbackSet[k] {
+			os.Unsetenv(k)
+			delete(fallbackSet, k)
+		}
+	}
+}
+
+var (
+	fallbackMu  sync.Mutex
+	fallbackSet = map[string]bool{}
+)
+
+// workDescription turns what an app reports about itself into a line for the
+// Stop and Update dialogs, or "" if it is idle.
+func workDescription(id string, active int) string {
+	if active <= 0 {
+		return ""
+	}
+	plural := func(one, many string) string {
+		if active == 1 {
+			return one
+		}
+		return fmt.Sprintf(many, active)
+	}
+	switch id {
+	case "forensics":
+		return plural("Forensics is working on 1 job (such as hashing or analysing evidence)",
+			"Forensics is working on %d jobs (such as hashing or analysing evidence)")
+	case "offense":
+		return plural("Offense is running or waiting to run 1 scan or action", "Offense is running or waiting to run %d scans and actions")
+	}
+	return ""
 }
 
 // startErr is a start failure with a short reason for Elucetic Home's tile.

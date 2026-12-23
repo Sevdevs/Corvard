@@ -222,7 +222,7 @@ func TestApplyAndRestore(t *testing.T) {
 	if err := CheckZip(zp, m); err != nil {
 		t.Fatal(err)
 	}
-	rec, err := ApplyUpdate(root, zp, m, "1.2.0", filepath.Join(root, "Elucetic Home", "updates", "backup-1.2.0"))
+	rec, err := ApplyUpdate(root, zp, m, "1.2.0", filepath.Join(root, "Elucetic Home", "updates", "backup-1.2.0"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +260,7 @@ func TestApplyPutsBackOnFailure(t *testing.T) {
 	// Elucetic Forensics and Elucetic Home/VERSION were already replaced).
 	os.RemoveAll(filepath.Join(root, "Elucetic Home", "site"))
 	os.WriteFile(filepath.Join(root, "Elucetic Home", "site"), []byte("in the way"), 0o644)
-	if _, err := ApplyUpdate(root, writeTemp(t, r.zip), m, "1.2.0", filepath.Join(root, "Elucetic Home", "updates", "backup-1.2.0")); err == nil {
+	if _, err := ApplyUpdate(root, writeTemp(t, r.zip), m, "1.2.0", filepath.Join(root, "Elucetic Home", "updates", "backup-1.2.0"), nil); err == nil {
 		t.Fatal("expected a failure")
 	}
 	if read(t, root, "Elucetic.exe") != "MZ launcher 1.2.0" || read(t, root, "Elucetic Home/VERSION") != "1.2.0\n" ||

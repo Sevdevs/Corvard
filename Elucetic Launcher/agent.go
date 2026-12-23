@@ -254,6 +254,14 @@ func (ag *Agent) Watch(every time.Duration) {
 // has handed over to the new version).
 func (ag *Agent) Exit() { ag.once.Do(func() { close(ag.done) }) }
 
+// updating reports whether an update or an undo is under way. Ending the
+// control centre then could leave a mix of two versions in the folder.
+func (ag *Agent) updating() bool {
+	ag.mu.Lock()
+	defer ag.mu.Unlock()
+	return ag.upd.Stage != "" && ag.upd.Stage != "failed"
+}
+
 // Stop stops every app, then ends the control centre. Runs once.
 func (ag *Agent) Stop() {
 	ag.once.Do(func() {
@@ -339,7 +347,7 @@ func (ag *Agent) appOrigins() map[string]bool {
 	return o
 }
 
-var siteFile = regexp.MustCompile(`^/[a-z0-9][a-z0-9_-]*\.(svg|js|css|png|ico)$`)
+var siteFile = regexp.MustCompile(`^/[a-z0-9][a-z0-9_-]*\.(svg|js|css|png|ico|woff2)$`)
 
 // Server is Elucetic Home plus the control centre's API.
 func (ag *Agent) Server() http.Handler {
@@ -399,6 +407,10 @@ func (ag *Agent) Server() http.Handler {
 	}
 	api("/api/state", http.MethodGet, func(w http.ResponseWriter, r *http.Request) { writeJSON(w, 200, ag.state()) })
 	api("/api/stop", http.MethodPost, func(w http.ResponseWriter, r *http.Request) {
+		if ag.updating() {
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "an update is being installed; wait for it to finish, then stop Elucetic"})
+			return
+		}
 		ag.Stop()
 		writeJSON(w, 202, map[string]any{"ok": true})
 	})
@@ -521,6 +533,10 @@ func (ag *Agent) Server() http.Handler {
 		ag.mu.Unlock()
 		if rec == nil || rec.State != "installed" {
 			writeJSON(w, 409, map[string]any{"ok": false, "error": "there is no earlier version to go back to"})
+			return
+		}
+		if ag.Phase() != "running" {
+			writeJSON(w, 409, map[string]any{"ok": false, "error": "Elucetic is still " + ag.Phase() + "; try again in a moment"})
 			return
 		}
 		if !ag.beginUpdate("restoring") {

@@ -322,6 +322,13 @@ func startNative(a App) error {
 			time.Sleep(250 * time.Millisecond)
 		}
 	}
+	if p := a.port(); p != "" {
+		l, err := net.Listen("tcp", "127.0.0.1:"+p)
+		if err != nil {
+			return startErr{"port " + p + " is used by another program", fmt.Errorf("port %s is used by another program, so %s can't start. Close that program, then choose Start again (%v)", p, a.Name, err)}
+		}
+		_ = l.Close()
+	}
 	cmd := exec.Command(filepath.Join(a.dir, a.Exe), a.Args...)
 	cmd.Dir = a.dir
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow | createNewProcessGroup}
@@ -360,6 +367,9 @@ func main() {
 		msgBox("Could not work out where Elucetic.exe is: "+err.Error(), "Elucetic", mbIconError)
 		os.Exit(1)
 	}
+	if !*agentMode {
+		recoverUpdate(root)
+	}
 	home, modules, problems, err := discover(root)
 	if err == nil && home == nil {
 		err = fmt.Errorf("Elucetic Home wasn't found next to Elucetic.exe.\n\nElucetic.exe must stay in the platform folder, beside the Home, Forensics and other app folders.\n\nIt is currently in:\n%s", root)
@@ -373,6 +383,28 @@ func main() {
 		return
 	}
 	front(root, home, modules, problems, err)
+}
+
+// recoverUpdate puts the previous version back if an update was cut off half-way
+// (a power cut, say). Not while a control centre is running: it may be updating.
+func recoverUpdate(root string) {
+	if _, up := alive(App{Health: fmt.Sprintf("http://127.0.0.1:%d/healthz.json", homePort)}); up {
+		return
+	}
+	from, err := RecoverInterrupted(root, filepath.Join(root, "Elucetic Home", "updates"))
+	if err != nil {
+		msgBox("An update was cut off before it finished, and Elucetic could not put the previous version back:\n\n"+err.Error(), "Elucetic", mbIconError)
+		return
+	}
+	if from == "" {
+		return
+	}
+	// This program itself may be one of the files put back: carry on with that one.
+	cmd := exec.Command(filepath.Join(root, "Elucetic.exe"))
+	cmd.Dir = root
+	if cmd.Start() == nil {
+		os.Exit(0)
+	}
 }
 
 // front is what a double-click does: make sure the control centre is
@@ -416,12 +448,21 @@ func front(root string, home *App, modules []App, problems []string, err error) 
 		msgBox("Could not start Elucetic: "+err.Error(), "Elucetic", mbIconError)
 		os.Exit(1)
 	}
-	_ = cmd.Process.Release()
+	ended := make(chan bool, 1)
+	go func() { ended <- cmd.Wait() == nil }()
 	// Home normally answers within a second.
 	deadline := time.Now().Add(2 * time.Minute)
 	for {
 		if v, up := alive(*home); up && v == home.Version {
 			break
+		}
+		select {
+		case fine := <-ended:
+			if !fine {
+				os.Exit(1) // it has already said what is wrong
+			}
+			ended = nil // another control centre, started at the same moment, is taking over
+		default:
 		}
 		if time.Now().After(deadline) {
 			msg := "Elucetic did not start.\n\nDetails are in:\n" + agentLogPath(root)
@@ -477,6 +518,15 @@ func runAgent(root string, home App, modules []App, problems []string) {
 
 	l, err := listenHome()
 	if err != nil {
+		// Elucetic.exe opened twice in a row: the other control centre has the
+		// port already, so there is nothing left to do here.
+		for i := 0; i < 5; i++ {
+			if v, up := alive(home); up && v == home.Version {
+				fmt.Fprintf(logw, "%s  already running; this second start ends\n", time.Now().Format(time.RFC3339))
+				return
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
 		fmt.Fprintf(logw, "%s  %v\n", time.Now().Format(time.RFC3339), err)
 		msgBox("Elucetic could not start: "+err.Error(), "Elucetic", mbIconError)
 		os.Exit(1)
@@ -611,6 +661,10 @@ func startOne(docker string, a App) error {
 	if a.native() {
 		step("Starting %s %s", a.Name, a.Version)
 		if err := startNative(a); err != nil {
+			var se startErr
+			if errors.As(err, &se) {
+				return err
+			}
 			return startErr{"Windows could not start it", err}
 		}
 		return nil
@@ -627,23 +681,35 @@ func startOne(docker string, a App) error {
 	// A folder on an external drive that isn't connected would stop Docker
 	// from starting the app at all: start it without that folder instead.
 	fallbacks, notes := a.pathFallbacks()
-	for k, v := range fallbacks {
-		os.Setenv(k, v)
-	}
+	a.applyFallbacks(fallbacks)
+	// Containers run in UTC. An engagement's first and last day are days on
+	// this PC's calendar, so the apps are told the difference.
+	_, offset := time.Now().Zone()
+	os.Setenv("ELUCETIC_UTC_OFFSET_MINUTES", strconv.Itoa(offset/60))
 	for _, n := range notes {
 		bad("%s", n)
 	}
 	step("Starting %s %s (the first start after an update builds it, which takes a few minutes)", a.Name, a.Version)
-	if out, err := quiet(30*time.Minute, a.dir, docker, compose(a, "up", "-d", "--build", "--remove-orphans")...); err != nil {
-		return startErr{"Docker could not start it", fmt.Errorf("%v\n%s", err, lastLines(out, 12))}
+	if out, err := quiet(60*time.Minute, a.dir, docker, compose(a, "up", "-d", "--build", "--remove-orphans")...); err != nil {
+		// Checking the build can need the internet even when nothing changed.
+		// Without it, start what is already built on this PC (waitAnswering
+		// still checks that it is this version).
+		if _, err2 := quiet(5*time.Minute, a.dir, docker, compose(a, "up", "-d", "--no-build", "--pull", "never", "--remove-orphans")...); err2 != nil {
+			return startErr{"Docker could not start it", fmt.Errorf("%v\n%s", err, lastLines(out, 12))}
+		}
+		note("%s could not be rebuilt (no internet?), so the copy already on this PC was started", a.Name)
+		return nil
 	}
+	// Every update leaves the previous build behind, several GB each. Only
+	// untagged images of this app are removed; its data is never in an image.
+	_, _ = quiet(2*time.Minute, "", docker, "image", "prune", "-f", "--filter", "label=com.docker.compose.project="+a.Project)
 	return nil
 }
 
 // waitAnswering waits until the app's health check reports its version.
 func waitAnswering(ag *Agent, docker string, a App, deadline time.Time) error {
 	for !current(a) {
-		if ag.Phase() == "stopping" || ag.Phase() == "stopped" {
+		if p := ag.Phase(); p == "stopping" || p == "stopped" || p == "updating" {
 			return nil
 		}
 		if time.Now().After(deadline) {
@@ -689,11 +755,11 @@ func restartApp(ag *Agent, a App) error {
 }
 
 // busyWork lists work that stopping Elucetic now would interrupt: Forensics
-// jobs (hashing, copying or analysing evidence).
+// jobs (hashing, copying or analysing evidence) and Offense scans.
 func busyWork(apps []App) []string {
 	var out []string
 	for _, a := range apps {
-		if a.ID != "forensics" {
+		if a.ID != "forensics" && a.ID != "offense" {
 			continue
 		}
 		u, err := url.Parse(a.URL)
@@ -701,7 +767,7 @@ func busyWork(apps []App) []string {
 			continue
 		}
 		u.Path = "/api/system/health"
-		c := http.Client{Timeout: 3 * time.Second}
+		c := http.Client{Timeout: 5 * time.Second}
 		r, err := c.Get(u.String())
 		if err != nil {
 			continue
@@ -711,11 +777,8 @@ func busyWork(apps []App) []string {
 		}
 		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&h)
 		r.Body.Close()
-		switch {
-		case h.Jobs == 1:
-			out = append(out, "Forensics is working on 1 job (such as hashing or analysing evidence)")
-		case h.Jobs > 1:
-			out = append(out, fmt.Sprintf("Forensics is working on %d jobs (such as hashing or analysing evidence)", h.Jobs))
+		if w := workDescription(a.ID, h.Jobs); w != "" {
+			out = append(out, w)
 		}
 	}
 	return out

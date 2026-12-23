@@ -51,8 +51,13 @@ func installUpdate(u *Updater, ag *Agent, a *Available) error {
 	}
 	ag.UpdateProgress("installing", 0, 0)
 	step("Installing Elucetic %s (the files being replaced are backed up first)", a.Version)
-	rec, err := ApplyUpdate(agentRoot, zipPath, a.Manifest, agentHome.Version, filepath.Join(updatesDir(), "backup-"+agentHome.Version))
+	rec, err := ApplyUpdate(agentRoot, zipPath, a.Manifest, agentHome.Version, filepath.Join(updatesDir(), "backup-"+agentHome.Version),
+		func(r *UpdateRecord) error { return SaveRecord(lastRecordPath(), r) })
 	if err != nil {
+		// Everything is put back already; this also settles the update record.
+		if _, rerr := RecoverInterrupted(agentRoot, updatesDir()); rerr != nil {
+			bad("Could not settle the update record: %v", rerr)
+		}
 		restartApps(ag)
 		return fmt.Errorf("installing failed and nothing was changed: %v", err)
 	}
@@ -76,6 +81,7 @@ func restoreUpdate(ag *Agent, rec *UpdateRecord) error {
 	ag.UpdateProgress("restoring", 0, 0)
 	step("Going back to Elucetic %s", rec.From)
 	if err := RestoreBackup(agentRoot, rec); err != nil {
+		restartApps(ag)
 		return err
 	}
 	rec.State = "undone"
@@ -134,10 +140,7 @@ func spawnAgent() (*os.Process, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	p := cmd.Process
-	_ = p.Release()
-	q, _ := os.FindProcess(p.Pid)
-	return q, nil
+	return cmd.Process, nil // kept, so a version that doesn't start can be ended
 }
 
 func waitForHome(version string, within time.Duration) bool {
@@ -185,6 +188,11 @@ func afterUpdate(ag *Agent) {
 			}
 			ag.SetUpdateRecord(rec, notice, "")
 		}()
+	case rec.State == "interrupted":
+		CleanAside(agentRoot)
+		rec.State = "interrupted-reported"
+		_ = SaveRecord(lastRecordPath(), rec)
+		ag.SetUpdateRecord(nil, fmt.Sprintf("The update to Elucetic %s didn't finish, so nothing was changed: you still have %s. You can try it again.", rec.To, rec.From), "")
 	case rec.State == "undone" && rec.From == agentHome.Version:
 		CleanAside(agentRoot)
 		rec.State = "undone-reported"

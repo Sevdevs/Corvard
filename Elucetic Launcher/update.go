@@ -270,7 +270,7 @@ type UpdateRecord struct {
 	Added     []string `json:"added"`               // files the update created
 	Leftovers []string `json:"leftovers,omitempty"` // running programs moved aside (deleted later)
 	Installed string   `json:"installed_utc"`
-	State     string   `json:"state"` // installed, kept, undone
+	State     string   `json:"state"` // installing, interrupted, installed, kept, undone
 }
 
 func copyInto(src, dst string) error {
@@ -308,7 +308,10 @@ func replaceFile(newPath, target string) (leftover string, err error) {
 
 // ApplyUpdate backs up and replaces the program files of root with those in
 // the (already checked) zip. On any error it puts back what it changed.
-func ApplyUpdate(root, zipPath string, m *Manifest, from, backupDir string) (rec *UpdateRecord, err error) {
+// backedUp (may be nil) is called with the record once everything is backed
+// up and before the first file is replaced, so an install that is cut off (a
+// power cut, say) can be undone the next time Elucetic starts.
+func ApplyUpdate(root, zipPath string, m *Manifest, from, backupDir string, backedUp func(*UpdateRecord) error) (rec *UpdateRecord, err error) {
 	rec = &UpdateRecord{From: from, To: m.Version, Backup: backupDir, Installed: time.Now().UTC().Format(time.RFC3339), State: "installed"}
 	_ = os.RemoveAll(backupDir)
 	defer func() {
@@ -343,6 +346,13 @@ func ApplyUpdate(root, zipPath string, m *Manifest, from, backupDir string) (rec
 		return rec, err
 	}
 	defer zr.Close()
+	if backedUp != nil {
+		pending := *rec
+		pending.State = "installing"
+		if err = backedUp(&pending); err != nil {
+			return rec, fmt.Errorf("writing the update record: %v", err)
+		}
+	}
 	for _, e := range zr.File {
 		if e.FileInfo().IsDir() {
 			continue
@@ -704,7 +714,45 @@ func SaveRecord(p string, r *UpdateRecord) error {
 		return err
 	}
 	b, _ := json.MarshalIndent(r, "", "  ")
-	return os.WriteFile(p, b, 0o644)
+	tmp := p + ".tmp"
+	f, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(b)
+	if serr := f.Sync(); err == nil {
+		err = serr
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	return os.Rename(tmp, p)
+}
+
+// RecoverInterrupted undoes an install that was cut off half-way (its record
+// still says "installing"): the version that ran before is put back in full.
+// Only call it while no control centre is running. Returns the version put
+// back, or "" if there was nothing to do.
+func RecoverInterrupted(root, updatesDir string) (string, error) {
+	p := filepath.Join(updatesDir, "last.json")
+	rec := LoadRecord(p)
+	if rec == nil || rec.State != "installing" {
+		return "", nil
+	}
+	// The platform folder may have been moved or renamed since.
+	rec.Backup = filepath.Join(updatesDir, filepath.Base(filepath.FromSlash(strings.ReplaceAll(rec.Backup, "\\", "/"))))
+	if !dirExists(rec.Backup) {
+		return "", fmt.Errorf("the update to Elucetic %s was cut off and its backup (%s) is missing; download Elucetic again and unzip it over this folder", rec.To, rec.Backup)
+	}
+	if err := RestoreBackup(root, rec); err != nil {
+		return "", err
+	}
+	rec.State = "interrupted"
+	return rec.From, SaveRecord(p, rec)
 }
 
 // CleanLeftovers deletes programs moved aside during an install (they were
