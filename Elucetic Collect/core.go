@@ -344,6 +344,16 @@ func CopyLinear(w io.Writer, total uint64, read ReadAtFunc, chunk, sector uint64
 	return bad, badCount, nil
 }
 
+// discardOnError closes an output file and, if making it failed, removes it: a
+// half-written image has no hash in the record, only takes up space, and could
+// later be mistaken for evidence.
+func discardOnError(f *os.File, failed *error) {
+	f.Close()
+	if *failed != nil {
+		os.Remove(f.Name())
+	}
+}
+
 func minU(a, b uint64) uint64 {
 	if a < b {
 		return a

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -229,4 +230,68 @@ func TestHealthNeedsNoTokenAndRevealsNothingElse(t *testing.T) {
 	if code, _ := req(t, srv, "GET", "/api/state", "", "", ""); code != 403 {
 		t.Fatalf("api without token: %d", code)
 	}
+}
+
+func TestSplitRune(t *testing.T) {
+	for in, want := range map[string]int{"": 0, "abc": 0, "\u00e9": 0, "ab\xc3": 1, "\xe2\x94": 2, "\xe2\x94\x80": 0,
+		"\xf0\x9f\x98": 3, "\x80": 0, "\xff": 0} {
+		if got := splitRune([]byte(in)); got != want {
+			t.Errorf("%q: %d, want %d", in, got, want)
+		}
+	}
+}
+
+// A character that arrives in two halves reaches the page whole, and line
+// noise that never completes neither blocks nor spins the page.
+func TestOutputKeepsCharactersWhole(t *testing.T) {
+	h := NewHub(Platform{}, "")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Host = "127.0.0.1:8790"
+		Server(h, "tok", 8790).ServeHTTP(w, r)
+	}))
+	defer srv.Close()
+	get := func(from int64) (string, int64) {
+		resp, err := http.Get(fmt.Sprintf("%s/api/output?t=tok&from=%d", srv.URL, from))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var v struct {
+			Data string
+			Next int64
+		}
+		if err := json.NewDecoder(resp.Body).Decode(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v.Data, v.Next
+	}
+	h.add([]byte("ab\xc3"))
+	d, n := get(0)
+	if d != "ab" || n != 2 {
+		t.Fatalf("%q %d", d, n)
+	}
+	go func() { time.Sleep(40 * time.Millisecond); h.add([]byte("\xa9!")) }()
+	if d, n = get(n); d != "\u00e9!" || n != 5 {
+		t.Fatalf("%q %d", d, n)
+	}
+	h.add([]byte("\xc3"))
+	if d, n = get(n); d != "\ufffd" || n != 6 {
+		t.Fatalf("noise: %q %d", d, n)
+	}
+}
+
+func TestBackgroundUsesOnlyItsOwnPort(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:8790")
+	if err != nil {
+		t.Skip("port 8790 is in use here")
+	}
+	defer l.Close()
+	if _, _, err := listen(true); err == nil {
+		t.Fatal("must not move to another port when Elucetic.exe starts it")
+	}
+	l2, p, err := listen(false)
+	if err != nil || p == 8790 {
+		t.Fatalf("%d %v", p, err)
+	}
+	l2.Close()
 }

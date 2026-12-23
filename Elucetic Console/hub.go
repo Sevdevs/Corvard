@@ -18,6 +18,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 )
 
 // Port is an open serial line.
@@ -53,9 +54,9 @@ type Hub struct {
 	port    Port
 	name    string
 	baud    int
-	buf     []byte // last `keep` bytes of output
-	total   int64  // bytes ever received (stream offset)
-	waiters []chan struct{}
+	buf     []byte        // last `keep` bytes of output
+	total   int64         // bytes ever received (stream offset)
+	more    chan struct{} // closed when more output arrives
 	logf    *os.File
 	logPath string
 	err     string
@@ -175,12 +176,11 @@ func (h *Hub) add(b []byte) {
 	if h.logf != nil {
 		_, _ = h.logf.Write(b)
 	}
-	ws := h.waiters
-	h.waiters = nil
-	h.mu.Unlock()
-	for _, w := range ws {
-		close(w)
+	if h.more != nil {
+		close(h.more)
+		h.more = nil
 	}
+	h.mu.Unlock()
 }
 
 // Since returns output after offset `from` (or what is still kept), the new
@@ -196,9 +196,10 @@ func (h *Hub) Since(from int64) ([]byte, int64, chan struct{}) {
 		from = h.total
 	}
 	out := append([]byte(nil), h.buf[from-start:]...)
-	w := make(chan struct{})
-	h.waiters = append(h.waiters, w)
-	return out, h.total, w
+	if h.more == nil {
+		h.more = make(chan struct{})
+	}
+	return out, h.total, h.more
 }
 
 func (h *Hub) Send(b []byte) error {
@@ -353,11 +354,26 @@ func Server(h *Hub, token string, port int) http.Handler {
 		if len(data) == 0 && from >= 0 {
 			select {
 			case <-wait:
-				data, total, _ = h.Since(from)
+				data, total, wait = h.Since(from)
 			case <-time.After(25 * time.Second):
 			case <-r.Context().Done():
 				return
 			}
+		}
+		// A character of several bytes can arrive in two halves. Hold the first
+		// half back until the rest is there (a moment at most: line noise can
+		// look like half a character that never completes).
+		if cut := splitRune(data); cut > 0 && cut == len(data) {
+			select {
+			case <-wait:
+				data, total, _ = h.Since(from)
+			case <-time.After(150 * time.Millisecond):
+			case <-r.Context().Done():
+				return
+			}
+		}
+		if cut := splitRune(data); cut > 0 && cut < len(data) {
+			data, total = data[:len(data)-cut], total-int64(cut)
 		}
 		writeJSON(w, map[string]any{"data": string(data), "next": total})
 	})
@@ -390,9 +406,27 @@ func errStr(err error) string {
 	return err.Error()
 }
 
-// listen picks the first free port from 8790.
-func listen() (net.Listener, int, error) {
+// splitRune is how many bytes at the end of b are the start of a character
+// whose other bytes are still to come (0 if b ends cleanly).
+func splitRune(b []byte) int {
+	for n := 1; n <= 3 && n <= len(b); n++ {
+		if c := b[len(b)-n]; utf8.RuneStart(c) {
+			if c >= utf8.RuneSelf && !utf8.FullRune(b[len(b)-n:]) {
+				return n
+			}
+			return 0
+		}
+	}
+	return 0
+}
+
+// listen picks the first free port from 8790, or only 8790 (fixed): Elucetic
+// Home looks for the console there, so any other port would seem to be down.
+func listen(fixed bool) (net.Listener, int, error) {
 	for p := 8790; p < 8800; p++ {
+		if fixed && p > 8790 {
+			return nil, 0, errors.New("port 8790 is used by another program")
+		}
 		if l, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", p)); err == nil {
 			return l, p, nil
 		}

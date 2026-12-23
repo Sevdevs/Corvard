@@ -620,3 +620,20 @@ func TestOlderVaultGetsATagKey(t *testing.T) {
 		t.Fatal("a vault without a tag key should get one on unlock")
 	}
 }
+
+// Time the PC spends asleep counts: the clock Go measures with stands still then.
+func TestAutoLockAfterSleep(t *testing.T) {
+	v := testVault(t)
+	now, wall := time.Now(), wallClock()
+	v.now = func() time.Time { return now }
+	v.wall = func() time.Time { return wall }
+	v.SetLockMinutes(5)
+	now, wall = now.Add(time.Minute), wall.Add(time.Minute)
+	if v.AutoLock() {
+		t.Fatal("locked too early")
+	}
+	now, wall = now.Add(time.Second), wall.Add(8*time.Hour) // asleep overnight
+	if !v.AutoLock() || v.Unlocked() {
+		t.Fatal("must lock after waking up")
+	}
+}

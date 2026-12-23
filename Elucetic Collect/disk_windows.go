@@ -24,10 +24,11 @@ type Disk struct {
 	Size         int64  `json:"Size"`
 	BusType      string `json:"BusType"`
 	IsBoot       bool   `json:"IsBoot"`
+	Sector       int64  `json:"LogicalSectorSize"`
 }
 
 func ListDisks() ([]Disk, error) {
-	out, err := powershell(time.Minute, `Get-Disk | Select-Object Number,FriendlyName,SerialNumber,Size,`+
+	out, err := powershell(time.Minute, `Get-Disk | Select-Object Number,FriendlyName,SerialNumber,Size,LogicalSectorSize,`+
 		`@{n='BusType';e={[string]$_.BusType}},IsBoot | ConvertTo-Json -Compress`)
 	if err != nil {
 		return nil, fmt.Errorf("listing disks: %s", lastLine(out, err))
@@ -101,7 +102,7 @@ func PhysicalMemory() uint64 {
 	return m.TotalPhys
 }
 
-func ImageDisk(d Disk, dest string, progress func(done, total uint64)) (*Output, error) {
+func ImageDisk(d Disk, dest string, progress func(done, total uint64)) (_ *Output, failed error) {
 	started := NowUTC()
 	h, err := syscall.CreateFile(utf16(fmt.Sprintf(`\\.\PhysicalDrive%d`, d.Number)), syscall.GENERIC_READ,
 		syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
@@ -113,11 +114,17 @@ func ImageDisk(d Disk, dest string, progress func(done, total uint64)) (*Output,
 	if err != nil {
 		return nil, err
 	}
-	defer out.Close()
+	defer discardOnError(out, &failed)
 	bw := bufio.NewWriterSize(out, 8<<20)
 	hw := NewHashWriter(bw)
+	// Around a bad spot the disk is read sector by sector. Drives with 4096-byte
+	// sectors refuse anything smaller, which would blank the good ones as well.
+	sector := uint64(512)
+	if d.Sector > 512 && d.Sector <= 64<<10 && d.Sector%512 == 0 {
+		sector = uint64(d.Sector)
+	}
 	bad, badCount, err := CopyLinear(hw, uint64(d.Size), func(p []byte, off uint64) (int, error) { return readAt(h, p, off) },
-		4<<20, 512, 1000, progress)
+		4<<20, sector, 1000, progress)
 	if err != nil {
 		return nil, err
 	}
@@ -128,7 +135,7 @@ func ImageDisk(d Disk, dest string, progress func(done, total uint64)) (*Output,
 		return nil, err
 	}
 	details := map[string]string{"disk_number": fmt.Sprint(d.Number), "model": d.FriendlyName, "serial": d.SerialNumber,
-		"bus": d.BusType, "bytes": fmt.Sprint(d.Size), "unreadable_sectors": fmt.Sprint(badCount)}
+		"bus": d.BusType, "bytes": fmt.Sprint(d.Size), "sector_size": fmt.Sprint(sector), "unreadable_sectors": fmt.Sprint(badCount)}
 	if badCount > 0 {
 		list := make([]string, len(bad))
 		for i, b := range bad {

@@ -15,6 +15,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -55,11 +57,21 @@ func c(code, s string) string {
 	return "\x1b[" + code + "m" + s + "\x1b[0m"
 }
 
+var colourRE = regexp.MustCompile("\x1b\\[[0-9;]*m")
+
+// keepAwake stops Windows from going to sleep during a capture, which can take
+// hours without anyone touching the PC. It ends with the program.
+func keepAwake() {
+	runtime.LockOSThread() // the request belongs to this thread
+	const continuous, systemRequired = 0x80000000, 0x00000001
+	k32.NewProc("SetThreadExecutionState").Call(continuous | systemRequired)
+}
+
 // logf writes to the console and to collection.log.
 func logf(format string, a ...any) {
 	line := fmt.Sprintf(format, a...)
 	fmt.Println(line)
-	fmt.Fprintf(logFile, "%s  %s\n", time.Now().UTC().Format("2006-01-02 15:04:05Z"), line)
+	fmt.Fprintf(logFile, "%s  %s\n", time.Now().UTC().Format("2006-01-02 15:04:05Z"), colourRE.ReplaceAllString(line, ""))
 }
 
 func ask(prompt, def string) string {
@@ -134,6 +146,7 @@ func main() {
 	jobPath := flag.String("job", "", "answers saved by Elucetic Home (collect-job.json)")
 	flag.Parse()
 	setupConsole()
+	keepAwake()
 	fmt.Println()
 	fmt.Println(c("1;38;5;141", "  ELUCETIC COLLECT") + c("90", "  ·  version "+version))
 	fmt.Println(c("90", "  Captures memory, key artefacts and (optionally) a full disk image for Elucetic Forensics."))
@@ -262,12 +275,25 @@ func main() {
 				}
 				logf("  Imaging the disk Windows is on (disk %d), as set in Elucetic Home", pick)
 			} else {
-				pick, _ = strconv.Atoi(ask("Disk number to image", def))
+				if n, err := strconv.Atoi(ask("Disk number to image", def)); err == nil {
+					pick = n
+				}
 			}
 			for i := range disks {
 				if disks[i].Number == pick {
 					disk = &disks[i]
 				}
+			}
+			// The memory image and the triage zip are written first, to the same drive.
+			need := uint64(1 << 30)
+			if disk != nil {
+				need += uint64(disk.Size)
+			}
+			if doMem {
+				need += PhysicalMemory()
+			}
+			if doTriage {
+				need += 2 << 30
 			}
 			switch {
 			case disk == nil:
@@ -277,8 +303,8 @@ func main() {
 				logf("  ! the output folder is on disk %d; the image would overwrite evidence. Disk image skipped.", disk.Number)
 				rec.Warnings = append(rec.Warnings, "disk image skipped: output folder is on the disk to be imaged")
 				disk = nil
-			case FreeSpace(outDir) < uint64(disk.Size)+(1<<30):
-				logf("  ! not enough free space for a %s image (free: %s). Disk image skipped.", gb(uint64(disk.Size)), gb(FreeSpace(outDir)))
+			case FreeSpace(outDir) < need:
+				logf("  ! not enough free space: everything together needs %s and %s is free. Disk image skipped.", gb(need), gb(FreeSpace(outDir)))
 				rec.Warnings = append(rec.Warnings, "disk image skipped: not enough free space on the output drive")
 				disk = nil
 			case strings.HasPrefix(strings.ToUpper(FileSystem(outDir)), "FAT") && disk.Size >= 4<<30:
@@ -362,9 +388,9 @@ func main() {
 	save()
 	logf("")
 	if len(rec.Outputs) == 0 {
-		logf(c("31", "  × Nothing was collected. See the messages above."))
+		logf("%s", c("31", "  × Nothing was collected. See the messages above."))
 	} else {
-		logf(c("32", "  √ Collection complete."))
+		logf("%s", c("32", "  √ Collection complete."))
 		if job != nil && job.Output != "" {
 			logf("    Saved where Elucetic Forensics looks for evidence. Open Forensics to add it to a case:")
 		} else {
@@ -373,7 +399,7 @@ func main() {
 		logf("    %s", outDir)
 	}
 	for _, w := range rec.Warnings {
-		logf(c("33", "    ! "+w))
+		logf("%s", c("33", "    ! "+w))
 	}
 	pause("Press Enter to close.")
 }

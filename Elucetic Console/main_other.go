@@ -18,7 +18,7 @@ func main() {
 		},
 		Open: func(string, int) (Port, error) { sim = newSim(); return sim, nil },
 	}, "console-logs")
-	l, port, err := listen()
+	l, port, err := listen(false)
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)

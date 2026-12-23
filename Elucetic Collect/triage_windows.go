@@ -14,7 +14,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -73,32 +72,8 @@ var hiveKey = map[string]string{
 	"windows/system32/config/default": `HKU\.DEFAULT`,
 }
 
-type triageWriter struct {
-	zw   *zip.Writer
-	info *TriageInfo
-	log  func(string, ...any)
-}
-
-func (t *triageWriter) add(rel string, src io.Reader, mod time.Time, method string) error {
-	hdr := &zip.FileHeader{Name: "C/" + rel, Method: zip.Deflate, Modified: mod.UTC()}
-	w, err := t.zw.CreateHeader(hdr)
-	if err != nil {
-		return err
-	}
-	hw := NewHashWriter(w)
-	if _, err := io.Copy(hw, src); err != nil {
-		return err
-	}
-	t.info.Files = append(t.info.Files, TriageFile{Path: "C:/" + rel, Size: hw.Copied, SHA256: hw.SHA256(), Method: method})
-	return nil
-}
-
-func (t *triageWriter) skip(rel, reason string) {
-	t.info.Skipped = append(t.info.Skipped, TriageSkip{Path: "C:/" + rel, Reason: reason})
-}
-
 // CollectTriage writes triage.zip and returns its record.
-func CollectTriage(dest, drive string, log func(string, ...any)) (*Output, *TriageInfo, []string, error) {
+func CollectTriage(dest, drive string, log func(string, ...any)) (_ *Output, _ *TriageInfo, _ []string, failed error) {
 	started := NowUTC()
 	var warnings []string
 	root := drive + `\`
@@ -124,7 +99,7 @@ func CollectTriage(dest, drive string, log func(string, ...any)) (*Output, *Tria
 	if err != nil {
 		return nil, nil, warnings, err
 	}
-	defer out.Close()
+	defer discardOnError(out, &failed)
 	bw := bufio.NewWriterSize(out, 4<<20)
 	hw := NewHashWriter(bw)
 	info := &TriageInfo{Source: source, Counts: map[string]int{}}
@@ -162,7 +137,11 @@ func CollectTriage(dest, drive string, log func(string, ...any)) (*Output, *Tria
 				}
 				// Live fallback for files Windows holds open.
 				if m, ferr := exportLocked(rel, tmp); ferr == nil {
-					ef, _ := os.Open(m)
+					ef, oerr := os.Open(m)
+					if oerr != nil {
+						tw.skip(rel, "locked: "+oerr.Error())
+						continue
+					}
 					aerr := tw.add(rel, ef, st.ModTime(), exportMethod(rel))
 					ef.Close()
 					os.Remove(m)

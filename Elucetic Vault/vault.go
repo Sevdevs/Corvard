@@ -108,6 +108,7 @@ func (p *Payload) clone() *Payload {
 type Vault struct {
 	path string
 	now  func() time.Time
+	wall func() time.Time
 
 	unlockMu sync.Mutex // one password check at a time, so the slowdown can't be raced
 
@@ -116,12 +117,16 @@ type Vault struct {
 	hdr      fileHeader
 	data     *Payload
 	lastUse  time.Time
+	lastWall time.Time
 	failures int
 	waitTill time.Time
 	notice   string // shown once after unlocking
 }
 
-func NewVault(path string) *Vault { return &Vault{path: path, now: time.Now} }
+func NewVault(path string) *Vault { return &Vault{path: path, now: time.Now, wall: wallClock} }
+
+// wallClock is the time of day, which moves on while the PC sleeps.
+func wallClock() time.Time { return time.Now().Round(0) }
 
 func fileExists(p string) bool {
 	_, err := os.Stat(p)
@@ -213,7 +218,7 @@ func (v *Vault) Create(pass string) error {
 		os.Remove(v.path + ".id")
 		return err
 	}
-	v.key, v.data, v.lastUse = key, data, v.now()
+	v.key, v.data, v.lastUse, v.lastWall = key, data, v.now(), v.wall()
 	return nil
 }
 
@@ -414,7 +419,7 @@ func (v *Vault) Unlock(pass string) error {
 		v.mu.Lock()
 		defer v.mu.Unlock()
 		wipe(v.key)
-		v.key, v.hdr, v.data, v.lastUse = key, h, p, v.now()
+		v.key, v.hdr, v.data, v.lastUse, v.lastWall = key, h, p, v.now(), v.wall()
 		if v.readID() != h.KDF.Salt {
 			_ = v.writeID(h.KDF.Salt) // the key the vault is under now
 		}
@@ -449,7 +454,13 @@ func (v *Vault) AutoLock() bool {
 	if v.key == nil || v.data == nil {
 		return false
 	}
-	if v.now().Sub(v.lastUse) >= time.Duration(v.data.LockMins)*time.Minute {
+	// Sub uses the clock that stands still while the PC sleeps. Time asleep
+	// counts too, or the vault would still be open when someone wakes the PC.
+	idle := v.now().Sub(v.lastUse)
+	if wall := v.wall().Sub(v.lastWall); wall > idle {
+		idle = wall
+	}
+	if idle >= time.Duration(v.data.LockMins)*time.Minute {
 		v.lockLocked()
 		return true
 	}
@@ -463,7 +474,7 @@ func (v *Vault) use(fn func(p *Payload) error) error {
 	if v.key == nil {
 		return ErrLocked
 	}
-	v.lastUse = v.now()
+	v.lastUse, v.lastWall = v.now(), v.wall()
 	return fn(v.data)
 }
 
@@ -606,7 +617,7 @@ func (v *Vault) ChangeMaster(oldPass, newPass string) error {
 		return err
 	}
 	wipe(v.key)
-	v.key, v.lastUse = key, v.now()
+	v.key, v.lastUse, v.lastWall = key, v.now(), v.wall()
 	if err := copyFileAtomic(v.path, v.path+".bak"); err != nil {
 		return fmt.Errorf("the master password was changed, but the backup copy (%s) still opens with the old one and couldn't be replaced: delete it (%v)", filepath.Base(v.path)+".bak", err)
 	}

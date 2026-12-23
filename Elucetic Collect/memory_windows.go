@@ -128,7 +128,7 @@ type MemoryResult struct {
 
 // CaptureMemory writes a raw image of physical memory (gaps zero-filled, so
 // file offset = physical address) and returns its hashes.
-func CaptureMemory(dest string, progress func(done, total uint64)) (*MemoryResult, error) {
+func CaptureMemory(dest string, progress func(done, total uint64)) (_ *MemoryResult, failed error) {
 	started := NowUTC()
 	drv, err := gzip.NewReader(bytes.NewReader(winpmemDriverGz))
 	if err != nil {
@@ -196,7 +196,7 @@ func CaptureMemory(dest string, progress func(done, total uint64)) (*MemoryResul
 	if err != nil {
 		return nil, err
 	}
-	defer out.Close()
+	defer discardOnError(out, &failed)
 	bw := bufio.NewWriterSize(out, 8<<20)
 	hw := NewHashWriter(bw)
 	res := &MemoryResult{Ranges: ranges}

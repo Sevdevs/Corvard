@@ -25,10 +25,12 @@ func main() {
 	exe, _ := os.Executable()
 	logDir := filepath.Join(filepath.Dir(exe), "console-logs")
 	hub := NewHub(Platform{Ports: listPorts, Diag: usbDiag, Open: openSerial}, logDir)
-	l, port, err := listen()
+	l, port, err := listen(*background)
 	if err != nil {
 		fmt.Println("  ×", err)
-		fmt.Scanln()
+		if !*background {
+			fmt.Scanln()
+		}
 		os.Exit(1)
 	}
 	url := fmt.Sprintf("http://127.0.0.1:%d/", port)
@@ -42,6 +44,8 @@ func main() {
 	srv := &http.Server{Handler: Server(hub, newToken(), port)}
 	if err := srv.Serve(l); err != nil {
 		fmt.Println("  ×", err)
-		fmt.Scanln()
+		if !*background {
+			fmt.Scanln()
+		}
 	}
 }
