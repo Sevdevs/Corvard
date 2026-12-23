@@ -76,6 +76,8 @@ const ICON = {
 /* ---- helpers --------------------------------------------------------- */
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+// Today on this PC's calendar (toISOString would give the UTC day).
+const localDay = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
@@ -310,14 +312,14 @@ function renderDashboard() {
   const sev = state.summary ? state.summary.by_severity : null;
   const total = sev ? Object.values(sev).reduce((a, b) => a + b, 0) : 0;
   const urgent = sev ? sev.critical + sev.high : 0;
-  const now = new Date().toISOString().slice(0, 10);
+  const now = localDay();
   const liveEng = state.engagements.filter(e => e.active && (!e.end_date || e.end_date >= now) && (!e.start_date || e.start_date <= now)).length;
   const h = state.health;
   const svc = (ok, label, detail) => `<div class="row" style="justify-content:space-between;padding:6px 0"><span class="row"><span class="status-dot ${ok ? "ok" : "bad"}"></span>${label}</span><span class="hint">${esc(detail || (ok ? "Online" : "Unavailable"))}</span></div>`;
 
   el.innerHTML = `
     <div class="grid grid-4">
-      <div class="card stat" style="--glow:rgba(109,74,255,.25)"><div class="stat-label">${ICON.scans}Active scans</div><div class="stat-value">${active}</div><div class="stat-foot">${state.scans.length} total</div></div>
+      <div class="card stat" style="--glow:rgba(109,74,255,.25)"><div class="stat-label">${ICON.scans}Active scans</div><div class="stat-value">${active}</div><div class="stat-foot">${Math.max(state.scans.length, state.summary && state.summary.scans_total || 0)} total</div></div>
       <div class="card stat" style="--glow:rgba(240,70,107,.22)"><div class="stat-label">${ICON.findings}Critical &amp; high</div><div class="stat-value">${sev ? urgent : "—"}</div><div class="stat-foot">Excluding resolved and false positives</div></div>
       <div class="card stat" style="--glow:rgba(59,167,224,.2)"><div class="stat-label">${ICON.audit}All findings</div><div class="stat-value">${sev ? total : "—"}</div><div class="stat-foot">${state.summary ? state.summary.by_review_status.open : 0} awaiting review</div></div>
       <div class="card stat" style="--glow:rgba(31,191,143,.2)"><div class="stat-label">${ICON.engagements}Live engagements</div><div class="stat-value">${liveEng}</div><div class="stat-foot">Authorising scans today</div></div>
@@ -378,7 +380,7 @@ function fixFirstCard() {
   return `
     <div class="card" style="margin-top:16px">
       <div class="card-title">${ICON.findings}<span class="t">Fix first</span><span class="spacer"></span><span class="chips">${chips}</span><button class="btn btn-sm btn-ghost" data-go="findings">All findings</button></div>
-      <div class="hint" style="margin:-8px 0 10px">Ranked by evidence of exploitation, using the latest scan of each target.</div>
+      <div class="hint" style="margin:-8px 0 10px">Ranked by evidence of exploitation, using each tool's latest results for every target.</div>
       ${intelNever ? `<div class="hint" style="margin:-6px 0 10px">Threat intelligence hasn't been loaded yet, so CISA KEV and EPSS signals are missing. It loads automatically on the worker, or refresh it under Settings.</div>` : ""}
       ${body}
     </div>`;
@@ -471,7 +473,7 @@ function renderAssets() {
 
 /* ---- engagements ------------------------------------------------------- */
 function engagementState(e) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   if (!e.active) return ["Inactive", "st-stopped"];
   if (e.start_date && e.start_date > today) return ["Not started", "st-partial"];
   if (e.end_date && e.end_date < today) return ["Expired", "st-failed"];
@@ -1089,7 +1091,7 @@ async function openFinding(id) {
       ${complianceBox(f.compliance)}
       ${f.description ? `<div class="section-title">Description</div><div class="muted" style="white-space:pre-wrap">${esc(f.description)}</div>` : ""}
       ${f.evidence ? `<div class="section-title">Evidence</div><div class="evidence">${esc(f.evidence)}</div>` : ""}
-      ${f.references && f.references.length ? `<div class="section-title">References</div>${f.references.map(r => `<div><a href="${esc(r)}" target="_blank" rel="noopener noreferrer">${esc(r)}</a></div>`).join("")}` : ""}
+      ${f.references && f.references.length ? `<div class="section-title">References</div>${f.references.map(r => /^https?:\/\//i.test(r) ? `<div><a href="${esc(r)}" target="_blank" rel="noopener noreferrer">${esc(r)}</a></div>` : `<div>${esc(r)}</div>`).join("")}` : ""}
       <div class="section-title">Review</div>
       <div class="field"><select class="input" id="revStatus">${Object.entries(REVIEW).map(([k, v]) => `<option value="${k}" ${f.review_status === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
       <div class="field"><textarea class="input" id="revNotes" placeholder="Notes: why this is a false positive, remediation owner, ticket number…">${esc(f.review_notes)}</textarea></div>
@@ -1316,7 +1318,10 @@ function watchExploits() {
 
 function onScans(scans) {
   const before = new Map(state.scans.map(s => [s.id, s.status]));
-  state.scans = scans;
+  // The stream carries the newest scans only: keep the older ones loaded earlier.
+  const fresh = new Set(scans.map(s => s.id));
+  if (scans.some(s => !before.has(s.id))) loadSummary().then(() => { if (state.page === "dashboard") renderDashboard(); }).catch(() => {});
+  state.scans = [...scans, ...state.scans.filter(s => !fresh.has(s.id))];
   let finished = false;
   for (const s of scans) {
     const prev = before.get(s.id);
@@ -1355,6 +1360,7 @@ async function checkHealth() {
   try {
     const h = await api("/system/health");
     state.health = h;
+    if (h.version !== VERSION && !$("#modalBackdrop").classList.contains("open")) return location.reload(); // Offense was updated under this page
     const ok = h.database && h.queue && h.worker;
     const problem = !h.database ? "Database offline" : !h.queue ? "Task queue offline" : !h.worker ? "No scan worker" : "";
     setHealthRow(ok, ok ? "All services online" : problem);
@@ -1365,6 +1371,8 @@ async function checkHealth() {
 }
 
 /* ---- global events ------------------------------------------------------ */
+let pressedOn = null;
+document.addEventListener("mousedown", e => { pressedOn = e.target; }, true);
 document.addEventListener("click", async e => {
   const t = e.target;
   const navBtn = t.closest(".nav-item[data-page]");
@@ -1459,8 +1467,10 @@ document.addEventListener("click", async e => {
     catch (err) { toast(err.message, "bad"); }
     return;
   }
-  if (t.closest("[data-close]") || t.id === "modalBackdrop") return closeModal();
-  if (t.closest("[data-closedrawer]") || t.id === "drawerBackdrop") return closeDrawer();
+  // Only a click that also began on the backdrop: selecting text in a form and
+  // letting go outside it must not throw the form away.
+  if (t.closest("[data-close]") || (t.id === "modalBackdrop" && pressedOn === t)) return closeModal();
+  if (t.closest("[data-closedrawer]") || (t.id === "drawerBackdrop" && pressedOn === t)) return closeDrawer();
   if (t.closest("#themeToggle")) return toggleTheme();
   if (t.closest("#refreshTools")) { Object.assign(state, { engines: [] }); renderTools(); await loadEngines(); return renderTools(); }
 

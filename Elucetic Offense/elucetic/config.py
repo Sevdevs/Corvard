@@ -3,6 +3,7 @@ or a .env file in the release folder."""
 
 from __future__ import annotations
 
+import datetime as dt
 from functools import lru_cache
 from pathlib import Path
 
@@ -94,12 +95,26 @@ class Settings(BaseSettings):
     # rewrite history without it being detectable. Back the key up.
     evidence_key: str = ""
 
+    # Minutes this PC's clock is ahead of UTC. Containers run in UTC, so
+    # Elucetic.exe passes this in: an engagement's first and last day, and the
+    # times in reports, follow the calendar of the person using Elucetic.
+    # Unset: whatever time zone the process itself runs in.
+    utc_offset_minutes: int | None = None
+
     # Run Celery tasks inline in the API process. Only for tests/dev.
     task_always_eager: bool = False
 
     @property
     def runs_dir(self) -> Path:
         return self.data_dir / "runs"
+
+
+def local_zone() -> dt.tzinfo:
+    """The time zone of the person using Elucetic (see utc_offset_minutes)."""
+    minutes = get_settings().utc_offset_minutes
+    if minutes is not None and -16 * 60 <= minutes <= 16 * 60:
+        return dt.timezone(dt.timedelta(minutes=minutes))
+    return dt.datetime.now().astimezone().tzinfo or dt.timezone.utc
 
 
 @lru_cache

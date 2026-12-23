@@ -153,6 +153,29 @@ def redact_command(cmd: list[str], headers: list[str]) -> list[str]:
     return out
 
 
+def redact_text(text: str, headers: list[str]) -> str:
+    """Take session cookies and tokens out of something a tool wrote. Nuclei,
+    for one, prints the full request it made, credentials included. Each
+    cookie, and a token without its "Bearer", is also matched on its own;
+    values too short to be a secret are left alone, or ordinary text would be
+    cut to pieces."""
+    if not text or not headers:
+        return text
+    secrets: set[str] = set()
+    for h in headers:
+        name, _, value = h.partition(":")
+        value = value.strip()
+        parts = [value]
+        if name.strip().lower() == "cookie":
+            parts += [c.partition("=")[2].strip() for c in value.split(";")]
+        elif " " in value:
+            parts.append(value.split(" ", 1)[1].strip())
+        secrets.update(p for p in parts if len(p) >= 6)
+    for secret in sorted(secrets, key=len, reverse=True):
+        text = text.replace(secret, REDACTED)
+    return text
+
+
 def redacted_options(options) -> dict:
     """A shallow copy of a scan's options with the auth block reduced to a
     non-secret summary, for the API/report echo. Names the headers that will

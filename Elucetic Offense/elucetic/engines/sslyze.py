@@ -132,7 +132,7 @@ class SslyzeEngine(Engine):
                 continue
             host = parts.hostname or ctx.host
             port = parts.port or 443
-            ep = f"{host}:{port}"
+            ep = f"[{host}]:{port}" if ":" in host else f"{host}:{port}"
             if ep not in eps:
                 eps.append(ep)
         return eps

@@ -111,7 +111,8 @@ class EngineContext:
         if "://" in self.target:
             return [self.target.rstrip("/")]
         # httpx didn't run, so we don't know which scheme is live: try both.
-        return [f"https://{self.host}", f"http://{self.host}"]
+        host = f"[{self.host}]" if ":" in self.host else self.host  # IPv6
+        return [f"https://{host}", f"http://{host}"]
 
     def web_targets(self, limit: int = 2000, by_path: bool = False) -> list[str]:
         """Every in-scope URL worth testing: the live roots plus whatever
@@ -233,7 +234,9 @@ class Engine(ABC):
             if self.signature.search(out):
                 version = self.extract_version(out)
         except (OSError, subprocess.SubprocessError):
-            version = None
+            # Too slow just now (a PC busy starting up), or not runnable. Not
+            # remembered, or the tool would count as missing until a restart.
+            return None
         Engine._cache[key] = version
         return version
 

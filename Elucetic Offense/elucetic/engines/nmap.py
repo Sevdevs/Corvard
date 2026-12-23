@@ -76,6 +76,8 @@ class NmapEngine(Engine):
             cmd += ["-p", o["ports"]]
         else:
             cmd += ["--top-ports", str(o["top_ports"])]
+        if ":" in ctx.host:
+            cmd.append("-6")
         cmd += ["-oX", str(ctx.workdir / "nmap.xml"), ctx.host]
         return cmd
 

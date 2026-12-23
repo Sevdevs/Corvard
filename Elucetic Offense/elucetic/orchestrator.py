@@ -26,7 +26,7 @@ from .engines import get_engine
 from .engines.base import EngineContext, EngineResult, EngineSkip, run_process
 from .models import Asset, EngineRun, ExploitRun, Finding, Scan, utcnow
 from .scope import is_ip, matching_engagements, normalize_target
-from .webauth import normalize_auth, redact_command
+from .webauth import normalize_auth, redact_command, redact_text
 
 try:
     import psutil
@@ -98,14 +98,16 @@ def _key(*parts: str) -> str:
 def persist_results(scan_id: str, run_id: int, engine_id: str, result: EngineResult) -> int:
     """Store findings (deduplicated within the scan, triage carried forward
     from earlier scans of the same issue) and upsert discovered assets."""
-    try:
-        return _persist_results_once(scan_id, run_id, engine_id, result)
-    except IntegrityError:
-        # Engines in the same stage persist in parallel, so another engine can
-        # insert the same asset between our lookup and our commit. The failed
-        # attempt was rolled back in full, so one retry sees the committed row
-        # and merges into it instead.
-        return _persist_results_once(scan_id, run_id, engine_id, result)
+    for attempt in range(5):
+        try:
+            return _persist_results_once(scan_id, run_id, engine_id, result)
+        except IntegrityError:
+            # Engines in the same stage (and the other scan running) persist in
+            # parallel, so another engine can insert the same asset between our
+            # lookup and our commit. The failed attempt was rolled back in full,
+            # so the next one sees the committed row and merges into it.
+            time.sleep(0.05 * attempt)
+    return _persist_results_once(scan_id, run_id, engine_id, result)
 
 
 def _persist_results_once(scan_id: str, run_id: int, engine_id: str, result: EngineResult) -> int:
@@ -300,6 +302,10 @@ def _run_engine(scan_id: str, run_id: int, engine_id: str, target: str, options:
         parse_error = f"Could not parse {engine.name} output: {exc}"
     else:
         parse_error = ""
+    # Before anything is stored: findings go into reports, exports and tickets.
+    for f in result.findings if auth_headers else ():
+        for attr in ("title", "description", "evidence", "matched_at"):
+            setattr(f, attr, redact_text(getattr(f, attr), auth_headers))
     stored = persist_results(scan_id, run_id, engine_id, result)
 
     if outcome.reason == "cancelled":
@@ -308,7 +314,7 @@ def _run_engine(scan_id: str, run_id: int, engine_id: str, target: str, options:
         status, error, label = "timed_out", f"Exceeded the {settings.engine_timeout_seconds}s time limit; partial results kept.", "Timed out"
     elif outcome.return_code not in (0, None) and stored == 0 and not engine.produced_valid_output(ctx):
         status, label = "failed", "Failed"
-        error = "\n".join(outcome.tail[-15:]) or f"{engine.name} exited with code {outcome.return_code}."
+        error = redact_text("\n".join(outcome.tail[-15:]), auth_headers) or f"{engine.name} exited with code {outcome.return_code}."
     else:
         status, error, label = "completed", parse_error, f"Done · {stored} finding{'s' if stored != 1 else ''}"
     _update_run(run_id, status=status, error=error[:4000], progress=100, progress_label=label,
@@ -435,6 +441,25 @@ def _kill_local_runs(scan: Scan, host: str) -> None:
                     p.kill()
             except psutil.Error:
                 pass
+
+
+class SleepWatch:
+    """Notices that the PC was asleep. While it sleeps nothing runs, heartbeats
+    included, so right after it wakes every running scan looks abandoned. The
+    wall clock has then jumped ahead of the monotonic one, or far more time has
+    passed than there should be between two checks."""
+
+    def __init__(self, interval: float = 60.0, tolerance: float = 60.0):
+        self.interval, self.tolerance = interval, tolerance
+        self.last: tuple[float, float] | None = None
+
+    def just_woke(self, wall: float | None = None, mono: float | None = None) -> bool:
+        wall = time.time() if wall is None else wall
+        mono = time.monotonic() if mono is None else mono
+        last, self.last = self.last, (wall, mono)
+        if last is None:
+            return False
+        return (wall - last[0]) - (mono - last[1]) > self.tolerance or mono - last[1] > self.interval + 2 * self.tolerance
 
 
 def reap_stale_scans(now: dt.datetime | None = None) -> int:

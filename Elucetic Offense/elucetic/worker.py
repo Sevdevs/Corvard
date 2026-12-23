@@ -53,10 +53,19 @@ def run_exploit(run_id: str) -> None:
     _run(run_id)
 
 
+_sleep_watch = None
+
+
 @celery_app.task(name="elucetic.reap_tick")
 def reap_tick() -> None:
-    from .orchestrator import reap_stale_scans
+    global _sleep_watch
+    from .orchestrator import SleepWatch, reap_stale_scans
 
+    if _sleep_watch is None:
+        _sleep_watch = SleepWatch()
+    if _sleep_watch.just_woke():
+        print("[elucetic] this PC was asleep: giving running scans a moment to report in.")
+        return
     reaped = reap_stale_scans()
     if reaped:
         print(f"[elucetic] reaper reclaimed {reaped} stale scan(s).")

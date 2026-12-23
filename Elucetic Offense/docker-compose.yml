@@ -12,10 +12,16 @@ x-settings: &settings
   - path: .env
     required: false
 
+# Docker keeps container output forever unless told otherwise.
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${ELUCETIC_DB_NAME:-elucetic}
       POSTGRES_PASSWORD: ${ELUCETIC_DB_PASSWORD:-elucetic}
@@ -33,6 +39,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *logging
     command: ["redis-server", "--appendonly", "yes"]
     volumes:
       - elucetic-redis:/data
@@ -49,11 +56,13 @@ services:
         INSTALL_EXPLOIT_TOOLS: ${ELUCETIC_INSTALL_EXPLOIT_TOOLS:-false}
     image: elucetic:local
     restart: unless-stopped
+    logging: *logging
     command: ["uvicorn", "elucetic.main:app", "--host", "0.0.0.0", "--port", "8765", "--log-level", "warning"]
     env_file: *settings
     environment:
       ELUCETIC_DATABASE_URL: postgresql+psycopg://${ELUCETIC_DB_NAME:-elucetic}:${ELUCETIC_DB_PASSWORD:-elucetic}@postgres:5432/${ELUCETIC_DB_NAME:-elucetic}
       ELUCETIC_REDIS_URL: redis://redis:6379/0
+      ELUCETIC_UTC_OFFSET_MINUTES: ${ELUCETIC_UTC_OFFSET_MINUTES:-0}
     ports:
       - "127.0.0.1:8765:8765"   # loopback only — never exposed to the network
     volumes:
@@ -70,6 +79,7 @@ services:
         INSTALL_EXPLOIT_TOOLS: ${ELUCETIC_INSTALL_EXPLOIT_TOOLS:-false}
     image: elucetic:local
     restart: unless-stopped
+    logging: *logging
     # Scale horizontally with:  docker compose up -d --scale worker=3
     # A stale-heartbeat reaper (beat) reclaims scans from any worker that dies,
     # so adding or restarting workers never clobbers in-flight scans.
@@ -78,6 +88,7 @@ services:
     environment:
       ELUCETIC_DATABASE_URL: postgresql+psycopg://${ELUCETIC_DB_NAME:-elucetic}:${ELUCETIC_DB_PASSWORD:-elucetic}@postgres:5432/${ELUCETIC_DB_NAME:-elucetic}
       ELUCETIC_REDIS_URL: redis://redis:6379/0
+      ELUCETIC_UTC_OFFSET_MINUTES: ${ELUCETIC_UTC_OFFSET_MINUTES:-0}
     # nmap needs raw sockets for SYN scans; without these it falls back to
     # slower connect scans.
     cap_add:
@@ -96,6 +107,7 @@ services:
         INSTALL_EXPLOIT_TOOLS: ${ELUCETIC_INSTALL_EXPLOIT_TOOLS:-false}
     image: elucetic:local
     restart: unless-stopped
+    logging: *logging
     # One beat process fires the every-minute scheduler tick. Keep it to a
     # single replica so recurring scans are never double-fired.
     command: ["celery", "-A", "elucetic.worker", "beat", "-l", "info"]
@@ -103,6 +115,7 @@ services:
     environment:
       ELUCETIC_DATABASE_URL: postgresql+psycopg://${ELUCETIC_DB_NAME:-elucetic}:${ELUCETIC_DB_PASSWORD:-elucetic}@postgres:5432/${ELUCETIC_DB_NAME:-elucetic}
       ELUCETIC_REDIS_URL: redis://redis:6379/0
+      ELUCETIC_UTC_OFFSET_MINUTES: ${ELUCETIC_UTC_OFFSET_MINUTES:-0}
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}

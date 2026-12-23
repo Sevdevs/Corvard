@@ -13,6 +13,8 @@ import html
 import io
 from pathlib import Path
 
+from .config import local_zone
+
 SEVERITIES = ("critical", "high", "medium", "low", "info")
 SEV_RGB = {
     "critical": "F0466B", "high": "FF7A45", "medium": "F2B63B", "low": "3BA7E0", "info": "8D88A3",
@@ -56,9 +58,14 @@ def _fmt(ts: str | None) -> str:
     if not ts:
         return "—"
     try:
-        return dt.datetime.fromisoformat(ts).strftime("%d %b %Y, %H:%M")
+        at = dt.datetime.fromisoformat(ts)
     except ValueError:
         return ts
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=dt.timezone.utc)
+    at = at.astimezone(local_zone())
+    offset = at.strftime("%z")
+    return at.strftime("%d %b %Y, %H:%M") + (f" (UTC{offset[:3]}:{offset[3:5]})" if offset.strip("+-0") else " (UTC)")
 
 
 def _reportable(findings: list[dict]) -> list[dict]:
@@ -214,7 +221,9 @@ def build_html(data: dict) -> str:
             f.get("engine"), f.get("cve"), (f"CVSS {f['cvss']}" if f.get("cvss") else ""),
             f.get("severity_source"),
         ] if x)
-        refs = "".join(f'<li><a href="{e(r)}">{e(r)}</a></li>' for r in (f.get("references") or []))
+        # References come from the tools' templates: only web addresses become links.
+        refs = "".join(f'<li><a href="{e(r)}">{e(r)}</a></li>' if str(r).lower().startswith(("http://", "https://"))
+                       else f"<li>{e(r)}</li>" for r in (f.get("references") or []))
         c = f.get("compliance") or {}
         comp_bits = []
         if c.get("owasp"):

@@ -34,8 +34,8 @@ from .models import (
     Scan,
     Schedule,
 )
-from .scope import is_ip, is_valid_target, matching_engagements, normalize_target
-from .webauth import normalize_auth, redacted_options
+from .scope import is_ip, is_loopback, is_valid_target, matching_engagements, normalize_target
+from .webauth import normalize_auth, redact_text, redacted_options
 
 router = APIRouter(prefix="/api")
 MAX_ACTIVE_SCANS = 20
@@ -122,7 +122,11 @@ async def health():
     report = {"version": __version__, "database": False, "queue": False, "worker": False, "detail": {}}
     try:
         with session_scope() as s:
-            s.execute(select(1))
+            # What stopping Elucetic now would interrupt; its Stop and Update
+            # buttons say so.
+            report["jobs_active"] = sum(
+                s.scalar(select(func.count()).select_from(m).where(m.status.in_(states))) or 0
+                for m, states in ((Scan, SCAN_ACTIVE), (ExploitRun, EXPLOIT_ACTIVE)))
         report["database"] = True
     except Exception as exc:
         report["detail"]["database"] = str(exc).splitlines()[0][:200]
@@ -241,6 +245,8 @@ def update_engagement(eid: int, body: EngagementPatch, s: Session = Depends(get_
         e.active = body.active
         changes.append("activated" if body.active else "deactivated")
     if body.end_date is not None:
+        if e.start_date and body.end_date < e.start_date:
+            raise HTTPException(422, "End date is before start date.")
         e.end_date = body.end_date
         changes.append(f"end date {body.end_date}")
     if body.notes is not None:
@@ -259,6 +265,10 @@ class ScanIn(BaseModel):
     engines: list[str] = Field(min_length=1)
     options: dict[str, dict] = Field(default_factory=dict)
     acknowledge_intrusive: bool = False
+
+
+def _in_container() -> bool:
+    return Path("/.dockerenv").exists()
 
 
 def _validate_scan(body: ScanIn, s: Session) -> dict:
@@ -293,6 +303,9 @@ def _validate_scan(body: ScanIn, s: Session) -> dict:
         for eid in engines:
             if ENGINE_CLASSES[eid].domain_only:
                 warnings.append(f"{ENGINE_CLASSES[eid].name} needs a domain and will be skipped for an IP target.")
+    if is_loopback(target) and _in_container():
+        warnings.append("This address is Offense's own container, not this PC. To test this PC, use its network "
+                        "address (such as 192.168.1.20) and add that to the engagement's scope.")
     matches = matching_engagements(s, target) if is_valid_target(target) else []
     if is_valid_target(target) and not matches:
         errors.append("No active engagement covers this target today.")
@@ -497,8 +510,13 @@ def patch_schedule(schedule_id: int, body: SchedulePatch, s: Session = Depends(g
         raise HTTPException(404, "Schedule not found.")
     if body.active is not None:
         sch.active = body.active
-    if body.interval_hours is not None:
+    if body.interval_hours is not None and body.interval_hours != sch.interval_hours:
+        from .models import utcnow
+        from .scheduler import _aware
+
         sch.interval_hours = body.interval_hours
+        base = _aware(sch.last_run_at or sch.created_at)
+        sch.next_run_at = max(utcnow(), base + dt.timedelta(hours=body.interval_hours))
     audit.record(s, "schedule updated", decision="allowed", entity="schedule", entity_id=str(sch.id),
                  target=sch.target, details=f"active={sch.active}; every {sch.interval_hours}h")
     s.commit()
@@ -549,7 +567,61 @@ def run_log(scan_id: str, run_id: int, lines: int = Query(200, le=2000), s: Sess
     path = get_settings().runs_dir / scan_id / run.engine / "console.log"
     if not path.is_file():
         return ""
-    return "\n".join(_tail_log_lines(path, lines))
+    return redact_text("\n".join(_tail_log_lines(path, lines)), _auth_headers(run.scan))
+
+
+def _auth_headers(scan: Scan | None) -> list[str]:
+    try:
+        return normalize_auth((scan.options or {}).get("auth")) if scan is not None else []
+    except ValueError:
+        return []
+
+
+def _scan_findings(scan: Scan, s: Session) -> list[dict]:
+    """A scan's findings for a report or export. Findings stored before 2.16
+    could hold the login a scan used; it never leaves Elucetic."""
+    headers = _auth_headers(scan)
+    out = [finding_out(f) for f in s.scalars(
+        select(Finding).where(Finding.scan_id == scan.id).order_by(Finding.id)).all()]
+    for f in out if headers else ():
+        for k in ("title", "description", "evidence", "matched_at"):
+            f[k] = redact_text(f[k], headers)
+    return out
+
+
+def _scan_assets(scan: Scan, eng: Engagement | None, findings: list[dict], s: Session) -> list[dict]:
+    """The assets that belong in this scan's report. Elucetic keeps one asset
+    list for all clients, and a report goes to one of them: only hosts inside
+    this scan's own engagement, or that this scan itself reported on."""
+    from .scope import engagement_is_current, target_matches
+
+    def aware(value):
+        return value.replace(tzinfo=dt.timezone.utc) if value and value.tzinfo is None else value
+
+    own = {normalize_target(scan.target)} | {normalize_target(f["target"]) for f in findings}
+    # Nmap and dnsx name the addresses behind a host in their evidence.
+    for f in findings:
+        if f["engine"] in ("nmap", "dnsx"):
+            words = (normalize_target(w.split("/")[0]) for w in (f["evidence"] or "").split())
+            own.update(w for w in words if is_ip(w))
+    if eng is not None:
+        scopes = list(eng.scope or [])
+    else:
+        scopes = [sc for e in s.scalars(select(Engagement).where(Engagement.active.is_(True))).all()
+                  if engagement_is_current(e) for sc in (e.scope or [])]
+    began = aware(scan.started_at or scan.created_at)
+    ended = aware(scan.finished_at)
+    out = []
+    for a in s.scalars(select(Asset).order_by(Asset.last_seen.desc())):
+        if aware(a.last_seen) < began or (ended and aware(a.first_seen) > ended):
+            continue  # not seen by this scan
+        host = normalize_target(a.value)
+        in_scope = any(target_matches(a.value, sc) for sc in scopes)
+        if host in own or (eng is not None and in_scope):
+            out.append({"value": a.value, "kind": a.kind, "sources": a.sources or [], "in_scope": in_scope})
+            if len(out) >= 1000:
+                break
+    return out
 
 
 def _log_lines(text: str) -> list[str]:
@@ -597,8 +669,7 @@ def export_scan(scan_id: str, format: str = Query("json", pattern="^(json|csv)$"
     scan = s.get(Scan, scan_id)
     if scan is None:
         raise HTTPException(404, "Scan not found.")
-    rows = s.scalars(select(Finding).where(Finding.scan_id == scan_id).order_by(Finding.id)).all()
-    findings = [finding_out(f) for f in rows]
+    findings = _scan_findings(scan, s)
     name = _download_name("elucetic", scan.target, scan_id)
     if format == "json":
         body = json.dumps({"elucetic_version": __version__, "scan": scan_out(scan), "findings": findings}, indent=2)
@@ -615,17 +686,9 @@ def export_scan(scan_id: str, format: str = Query("json", pattern="^(json|csv)$"
 
 
 def _report_data(scan: Scan, s: Session) -> dict:
-    from .scope import engagement_is_current, target_matches
-
-    findings = [finding_out(f) for f in s.scalars(
-        select(Finding).where(Finding.scan_id == scan.id).order_by(Finding.id)).all()]
+    findings = _scan_findings(scan, s)
     eng = s.get(Engagement, scan.engagement_id) if scan.engagement_id else None
-    current = [e for e in s.scalars(select(Engagement).where(Engagement.active.is_(True))).all()
-               if engagement_is_current(e)]
-    assets = [{
-        "value": a.value, "kind": a.kind, "sources": a.sources or [],
-        "in_scope": any(target_matches(a.value, sc) for e in current for sc in (e.scope or [])),
-    } for a in s.scalars(select(Asset).order_by(Asset.last_seen.desc()).limit(1000)).all()]
+    assets = _scan_assets(scan, eng, findings, s)
     cfg = get_settings()
     shots = cfg.runs_dir / scan.id / "gowitness" / "screenshots"
     from .priority import attach, rank_key
@@ -849,16 +912,35 @@ def list_findings(
     return compliance.attach(attach(s, out))
 
 
-def _latest_finished_scan_ids(s: Session) -> list[str]:
-    """The most recent finished scan of each target: the current state of
-    every target, so an issue fixed since an older scan doesn't linger."""
-    latest: dict[str, str] = {}
-    for scan_id, target in s.execute(
-        select(Scan.id, Scan.target).where(Scan.status.in_(("completed", "partial")))
+def _latest_results(s: Session) -> dict[str, set[str]]:
+    """Per scan id, the tools whose results in it are the latest for that
+    target: the current state of every target, so an issue fixed since an
+    older scan doesn't linger. Judged per tool: a quick Nmap-only scan says
+    nothing about what Nuclei found last week, so it must not hide it."""
+    seen: set[tuple[str, str]] = set()
+    out: dict[str, set[str]] = {}
+    for scan_id, target, engine in s.execute(
+        select(Scan.id, Scan.target, EngineRun.engine).join(EngineRun, EngineRun.scan_id == Scan.id)
+        .where(Scan.status.in_(("completed", "partial")), EngineRun.status == "completed")
         .order_by(Scan.created_at.desc())
     ):
-        latest.setdefault(target, scan_id)
-    return list(latest.values())
+        if (target, engine) not in seen:
+            seen.add((target, engine))
+            out.setdefault(scan_id, set()).add(engine)
+    return out
+
+
+def _current_findings(s: Session, scan_id: str | None) -> tuple[list[Finding], int]:
+    """Findings of one scan, or the latest results of every target, and how
+    many scans they come from."""
+    if scan_id:
+        return list(s.scalars(select(Finding).where(Finding.scan_id == scan_id))), 1
+    latest = _latest_results(s)
+    ids, rows = list(latest), []
+    for i in range(0, len(ids), 500):
+        rows += [f for f in s.scalars(select(Finding).where(Finding.scan_id.in_(ids[i:i + 500])))
+                 if f.engine in latest[f.scan_id]]
+    return rows, len(ids)
 
 
 @router.get("/priorities")
@@ -866,15 +948,12 @@ def priorities(scan_id: str | None = None, limit: int = Query(50, ge=1, le=1000)
                s: Session = Depends(get_session)):
     """Open findings ranked by exploitability: confirmed by Elucetic, known
     exploited (CISA KEV), likely to be exploited (EPSS), then severity.
-    Without scan_id, covers the latest finished scan of every target."""
+    Without scan_id, covers each tool's latest finished run on every target."""
     from . import intel
     from .priority import TIERS, attach, rank_key
 
-    scan_ids = [scan_id] if scan_id else _latest_finished_scan_ids(s)
-    findings = []
-    for i in range(0, len(scan_ids), 500):
-        findings += [finding_out(f) for f in s.scalars(
-            select(Finding).where(Finding.scan_id.in_(scan_ids[i:i + 500])))]
+    rows, scans = _current_findings(s, scan_id)
+    findings = [finding_out(f) for f in rows]
     attach(s, findings)
     ranked = sorted((f for f in findings if f["priority"]), key=rank_key)
     counts = {t: 0 for t in TIERS}
@@ -882,8 +961,8 @@ def priorities(scan_id: str | None = None, limit: int = Query(50, ge=1, le=1000)
         counts[f["priority"]["tier"]] += 1
     st = intel.status()
     return {
-        "scope": "scan" if scan_id else "latest finished scan per target",
-        "scans": len(scan_ids), "counts": counts, "total": len(ranked), "items": ranked[:limit],
+        "scope": "scan" if scan_id else "latest result per target and tool",
+        "scans": scans, "counts": counts, "total": len(ranked), "items": ranked[:limit],
         "intel": {"enabled": st["enabled"], "kev_last_success_at": st["sources"]["kev"]["last_success_at"],
                   "epss_last_success_at": st["sources"]["epss"]["last_success_at"]},
     }
@@ -892,18 +971,14 @@ def priorities(scan_id: str | None = None, limit: int = Query(50, ge=1, le=1000)
 @router.get("/compliance")
 def compliance_summary(scan_id: str | None = None, s: Session = Depends(get_session)):
     """Compliance roll-up (OWASP Top 10, ISO 27001, POPIA) over open findings.
-    Without scan_id, covers the latest finished scan of every target."""
+    Without scan_id, covers each tool's latest finished run on every target."""
     from . import compliance
 
-    scan_ids = [scan_id] if scan_id else _latest_finished_scan_ids(s)
-    findings: list[dict] = []
-    for i in range(0, len(scan_ids), 500):
-        findings += [finding_out(f) for f in s.scalars(
-            select(Finding).where(Finding.scan_id.in_(scan_ids[i:i + 500]),
-                                  Finding.review_status == "open"))]
+    rows, _ = _current_findings(s, scan_id)
+    findings = [finding_out(f) for f in rows if f.review_status == "open"]
     compliance.attach(findings)
     out = compliance.summary(findings)
-    out["scope"] = "scan" if scan_id else "latest finished scan per target"
+    out["scope"] = "scan" if scan_id else "latest result per target and tool"
     out["findings"] = len(findings)
     return out
 
@@ -993,7 +1068,8 @@ def findings_summary(s: Session = Depends(get_session)):
         if st not in ("false_positive", "resolved"):
             by_sev[sev] = by_sev.get(sev, 0) + n
         by_status[st] = by_status.get(st, 0) + n
-    return {"by_severity": by_sev, "by_review_status": by_status}
+    return {"by_severity": by_sev, "by_review_status": by_status,
+            "scans_total": s.scalar(select(func.count()).select_from(Scan)) or 0}
 
 
 def _check_review(status: str):

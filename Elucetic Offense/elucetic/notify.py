@@ -21,10 +21,12 @@ import smtplib
 import urllib.request
 from email.mime.text import MIMEText
 
+from sqlalchemy import select
+
 from . import audit
 from .config import Settings, get_settings
 from .db import session_scope
-from .models import Finding, Scan
+from .models import AuditEvent, Finding, Scan
 
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
@@ -150,7 +152,7 @@ def dispatch_scan_complete(scan_id: str, settings: Settings | None = None) -> di
                    if f.review_status not in ("false_positive", "resolved")
                    and _at_or_above(f.severity, s.notify_min_severity)]
         notable_detached = [
-            {"id": f.id, "severity": f.severity, "title": f.title, "target": f.target,
+            {"id": f.id, "key": f.finding_key, "severity": f.severity, "title": f.title, "target": f.target,
              "matched_at": f.matched_at, "cve": f.cve, "description": f.description}
             for f in notable
         ]
@@ -189,12 +191,39 @@ def _send_email(settings: Settings, summary: dict) -> bool:
         return False
 
 
+def _without_ticket(findings: list[dict], tracker: str) -> list[dict]:
+    """The findings that don't have a ticket yet. A recurring scan reports the
+    same open issue every time; it needs one ticket, not one per scan."""
+    known: set[str] = set()
+    keys = sorted({f["key"] for f in findings})
+    with session_scope() as sess:
+        for i in range(0, len(keys), 500):
+            known.update(sess.scalars(select(AuditEvent.entity_id).where(
+                AuditEvent.entity == "ticket", AuditEvent.action == f"{tracker} ticket opened",
+                AuditEvent.entity_id.in_(keys[i:i + 500]))))
+    out = []
+    for f in findings:
+        if f["key"] not in known:
+            known.add(f["key"])
+            out.append(f)
+    return out
+
+
+def _ticket_opened(tracker: str, f: dict) -> None:
+    try:
+        with session_scope() as sess:
+            audit.record(sess, f"{tracker} ticket opened", decision="delivered", entity="ticket",
+                         entity_id=f["key"], target=f["target"], details=f["title"][:500])
+    except Exception:
+        pass
+
+
 def _open_jira(settings: Settings, findings: list[dict]) -> int:
     url = settings.jira_url.rstrip("/") + "/rest/api/2/issue"
     token = base64.b64encode(f"{settings.jira_user}:{settings.jira_token}".encode()).decode()
     headers = {"Authorization": f"Basic {token}"}
     opened = 0
-    for f in findings:
+    for f in _without_ticket(findings, "jira"):
         payload = {
             "fields": {
                 "project": {"key": settings.jira_project},
@@ -207,6 +236,7 @@ def _open_jira(settings: Settings, findings: list[dict]) -> int:
         }
         if _send_webhook(url, payload, settings, "jira", headers):
             opened += 1
+            _ticket_opened("jira", f)
     return opened
 
 
@@ -215,7 +245,7 @@ def _open_ado(settings: Settings, findings: list[dict]) -> int:
     token = base64.b64encode(f":{settings.ado_pat}".encode()).decode()
     headers = {"Authorization": f"Basic {token}", "Content-Type": "application/json-patch+json"}
     opened = 0
-    for f in findings:
+    for f in _without_ticket(findings, "ado"):
         url = f"{base}/{settings.ado_project}/_apis/wit/workitems/$Bug?api-version=7.0"
         patch = [
             {"op": "add", "path": "/fields/System.Title",
@@ -226,6 +256,7 @@ def _open_ado(settings: Settings, findings: list[dict]) -> int:
         ]
         if _send_webhook(url, patch, settings, "ado", headers):
             opened += 1
+            _ticket_opened("ado", f)
     return opened
 
 

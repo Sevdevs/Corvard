@@ -280,7 +280,7 @@ def test_cross_scan_priorities_use_latest_scan_per_target(app_client, engagement
 
     def mine():
         pr = app_client.get("/api/priorities?limit=1000").json()
-        assert pr["scope"] == "latest finished scan per target"
+        assert pr["scope"] == "latest result per target and tool"
         return [f for f in pr["items"] if f["target"] == target or target in (f["matched_at"] or "")]
 
     assert mine() and all(f["scan_id"] == new["id"] for f in mine()), "older scans must not be listed"
