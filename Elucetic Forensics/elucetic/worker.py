@@ -28,62 +28,86 @@ celery_app.conf.update(
 )
 
 
+def _run(job_id: str, work) -> None:
+    """Every job goes through here: it runs once, and however it goes wrong it
+    ends as failed with the reason, never as "running" forever."""
+    from . import audit, jobs
+    from .db import session_scope
+    from .models import Job
+
+    if not jobs.claim(job_id):
+        return
+    try:
+        work()
+        if jobs.ended(job_id):
+            return
+        why = "it ended without a result"
+    except Exception as exc:  # noqa: BLE001
+        why = str(exc) if isinstance(exc, ValueError) else f"{type(exc).__name__}: {exc}"
+    jobs.fail(job_id, why)
+    with session_scope() as s:
+        j = s.get(Job, job_id)
+        audit.record(s, f"{j.kind.replace('_', ' ')} failed", case_id=j.case_id, entity="evidence" if j.evidence_id else "job",
+                     entity_id=j.evidence_id or j.id, details=why)
+
+
 @celery_app.task(name="elucetic.intake")
 def intake(job_id: str, evidence_id: str, analyse_after: bool = False) -> None:
     from .evidence import run_intake
 
-    result = run_intake(job_id, evidence_id)
-    if analyse_after and "error" not in result:
-        from .api_support import queue_analysis
+    def work():
+        result = run_intake(job_id, evidence_id)
+        if analyse_after and "error" not in result:
+            from .api_support import queue_analysis
 
-        queue_analysis(evidence_id)
+            queue_analysis(evidence_id)
+
+    _run(job_id, work)
 
 
 @celery_app.task(name="elucetic.reverify")
 def reverify(job_id: str, evidence_id: str) -> None:
     """Re-hash large evidence in the background (hours for a disk image)."""
     from . import jobs
-    from .evidence import EvidenceError
     from .evidence import reverify as run
 
-    jobs.start(job_id, "re-hashing")
-    try:
+    def work():
+        jobs.start(job_id, "re-hashing")
         r = run(evidence_id, job_id=job_id)
-    except EvidenceError as exc:
-        jobs.fail(job_id, str(exc))
-        return
-    if r["ok"] is False:
-        jobs.fail(job_id, r["detail"])
-    else:
-        jobs.finish(job_id, r["detail"])
+        if r["ok"] is False:
+            jobs.fail(job_id, r["detail"])
+        else:
+            jobs.finish(job_id, r["detail"])
+
+    _run(job_id, work)
 
 
 @celery_app.task(name="elucetic.analyse_memory")
 def analyse_memory(job_id: str, evidence_id: str) -> None:
     from .forensics.analyze import run_memory_analysis
 
-    run_memory_analysis(job_id, evidence_id)
+    _run(job_id, lambda: run_memory_analysis(job_id, evidence_id))
 
 
 @celery_app.task(name="elucetic.analyse_logs")
 def analyse_logs(job_id: str, evidence_id: str) -> None:
     from .forensics.logs import run_logs_analysis
 
-    run_logs_analysis(job_id, evidence_id)
+    _run(job_id, lambda: run_logs_analysis(job_id, evidence_id))
 
 
 @celery_app.task(name="elucetic.analyse_target")
 def analyse_target(job_id: str, evidence_id: str) -> None:
     from .forensics.disk import run_target_analysis
 
-    run_target_analysis(job_id, evidence_id)
+    _run(job_id, lambda: run_target_analysis(job_id, evidence_id))
 
 
 @celery_app.task(name="elucetic.analyse_fraud")
 def analyse_fraud(job_id: str, evidence_id: str) -> None:
     from .forensics.fraud_job import run_fraud_analysis
 
-    run_fraud_analysis(job_id, evidence_id)
+    _run(job_id, lambda: run_fraud_analysis(job_id, evidence_id))
 
 
 @celery_app.task(name="elucetic.seal_tick")
@@ -96,9 +120,12 @@ def seal_tick() -> None:
 @worker_ready.connect
 def _on_ready(**_):
     init_db()
+    from .api_support import requeue_waiting
+    from .evidence import clean_leftovers
     from .integrity import seal_pending
     from .jobs import recover_orphans
 
     recover_orphans()
-
+    clean_leftovers()
     seal_pending()
+    requeue_waiting()

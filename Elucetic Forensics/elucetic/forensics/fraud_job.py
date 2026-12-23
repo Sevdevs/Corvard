@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from .. import audit, integrity, jobs
 from ..config import get_settings
 from ..db import session_scope
-from ..evidence import stored_path
+from ..evidence import EvidenceError, stored_path
 from ..models import EvidenceItem
 from . import fraud, reviews
 from .models import Finding, TimelineEvent, Transaction
@@ -19,12 +19,16 @@ def _employees_for(case_id: int) -> tuple[list[dict], list[str]]:
     with session_scope() as s:
         items = s.scalars(select(EvidenceItem).where(EvidenceItem.case_id == case_id, EvidenceItem.kind == "employees",
                                                      EvidenceItem.status == "ready")).all()
-        paths = [(i.label, stored_path(i)) for i in items]
-    out, warnings = [], []
+        paths, out, warnings = [], [], []
+        for i in items:
+            try:
+                paths.append((i.label, stored_path(i)))
+            except EvidenceError as exc:
+                warnings.append(f"employee list {i.label} was not used: {exc}")
     for label, p in paths:
         try:
             out += fraud.load_employees(p)
-        except fraud.FraudError as exc:
+        except (fraud.FraudError, OSError) as exc:
             warnings.append(f"employee list {label}: {exc}")
     return out, warnings
 

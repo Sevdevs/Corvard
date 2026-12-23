@@ -106,7 +106,7 @@ def collection_hint(path: Path, cache: dict) -> dict | None:
     out = next((o for o in rec["outputs"] if isinstance(o, dict) and o.get("file") == path.name), None)
     if not out:
         return None
-    host = rec.get("host") or {}
+    host = rec.get("host") if isinstance(rec.get("host"), dict) else {}
     sha = str(out.get("sha256") or "").lower()
     return {"tool": f"{rec.get('tool') or 'Elucetic Collect'} {rec.get('version') or ''}".strip(),
             "method": str(out.get("method") or ""), "kind": out.get("kind") if out.get("kind") in ("memory", "triage", "disk") else None,
@@ -177,12 +177,14 @@ def list_collections(limit: int = 500) -> list[dict]:
 _STORE_BASELINE: list[int] = []  # bytes in the store when the host's free space was measured
 
 
-def _store_used() -> int:
+def _store_used(since: float = 0) -> int:
+    """Bytes in the evidence store, or only what was written since a moment."""
     total = 0
     for dirpath, _dirs, files in os.walk(get_settings().evidence_dir):
         for f in files:
             try:
-                total += os.path.getsize(os.path.join(dirpath, f))
+                st = os.stat(os.path.join(dirpath, f))
+                total += st.st_size if st.st_mtime >= since else 0
             except OSError:
                 pass
     return total
@@ -198,7 +200,9 @@ def store_free() -> int:
         free = shutil.disk_usage(s.evidence_dir).free
     except OSError:
         return 0
-    if s.host_free_bytes > 0:
+    if s.host_free_bytes > 0 and s.host_free_at > 0:
+        free = min(free, s.host_free_bytes - _store_used(since=s.host_free_at))
+    elif s.host_free_bytes > 0:
         if not _STORE_BASELINE:
             _STORE_BASELINE.append(_store_used())
         free = min(free, s.host_free_bytes - max(0, _store_used() - _STORE_BASELINE[0]))
@@ -254,10 +258,49 @@ def _hash_and_copy(job_id: str, src: Path, dest: Path, total: int) -> tuple[str,
             if done >= next_mark:
                 jobs.progress(job_id, 5 + int(60 * done / max(total, 1)), f"hashing and copying ({_fmt_bytes(done)})")
                 next_mark += _PROGRESS_EVERY
+                if done < total and store_free() <= 0:  # another copy may be using the space too
+                    raise EvidenceError("the evidence store is running out of space, so the copy was stopped. Free up "
+                                        "space on the drive holding Docker's data, or add this evidence with "
+                                        "'analyse in place'")
         fout.flush()
         os.fsync(fout.fileno())
+    _unchanged(src, done)
     os.replace(tmp, dest)
     return sha.hexdigest(), md5.hexdigest(), done
+
+
+def _unchanged(src: Path, read: int) -> None:
+    """A file still being written (a capture that is running, a copy in
+    progress) would be sealed half-finished."""
+    now = src.stat().st_size
+    if now != read:
+        raise EvidenceError(f"{src.name} changed while it was being read ({_fmt_bytes(read)} read, now {_fmt_bytes(now)}). "
+                            "Wait until it is completely written, then try again")
+
+
+def _discard(evidence_id: str, case_number: str) -> None:
+    """Remove the unfinished working copy of evidence whose intake failed."""
+    folder = get_settings().evidence_dir / _safe_name(case_number)
+    for p in folder.glob(f"{evidence_id[:12]}_*") if folder.is_dir() else ():
+        try:
+            p.unlink()
+        except OSError:
+            pass
+
+
+def clean_leftovers() -> None:
+    """When the worker starts, nothing is running: unfinished copies left by a
+    crash or power cut only take up space."""
+    from sqlalchemy import select
+
+    with session_scope() as s:
+        failed = s.execute(select(EvidenceItem.id, Case.number).join(Case, Case.id == EvidenceItem.case_id)
+                           .where(EvidenceItem.status == "failed", EvidenceItem.stored_path == "")).all()
+    for evidence_id, number in failed:
+        _discard(evidence_id, number)
+    for folder in ("input", "evtx"):  # event logs unpacked for an analysis that was cut off
+        for p in get_settings().runs_dir.glob(f"*/{folder}"):
+            shutil.rmtree(p, ignore_errors=True)
 
 
 def _hash_only(job_id: str, path: Path, total: int) -> str:
@@ -373,6 +416,7 @@ def run_intake(job_id: str, evidence_id: str) -> dict:
             item.status, item.error = "failed", msg[:4000]
             audit.record(s, "evidence intake failed", case_id=case_id, entity="evidence", entity_id=evidence_id,
                          details=msg)
+        _discard(evidence_id, case_number)
         integrity.seal_pending()
         jobs.fail(job_id, msg)
         return {"error": msg}
@@ -433,6 +477,7 @@ def _hash(job_id: str, path: Path, start: int, end: int) -> tuple[str, str, int]
             if done >= next_mark:
                 jobs.progress(job_id, start + int((end - start) * done / total), f"hashing in place ({_fmt_bytes(done)})")
                 next_mark += _PROGRESS_EVERY
+    _unchanged(path, done)
     return sha.hexdigest(), md5.hexdigest(), done
 
 
@@ -444,6 +489,19 @@ def _resolve_stored(ref: str) -> Path:
     if ref.startswith(IN_PLACE):
         return inbox_file(ref[len(IN_PLACE):], must_exist=False)
     return get_settings().evidence_dir / ref
+
+
+def reachable(item: EvidenceItem) -> str:
+    """"" if the evidence can be opened now, else what to do about it."""
+    try:
+        if stored_path(item).is_file():
+            return ""
+    except (EvidenceError, OSError):
+        pass
+    if (item.stored_path or "").startswith(IN_PLACE):
+        return ("the original is not reachable: connect the drive holding it, start Forensics again from "
+                "Elucetic Home, then try again")
+    return "the working copy is missing from the evidence store"
 
 
 def _stored_ref(evidence_id: str) -> str:

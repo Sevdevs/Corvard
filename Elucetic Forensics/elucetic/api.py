@@ -15,7 +15,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from . import __build__, __version__, audit, evidence, integrity, keys
-from .api_support import ANALYSERS, analysable, next_case_number, queue_analysis, queue_intake
+from .api_support import ANALYSERS, analysable, next_case_number, queue_analysis, queue_intake, queue_reverify
 from .config import get_settings
 from .db import get_session, session_scope
 from .forensics.hayabusa import LEVEL_ORDER
@@ -94,16 +94,18 @@ def _tool_versions() -> dict:
 @router.get("/system/health")
 def health(s: Session = Depends(get_session)):
     db_ok = True
+    running = 0
     try:
-        s.execute(select(1))
+        running = s.scalar(select(func.count()).select_from(Job).where(Job.status.in_(("queued", "running")))) or 0
     except Exception:  # noqa: BLE001
         db_ok = False
+        s.rollback()
     queue_ok = None
     if not get_settings().task_always_eager:
         try:
             import redis
 
-            redis.Redis.from_url(get_settings().redis_url, socket_connect_timeout=2).ping()
+            redis.Redis.from_url(get_settings().redis_url, socket_connect_timeout=2, socket_timeout=2).ping()
             queue_ok = True
         except Exception:  # noqa: BLE001
             queue_ok = False
@@ -115,7 +117,6 @@ def health(s: Session = Depends(get_session)):
             worker_ok = bool(celery_app.control.ping(timeout=1.0))
         except Exception:  # noqa: BLE001
             worker_ok = False
-    running = s.scalar(select(func.count()).select_from(Job).where(Job.status.in_(("queued", "running")))) or 0
     return {"version": __version__, "build": __build__, "database": db_ok, "queue": queue_ok, "worker": worker_ok,
             "jobs_active": running, "tools": _tool_versions(), "modules": {"forensics": True, "offense": False}}
 
@@ -385,17 +386,38 @@ def verify_evidence(evidence_id: str, s: Session = Depends(get_session)):
     if item is None:
         raise HTTPException(404, "No such evidence")
     if item.status == "ready" and (item.size or 0) > REVERIFY_IN_BACKGROUND:
-        from .api_support import _create_job
-        from .worker import reverify
-
-        job_id = _create_job(item.case_id, item.id, "reverify")
-        reverify.delay(job_id, item.id)
+        busy = s.scalar(select(Job.id).where(Job.evidence_id == item.id, Job.kind == "reverify",
+                                             Job.status.in_(("queued", "running"))))
+        if busy:
+            raise HTTPException(409, "this evidence is already being re-verified")
+        job_id = queue_reverify(item.case_id, item.id)
         return {"ok": None, "queued": True, "job_id": job_id,
                 "detail": "Re-verifying in the background; the result appears in the custody log and on the evidence card."}
     try:
         return evidence.reverify(evidence_id)
     except evidence.EvidenceError as exc:
         raise HTTPException(409, str(exc)) from None
+    except OSError as exc:
+        raise HTTPException(409, f"the evidence could not be read: {exc}") from None
+
+
+@router.post("/evidence/{evidence_id}/retry", status_code=202)
+def retry_intake(evidence_id: str, s: Session = Depends(get_session)):
+    """Try an intake again that failed or was interrupted. The failed attempt
+    stays in the custody log."""
+    e = _get_evidence(s, evidence_id)
+    if _get_case(s, e.case_id).status != "open":
+        raise HTTPException(409, "this case is closed; reopen it to add evidence")
+    if e.status != "failed":
+        raise HTTPException(409, "only evidence that could not be received can be tried again")
+    try:
+        evidence.inbox_file(e.inbox_path)
+    except evidence.EvidenceError as exc:
+        raise HTTPException(409, f"{exc} ({e.inbox_path})") from None
+    e.status, e.error = "intake", ""
+    audit.record(s, "evidence intake retried", case_id=e.case_id, entity="evidence", entity_id=e.id, details=e.label)
+    s.commit()
+    return {"job_id": queue_intake(e.case_id, e.id, (e.meta or {}).get("analyse_after", analysable(e.kind)))}
 
 
 class KeyIn(BaseModel):
@@ -447,6 +469,8 @@ def analyse_evidence(evidence_id: str, s: Session = Depends(get_session)):
                                          Job.status.in_(("queued", "running"))))
     if busy:
         raise HTTPException(409, "an analysis of this evidence is already running")
+    if problem := evidence.reachable(e):
+        raise HTTPException(409, problem)
     return {"job_id": queue_analysis(evidence_id)}
 
 

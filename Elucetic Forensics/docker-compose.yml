@@ -2,16 +2,23 @@
 # The UI is published to 127.0.0.1 only. Database and queue are internal.
 name: elucetic-forensics
 
+# Docker keeps container output forever unless told otherwise.
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "3"}
+
 x-app: &app
   build: .
   image: elucetic-forensics:local
   restart: unless-stopped
+  logging: *logging
   environment:
     ELUCETIC_DATABASE_URL: postgresql+psycopg://${ELUCETIC_DB_NAME:-elucetic}:${ELUCETIC_DB_PASSWORD:-elucetic}@postgres:5432/${ELUCETIC_DB_NAME:-elucetic}
     ELUCETIC_REDIS_URL: redis://redis:6379/0
     ELUCETIC_EXTERNAL_DIR: /external
     # Real free space on the drive holding Docker's disk, measured by Elucetic.exe.
     ELUCETIC_HOST_FREE_BYTES: ${ELUCETIC_HOST_FREE_BYTES:-0}
+    ELUCETIC_HOST_FREE_AT: ${ELUCETIC_HOST_FREE_AT:-0}
   volumes:
     - elucetic-data:/app/data
     - elucetic-evidence:/evidence
@@ -32,6 +39,7 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${ELUCETIC_DB_NAME:-elucetic}
       POSTGRES_PASSWORD: ${ELUCETIC_DB_PASSWORD:-elucetic}
@@ -46,6 +54,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *logging
     command: ["redis-server", "--appendonly", "yes"]
     volumes: [elucetic-redis:/data]
     healthcheck:

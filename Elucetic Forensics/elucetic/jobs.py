@@ -2,8 +2,19 @@
 
 from __future__ import annotations
 
+from sqlalchemy import select, update
+
 from .db import session_scope
-from .models import Job, utcnow
+from .models import EvidenceItem, Job, utcnow
+
+
+def claim(job_id: str) -> bool:
+    """Take a queued job, in one step. False if it was taken already: a job can
+    reach the queue twice (it is handed over again when the worker starts), but
+    must only run once."""
+    with session_scope() as s:
+        return bool(s.execute(update(Job).where(Job.id == job_id, Job.status == "queued")
+                              .values(status="running", started_at=utcnow())).rowcount)
 
 
 def start(job_id: str, step: str = "") -> None:
@@ -30,6 +41,20 @@ def fail(job_id: str, error: str) -> None:
     with session_scope() as s:
         j = s.get(Job, job_id)
         j.status, j.error, j.finished_at = "failed", error[:4000], utcnow()
+        _intake_failed(s, j)
+
+
+def _intake_failed(s, j: Job) -> None:
+    """Evidence whose intake didn't finish is marked failed too, so it can be
+    tried again rather than wait in "intake" forever."""
+    item = s.get(EvidenceItem, j.evidence_id) if j.kind == "intake" and j.evidence_id else None
+    if item is not None and item.status == "intake":
+        item.status, item.error = "failed", j.error
+
+
+def ended(job_id: str) -> bool:
+    with session_scope() as s:
+        return s.scalar(select(Job.status).where(Job.id == job_id)) not in ("queued", "running")
 
 
 def recover_orphans() -> int:
@@ -37,8 +62,6 @@ def recover_orphans() -> int:
     when the worker stopped (shutdown, crash, PC restart): mark it failed so
     the investigator can see it and run it again, instead of it spinning
     forever."""
-    from sqlalchemy import select
-
     from . import audit
 
     n = 0
@@ -46,6 +69,7 @@ def recover_orphans() -> int:
         for j in s.scalars(select(Job).where(Job.status == "running")):
             j.status, j.finished_at = "failed", utcnow()
             j.error = "Interrupted: Elucetic stopped while this was running. Run it again."
+            _intake_failed(s, j)
             audit.record(s, f"{j.kind.replace('_', ' ')} interrupted", case_id=j.case_id, entity="job",
                          entity_id=j.id, details="worker restarted while the job was running")
             n += 1

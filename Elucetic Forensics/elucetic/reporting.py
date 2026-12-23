@@ -103,13 +103,14 @@ def _method(j: Job, item: EvidenceItem | None, artifacts: list[Artifact]) -> dic
     name = item.label if item else str(j.evidence_id)
     out = {"artifacts": [(a.path, a.tool, a.sha256) for a in artifacts], "notes_label": "Notes", "notes": []}
     done = _fmt(j.finished_at)
+    on = "the verified original, opened read-only in place" if meta.get("in_place") else "the verified working copy"
 
     if j.kind == "fraud_analysis":
         fr = meta.get("fraud", {})
         if not fr:
             return None  # an employee-list job; the transaction job that follows is reported
         bf = fr.get("benford") or {}
-        line1 = (f"Elucetic fraud tests on the verified working copy · completed {done} · "
+        line1 = (f"Elucetic fraud tests on {on} · completed {done} · "
                  f"{fr.get('transactions', 0)} transactions, {fr.get('payees', 0)} payees, "
                  f"total paid {fr.get('total_paid', 0):,.2f} · {fr.get('flagged', 0)} transaction(s) flagged")
         if fr.get("employees"):
@@ -127,7 +128,7 @@ def _method(j: Job, item: EvidenceItem | None, artifacts: list[Artifact]) -> dic
         host = sy.get("hostname") or "unknown host"
         if sy.get("domain"):
             host += f" ({sy['domain']})"
-        parts = [f"Dissect {sy.get('dissect') or ''} on the verified working copy", f"completed {done}", host]
+        parts = [f"Dissect {sy.get('dissect') or ''} on {on}", f"completed {done}", host]
         if sy.get("os_version"):
             parts.append(sy["os_version"])
         if sy.get("timezone"):
@@ -149,7 +150,7 @@ def _method(j: Job, item: EvidenceItem | None, artifacts: list[Artifact]) -> dic
         lg = meta.get("logs", {})
         lv = lg.get("levels", {})
         line = (f"Hayabusa {lg.get('hayabusa') or ''}" + (f" with rules {lg['rules']}" if lg.get("rules") else "")
-                + f" (Sigma and Hayabusa detection rules) on the verified working copy · completed {done} · "
+                + f" (Sigma and Hayabusa detection rules) on {on} · completed {done} · "
                 f"{lg.get('files', 0)} log file(s), {lg.get('detections', 0)} rule matches ("
                 + ", ".join(f"{lv.get(k, 0)} {k}" for k in ("critical", "high", "medium", "low", "informational")) + ")")
         if lg.get("first_event"):
@@ -161,11 +162,40 @@ def _method(j: Job, item: EvidenceItem | None, artifacts: list[Artifact]) -> dic
     os_line = " ".join(x for x in (
         f"Windows NT {osinfo.get('NtMajorVersion', '')}.{osinfo.get('NtMinorVersion', '')}" if osinfo.get("NtMajorVersion") else "",
         f"build lab {osinfo['NtBuildLab']}" if osinfo.get("NtBuildLab") else "") if x)
-    line = f"Volatility 3 {mem.get('volatility') or ''} on the verified working copy · completed {done}"
+    line = f"Volatility 3 {mem.get('volatility') or ''} on {on} · completed {done}"
     if os_line:
         line += f" · {os_line}"
     return {**out, "title": f"{name}: memory analysis", "lines": [line],
             "notes_label": "Plugin warnings", "notes": mem.get("warnings", [])}
+
+
+KEY_EVENTS = 80
+
+
+def _inventory_note(items: list[EvidenceItem]) -> str:
+    """How the evidence was handled, true for the evidence in this case."""
+    placed = [bool((i.meta or {}).get("in_place")) for i in items]
+    copied = ("Each original was hashed as it was read, copied to a working copy, and the copy re-hashed to prove it "
+              "identical. Analysis used only the read-only working copy; originals were never modified.")
+    in_place = ("was not copied: the original was hashed where it is and analysed directly over a read-only connection, "
+                "so it could not be modified. It can be re-verified against the recorded hash at any time.")
+    if not any(placed):
+        return copied
+    if all(placed):
+        return "The evidence " + in_place
+    return ("Evidence marked \"analysed in place\" " + in_place + " Every other original was hashed as it was read, copied to "
+            "a working copy, and the copy re-hashed to prove it identical; its analysis used only that read-only working copy.")
+
+
+def _choose_events(events: list) -> tuple[list, int]:
+    """The events to print, in time order: every finding and the capture first,
+    then as many alerts and payments as fit. Also how many were left out."""
+    if len(events) <= KEY_EVENTS:
+        return events, 0
+    first = [ev for ev in events if ev.kind in ("finding", "acquisition")][:KEY_EVENTS]
+    rest = [ev for ev in events if ev.kind not in ("finding", "acquisition")][:KEY_EVENTS - len(first)]
+    keep = {id(ev) for ev in first + rest}
+    return [ev for ev in events if id(ev) in keep], len(events) - len(keep)
 
 
 def report_context(case_id: int) -> dict:
@@ -183,7 +213,8 @@ def report_context(case_id: int) -> dict:
         key_events = [ev for ev in s.scalars(select(TimelineEvent).where(
                           TimelineEvent.case_id == case_id,
                           TimelineEvent.kind.in_(("finding", "acquisition", "log_alert", "transaction"))).order_by(TimelineEvent.ts))
-                      if _key_event(ev)][:80]
+                      if _key_event(ev)]
+        key_events, more_events = _choose_events(key_events)
         jobs = s.scalars(select(Job).where(Job.case_id == case_id, Job.kind.in_(ANALYSIS_KINDS),
                                            Job.status == "completed").order_by(Job.finished_at)).all()
         label = {i.id: i.label for i in items}
@@ -217,7 +248,7 @@ def report_context(case_id: int) -> dict:
                 "status": f"{c.status} · opened {_fmt(c.created_at)}" + (f" · closed {_fmt(c.closed_at)}" if c.closed_at else ""),
             },
             "items": [{
-                "label": i.label, "kind": i.kind, "device": i.source_device or "device not recorded",
+                "label": i.label, "kind": i.kind, "in_place": bool((i.meta or {}).get("in_place")), "device": i.source_device or "device not recorded",
                 "file": i.original_name, "size": _size(i.size) if i.size else "—",
                 "sha256": i.sha256 or "pending", "md5": i.md5 or "pending",
                 "acquired_by": (i.acquired_by or "—") + (f" · {i.acquisition_tool}" if i.acquisition_tool else ""),
@@ -232,6 +263,9 @@ def report_context(case_id: int) -> dict:
                 "description": f.description or "", "reasons": list(f.reasons or []),
                 "details": _detail_rows(f.details or {}), "note": f.review_notes or "",
             } for f in findings],
+            "inventory_note": _inventory_note(items),
+            "events_note": (f"{more_events} further event(s) are not printed here; the complete timeline is in the case in "
+                            "Elucetic.") if more_events else "",
             "dismissed": len(dismissed),
             "events": [(_fmt(ev.ts), label.get(ev.evidence_id, ""), ev.summary) for ev in key_events],
             "method": method,
@@ -259,7 +293,7 @@ def render_html(ctx: dict, *, toolbar: bool = False) -> str:
 
     ev_rows = "".join(f"""
     <tr><td><b>{e(i['label'])}</b><div class="muted">{e(i['kind'])} · {e(i['device'])}</div></td>
-        <td>{e(i['file'])}<div class="muted">{e(i['size'])}</div></td>
+        <td>{e(i['file'])}<div class="muted">{e(i['size'])}{' · analysed in place' if i['in_place'] else ''}</div></td>
         <td class="mono small">SHA-256 {e(i['sha256'])}<br>MD5 {e(i['md5'])}</td>
         <td class="small">{e(i['acquired_by'])}
           <div class="muted">acquired {e(i['acquired'])}<br>received {e(i['received'])}<br>verified {e(i['verified'])}</div></td></tr>"""
@@ -370,8 +404,7 @@ on their own.</p>
 <div class="cards">{summary_cards}</div>
 
 <h2>Evidence inventory</h2>
-<p class="muted small">Each original was hashed as it was read, copied to a working copy, and the copy re-hashed to
-prove it identical. Analysis used only the read-only working copy; originals were never modified.</p>
+<p class="muted small">{e(ctx['inventory_note'])}</p>
 <table><tr><th>Item</th><th>File</th><th>Hashes</th><th>Acquisition</th></tr>{ev_rows}</table>
 
 <h2>Findings</h2>
@@ -380,6 +413,7 @@ prove it identical. Analysis used only the read-only working copy; originals wer
 
 <h2>Key events</h2>
 <table><tr><th style="width:190px">Time (UTC)</th><th style="width:170px">Evidence</th><th>Event</th></tr>{tl_rows}</table>
+{f'<p class="muted small">{e(ctx["events_note"])}</p>' if ctx["events_note"] else ""}
 
 <h2>Methodology and tools</h2>
 <p class="muted">Elucetic {e(ctx['version'])}. Every tool output below was fingerprinted with SHA-256 when produced, and the
@@ -583,11 +617,10 @@ def build_case_docx(case_id: int) -> bytes:
     doc.add_paragraph().paragraph_format.space_after = Pt(2)
 
     doc.add_heading("Evidence inventory", level=1)
-    para("Each original was hashed as it was read, copied to a working copy, and the copy re-hashed to prove it "
-         "identical. Analysis used only the read-only working copy; originals were never modified.", size=9, color=WEAK)
+    para(ctx["inventory_note"], size=9, color=WEAK)
     if ctx["items"]:
         table(("Item", "File", "Hashes", "Acquisition"),
-              [([i["label"], f"{i['kind']} · {i['device']}"], [i["file"], i["size"]],
+              [([i["label"], f"{i['kind']} · {i['device']}"], [i["file"], i["size"] + (" · analysed in place" if i["in_place"] else "")],
                 [f"SHA-256 {i['sha256']}", f"MD5 {i['md5']}"],
                 [i["acquired_by"], f"acquired {i['acquired']}", f"received {i['received']}", f"verified {i['verified']}"])
                for i in ctx["items"]], (3.4, 3.4, 6.0, 4.6), mono_cols=(2,), small_cols=(3,))
@@ -626,6 +659,8 @@ def build_case_docx(case_id: int) -> bytes:
     if ctx["events"]:
         table(("Time (UTC)", "Evidence", "Event"), [list(map(str, ev)) for ev in ctx["events"]],
               (3.6, 3.6, 10.2), small_cols=(0,))
+        if ctx["events_note"]:
+            para(ctx["events_note"], size=9, color=WEAK)
     else:
         para("No timeline events yet.", color=WEAK)
 

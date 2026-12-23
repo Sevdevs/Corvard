@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     # Elucetic.exe when it started the app (0 = unknown). Docker's own figure is
     # the virtual disk's maximum size, not what the host drive can still hold.
     host_free_bytes: int = 0
+    host_free_at: int = 0  # when that was measured (Unix time)
 
     # Volatility 3. The cache holds downloaded symbol tables between runs.
     vol_path: str = "vol"

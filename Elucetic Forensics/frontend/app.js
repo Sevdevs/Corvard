@@ -546,6 +546,7 @@ function tabEvidence() {
       </div>
       <div class="row" style="flex-direction:column;align-items:stretch;gap:6px">
         <button class="btn btn-sm" data-custody="${esc(e.id)}">Custody</button>
+        ${e.status === "failed" && c.status === "open" ? `<button class="btn btn-sm" data-retry="${esc(e.id)}">Try again</button>` : ""}
         ${e.status === "ready" ? `<button class="btn btn-sm" data-verify="${esc(e.id)}">${ICON.check}Re-verify</button>` : ""}
         ${e.status === "ready" && ["disk", "triage"].includes(e.kind) && (e.key || (e.meta.encryption && e.meta.encryption.was_locked)) ? `<button class="btn btn-sm" data-key="${esc(e.id)}">${e.key ? "Change key" : "Add key"}</button>` : ""}
         ${e.status === "ready" && ANALYSABLE.includes(e.kind) && !jobs.length ? `<button class="btn btn-sm" data-analyse="${esc(e.id)}">${ICON.play}${mem || logs || sys || fr || emp ? "Re-analyse" : "Analyse"}</button>` : ""}
@@ -1059,7 +1060,9 @@ async function poll() {
           const failed = done.some(j => j.status === "failed");
           toast(failed ? "A job finished with an error. See the Evidence tab" : "Processing finished", failed ? "bad" : "ok");
         }
-        if (!state.drawer) renderCase();
+        // Progress is only shown on these tabs. Drawing the others again every
+        // two seconds would interrupt typing in their search boxes.
+        if (!state.drawer && (done.length || ["overview", "evidence"].includes(state.caseTab))) renderCase();
       }
     } else if (state.page === "dashboard") {
       await LOAD.dashboard();
@@ -1073,6 +1076,7 @@ async function checkHealth() {
   try {
     const h = await api("/system/health");
     state.health = h;
+    if (h.version !== VERSION && !$("#modalBackdrop").classList.contains("open")) return location.reload(); // Forensics was updated under this page
     const ok = h.database && h.queue !== false && h.worker !== false;
     const problem = !h.database ? "Database offline" : h.queue === false ? "Task queue offline" : h.worker === false ? "No analysis worker" : "";
     setHealthRow(ok, ok ? "All services online" : problem);
@@ -1080,6 +1084,8 @@ async function checkHealth() {
 }
 
 /* ---- global events ------------------------------------------------------ */
+let pressedOn = null;
+document.addEventListener("mousedown", e => { pressedOn = e.target; }, true);
 document.addEventListener("click", async e => {
   const t = e.target;
   const mi = t.closest(".menu-pop a");
@@ -1089,8 +1095,10 @@ document.addEventListener("click", async e => {
   if (navBtn) return go(navBtn.dataset.page);
   if (t.closest("[data-go]")) return go(t.closest("[data-go]").dataset.go);
   if (t.closest("#newCaseBtn, [data-newcase]")) return openCaseModal();
-  if (t.closest("[data-close]") || t.id === "modalBackdrop") return closeModal();
-  if (t.closest("[data-closedrawer]") || t.id === "drawerBackdrop") return closeDrawer();
+  // Only a click that also began on the backdrop: selecting text in a form and
+  // letting go outside it must not throw the form away.
+  if (t.closest("[data-close]") || (t.id === "modalBackdrop" && pressedOn === t)) return closeModal();
+  if (t.closest("[data-closedrawer]") || (t.id === "drawerBackdrop" && pressedOn === t)) return closeDrawer();
   if (t.closest("#themeToggle")) return toggleTheme();
   if (t.closest("#refreshInbox")) return LOAD.inbox();
 
@@ -1124,6 +1132,13 @@ document.addEventListener("click", async e => {
     an.disabled = true;
     try { await api(`/evidence/${an.dataset.analyse}/analyse`, { method: "POST" }); toast("Analysis started"); await LOAD.case(); schedulePoll(); }
     catch (err) { toast(err.message, "bad"); an.disabled = false; }
+    return;
+  }
+  const rt = t.closest("[data-retry]");
+  if (rt) {
+    rt.disabled = true;
+    try { await api(`/evidence/${rt.dataset.retry}/retry`, { method: "POST" }); toast("Trying again"); await LOAD.case(); schedulePoll(); }
+    catch (err) { toast(err.message, "bad"); rt.disabled = false; }
     return;
   }
   const cu = t.closest("[data-custody]");

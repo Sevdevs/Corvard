@@ -86,6 +86,7 @@ def parse_amount(v) -> float | None:
     s = str(v).strip()
     if not s:
         return None
+    s = re.sub(r"^[\u2212\u2013\u2012]|[\u2212\u2013\u2012]$", "-", s)  # typographic minus signs
     neg = s.startswith("(") and s.endswith(")") or s.endswith("-") or "cr" in s.lower()[-3:]
     s = _CURRENCY.sub("", s.replace(" ", "").replace(" ", "")).strip("()+")
     if s.startswith("-"):
@@ -152,19 +153,20 @@ def parse_date(v, order: str = "dmy") -> dt.datetime | None:
     return None
 
 
-def read_table(path: Path) -> tuple[list[str], list[list]]:
-    """Headers and rows from CSV/TSV or the first non-empty sheet of an .xlsx."""
+def read_table(path: Path) -> tuple[list[str], list[list], list[int]]:
+    """Headers, rows, and each row's number in the file itself (as a spreadsheet
+    shows it), from CSV/TSV or the first non-empty sheet of an .xlsx."""
     suffix = path.suffix.lower()
     if suffix in (".xlsx", ".xlsm"):
         from openpyxl import load_workbook
 
         wb = load_workbook(path, read_only=True, data_only=True)
         for ws in wb.worksheets:
-            rows = [list(r) for r in ws.iter_rows(values_only=True)]
-            rows = [r for r in rows if any(c not in (None, "") for c in r)]
+            rows = [(n, list(r)) for n, r in enumerate(ws.iter_rows(values_only=True), start=1)
+                    if any(c not in (None, "") for c in r)]
             if rows:
-                head, body = _header_row(rows)
-                return [str(h or "").strip() for h in head], body
+                h = _header_row([r for _, r in rows])
+                return [str(c or "").strip() for c in rows[h][1]], [r for _, r in rows[h + 1:]], [n for n, _ in rows[h + 1:]]
         raise FraudError("the workbook has no data")
     if suffix in (".csv", ".tsv", ".txt"):
         raw = path.read_bytes()
@@ -179,21 +181,37 @@ def read_table(path: Path) -> tuple[list[str], list[list]]:
             dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
         except csv.Error:
             dialect = csv.excel_tab if suffix == ".tsv" else csv.excel
-        rows = [r for r in csv.reader(io.StringIO(text), dialect) if any(c.strip() for c in r)]
+        rows = [(n, r) for n, r in enumerate(csv.reader(io.StringIO(text, newline=""), dialect), start=1)
+                if any(c.strip() for c in r)]
         if not rows:
             raise FraudError("the file has no data")
-        head, body = _header_row(rows)
-        return [h.strip() for h in head], body
+        h = _header_row([r for _, r in rows])
+        return [c.strip() for c in rows[h][1]], [r for _, r in rows[h + 1:]], [n for n, _ in rows[h + 1:]]
     raise FraudError("transaction evidence must be a .csv, .tsv or .xlsx file")
 
 
-def _header_row(rows: list[list]) -> tuple[list, list[list]]:
+def _header_row(rows: list[list]) -> int:
     """The header is the first of the top rows that names a date and an amount column."""
     for i, r in enumerate(rows[:15]):
         m = map_columns([str(c or "") for c in r])
         if "date" in m and "amount" in m:
-            return r, rows[i + 1:]
-    return rows[0], rows[1:]
+            return i
+    return 0
+
+
+def _account_text(v) -> str:
+    """An account number as written. Excel hands numbers over as 62001234567.0."""
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    return re.sub(r"[\s\-]", "", str(v if v is not None else ""))[:64]
+
+
+def _account_key(acc: str) -> str:
+    """What two notations of one account have in common: exports drop leading
+    zeros or add ".0". Empty for what is no account number ("N/A", "0", "TBC"),
+    or every payee without one would seem to share an account."""
+    acc = re.sub(r"\.0+$", "", acc).lower().lstrip("0")
+    return acc if sum(c.isdigit() for c in acc) >= 5 else ""
 
 
 @dataclass
@@ -210,7 +228,7 @@ class Txn:
 
 
 def load_transactions(path: Path) -> tuple[list[Txn], dict, list[str]]:
-    headers, rows = read_table(path)
+    headers, rows, numbers = read_table(path)
     cols = map_columns(headers)
     missing = [f for f in REQUIRED if f not in cols]
     if missing:
@@ -223,7 +241,7 @@ def load_transactions(path: Path) -> tuple[list[Txn], dict, list[str]]:
         i = cols.get(f)
         return r[i] if i is not None and i < len(r) else None
 
-    for n, r in enumerate(rows, start=2):
+    for n, r in zip(numbers, rows):
         amt = parse_amount(cell(r, "amount"))
         when = parse_date(cell(r, "date"), order)
         payee = str(cell(r, "payee") or "").strip()
@@ -231,7 +249,7 @@ def load_transactions(path: Path) -> tuple[list[Txn], dict, list[str]]:
             bad += 1
             continue
         txns.append(Txn(row=n, date=when, amount=amt, payee=payee[:200],
-                        account=re.sub(r"[\s\-]", "", str(cell(r, "account") or ""))[:64],
+                        account=_account_text(cell(r, "account")),
                         reference=str(cell(r, "reference") or "").strip()[:120],
                         description=str(cell(r, "description") or "").strip()[:300],
                         user=str(cell(r, "user") or "").strip()[:120],
@@ -250,25 +268,27 @@ def load_transactions(path: Path) -> tuple[list[Txn], dict, list[str]]:
 
 
 def load_employees(path: Path) -> list[dict]:
-    headers, rows = read_table(path)
+    headers, rows, _ = read_table(path)
     cols = map_columns(headers, EMPLOYEE_COLUMNS)
     if "name" not in cols or "account" not in cols:
         raise FraudError("an employee list needs a name column and a bank account column")
     out = []
     for r in rows:
-        name = str(r[cols["name"]] if cols["name"] < len(r) else "").strip()
-        acc = re.sub(r"[\s\-]", "", str(r[cols["account"]] if cols["account"] < len(r) else ""))
+        name = str((r[cols["name"]] if cols["name"] < len(r) else "") or "").strip()
+        acc = _account_text(r[cols["account"]] if cols["account"] < len(r) else "")
         if name and acc:
             out.append({"name": name, "account": acc,
-                        "id": str(r[cols["id"]]).strip() if "id" in cols and cols["id"] < len(r) else ""})
+                        "id": _account_text(r[cols["id"]]) if "id" in cols and cols["id"] < len(r) else ""})
     return out
 
 
 # ---- tests ----------------------------------------------------------------------
 
 def _payee_key(p: str) -> str:
+    raw = p
     p = re.sub(r"\b(pty|ltd|limited|cc|inc|llc|co|company|the|t/a|trading as)\b", " ", p.lower())
-    return re.sub(r"[^a-z0-9]+", "", p)
+    # A name with nothing left (another alphabet, or only such words) stands for itself.
+    return re.sub(r"[^a-z0-9]+", "", p) or raw.lower().strip()
 
 
 def _money(x: float) -> str:
@@ -447,11 +467,11 @@ def evaluate(txns: list[Txn], employees: list[dict] | None = None) -> tuple[list
 
     # 8. Payees sharing a bank account with an employee, or with each other.
     if employees:
-        emp_acc = {e["account"]: e for e in employees if e["account"]}
+        emp_acc = {k: e for e in employees if (k := _account_key(e["account"]))}
         for k, ts in by_payee.items():
-            hits = [t for t in ts if t.account and t.account in emp_acc]
+            hits = [t for t in ts if _account_key(t.account) in emp_acc]
             if hits:
-                e = emp_acc[hits[0].account]
+                e = emp_acc[_account_key(hits[0].account)]
                 out.append(_f(f"employee_account:{k}", f"Payee {name[k]} is paid into employee {e['name']}'s bank account",
                               "P1", 97, [f"Account {hits[0].account} belongs to employee {e['name']}"
                                          + (f" ({e['id']})" if e.get("id") else ""),
@@ -459,11 +479,12 @@ def evaluate(txns: list[Txn], employees: list[dict] | None = None) -> tuple[list
                               [t.row for t in hits], {"payee": name[k], "employee": e["name"], "account": hits[0].account}))
     acc_payees = defaultdict(set)
     for t in pays:
-        if t.account:
-            acc_payees[t.account].add(_payee_key(t.payee))
-    for acc, ks in acc_payees.items():
+        if _account_key(t.account):
+            acc_payees[_account_key(t.account)].add(_payee_key(t.payee))
+    for key, ks in acc_payees.items():
         if len(ks) > 1:
-            rows = [t.row for t in pays if t.account == acc]
+            same = [t for t in pays if _account_key(t.account) == key]
+            acc, rows = same[0].account, [t.row for t in same]
             out.append(_f(f"shared_account:{acc}", f"{len(ks)} different payees are paid into the same bank account",
                           "P2", 80, [f"Account {acc}: " + ", ".join(sorted(name[k] for k in ks)),
                                      "Separate suppliers rarely share a bank account"], rows, {"account": acc}))

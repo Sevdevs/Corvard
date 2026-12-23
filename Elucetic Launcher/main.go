@@ -677,6 +677,7 @@ func startOne(docker string, a App) error {
 	// real free space, so they never copy more than that drive can hold.
 	if free := dockerDriveFree(); free > 0 {
 		os.Setenv("ELUCETIC_HOST_FREE_BYTES", strconv.FormatUint(free, 10))
+		os.Setenv("ELUCETIC_HOST_FREE_AT", strconv.FormatInt(time.Now().Unix(), 10))
 	}
 	// A folder on an external drive that isn't connected would stop Docker
 	// from starting the app at all: start it without that folder instead.
