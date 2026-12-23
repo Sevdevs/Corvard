@@ -375,6 +375,9 @@ func (ag *Agent) Server() http.Handler {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
+		if strings.HasSuffix(p, ".woff2") { // Windows doesn't know this file type
+			w.Header().Set("Content-Type", "font/woff2")
+		}
 		http.ServeFile(w, r, p)
 	})
 	mux.HandleFunc("/healthz.json", func(w http.ResponseWriter, r *http.Request) {

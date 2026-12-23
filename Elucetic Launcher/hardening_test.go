@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -139,5 +140,38 @@ func TestWorkDescription(t *testing.T) {
 	}
 	if s := workDescription("forensics", 1); !strings.Contains(s, "1 job") {
 		t.Fatal(s)
+	}
+}
+
+func TestHomeServesItsFonts(t *testing.T) {
+	ag, _, srv := newTestAgent(t)
+	if err := os.WriteFile(filepath.Join(ag.SiteDir, "inter-latin.woff2"), []byte("wOF2"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	req, _ := http.NewRequest("GET", srv.URL+"/inter-latin.woff2", nil)
+	req.Host = "127.0.0.1:8760"
+	resp, err := srv.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "font/woff2" {
+		t.Fatalf("%d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
+	}
+}
+
+// Every page of the platform must work, and look right, without the internet.
+func TestPagesLoadNothingFromTheInternet(t *testing.T) {
+	for _, p := range []string{"Elucetic Home/site/index.html", "Elucetic Offense/frontend/index.html", "Elucetic Forensics/frontend/index.html",
+		"Elucetic Vault/page.html", "Elucetic Console/page.go"} {
+		b, err := os.ReadFile(filepath.Join("..", filepath.FromSlash(p)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, bad := range []string{"fonts.googleapis", "fonts.gstatic", `src="https:`, `<link href="http`} {
+			if strings.Contains(string(b), bad) {
+				t.Errorf("%s loads %s", p, bad)
+			}
+		}
 	}
 }
