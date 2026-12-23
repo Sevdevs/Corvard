@@ -1,0 +1,81 @@
+# Elucetic platform. Started by Elucetic.exe (or: docker compose up -d --build).
+# The UI is published to 127.0.0.1 only. Database and queue are internal.
+name: elucetic-forensics
+
+x-app: &app
+  build: .
+  image: elucetic-forensics:local
+  restart: unless-stopped
+  environment:
+    ELUCETIC_DATABASE_URL: postgresql+psycopg://${ELUCETIC_DB_NAME:-elucetic}:${ELUCETIC_DB_PASSWORD:-elucetic}@postgres:5432/${ELUCETIC_DB_NAME:-elucetic}
+    ELUCETIC_REDIS_URL: redis://redis:6379/0
+    ELUCETIC_EXTERNAL_DIR: /external
+    # Real free space on the drive holding Docker's disk, measured by Elucetic.exe.
+    ELUCETIC_HOST_FREE_BYTES: ${ELUCETIC_HOST_FREE_BYTES:-0}
+  volumes:
+    - elucetic-data:/app/data
+    - elucetic-evidence:/evidence
+    - elucetic-volcache:/cache/volatility
+    - ./evidence-inbox:/inbox:ro        # originals are never writable by Elucetic
+    # Optional second evidence folder, e.g. an external drive with disk images
+    # too large to copy. Set ELUCETIC_EXTERNAL_EVIDENCE in .env (E:/Elucetic-Collections).
+    # Read-only like the inbox; evidence from here is analysed in place.
+    - type: bind
+      source: ${ELUCETIC_EXTERNAL_EVIDENCE:-./evidence-external}
+      target: /external
+      read_only: true
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${ELUCETIC_DB_NAME:-elucetic}
+      POSTGRES_PASSWORD: ${ELUCETIC_DB_PASSWORD:-elucetic}
+      POSTGRES_DB: ${ELUCETIC_DB_NAME:-elucetic}
+    volumes: [elucetic-pg:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ELUCETIC_DB_NAME:-elucetic} -d ${ELUCETIC_DB_NAME:-elucetic}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [elucetic-redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *app
+    command: ["uvicorn", "elucetic.main:app", "--host", "0.0.0.0", "--port", "8770", "--log-level", "warning"]
+    ports: ["127.0.0.1:8770:8770"]
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "elucetic.worker:celery_app", "worker", "--loglevel=INFO", "--concurrency=2"]
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "elucetic.worker:celery_app", "beat", "--loglevel=WARNING", "--schedule=/app/data/celerybeat-schedule"]
+
+# ELUCETIC_STORE and ELUCETIC_DB_NAME (in .env) use existing storage under another name.
+volumes:
+  elucetic-pg:
+    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-pg
+  elucetic-redis:
+    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-redis
+  elucetic-data:
+    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-data
+  elucetic-evidence:
+    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-evidence
+  elucetic-volcache:
+    name: ${ELUCETIC_STORE:-elucetic-forensics_elucetic}-volcache

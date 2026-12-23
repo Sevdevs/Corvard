@@ -1,0 +1,10 @@
+{
+  "id": "offense",
+  "name": "Offense",
+  "description": "Authorised pentesting and reporting",
+  "order": 2,
+  "icon": "offense",
+  "url": "http://127.0.0.1:8765/",
+  "health": "http://127.0.0.1:8765/healthz",
+  "project": "elucetic"
+}

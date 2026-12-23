@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a Corvard Platform release: corvard-<version>.zip and its manifest.
+"""Build an Elucetic Platform release: elucetic-<version>.zip and its manifest.
 
     python3 release/build_release.py --version 1.3.0 --notes release/notes/1.3.0.md
 
@@ -8,9 +8,9 @@ program files git tracks (never cases, evidence, settings or logs); the
 manifest lists every file with its size and SHA-256. Sign the manifest with
 sign.py (on the computer holding the release key), then check everything with
 
-    cd "Corvard Launcher" && CORVARD_RELEASE=../dist go test -run TestReleaseFiles .
+    cd "Elucetic Launcher" && ELUCETIC_RELEASE=../dist go test -run TestReleaseFiles .
 
-which runs the same checks Corvard itself runs before installing an update.
+which runs the same checks Elucetic itself runs before installing an update.
 """
 import argparse, datetime, hashlib, json, os, re, struct, subprocess, sys, zlib
 
@@ -21,8 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # already there, and updates never write inside those folders).
 EXCLUDE_PREFIXES = (".github/", "release/")
 EXCLUDE_FILES = {".gitignore", ".gitattributes",
-                 "Corvard Forensics/evidence-inbox/README.txt",
-                 "Corvard Forensics/evidence-external/README.txt"}
+                 "Elucetic Forensics/evidence-inbox/README.txt",
+                 "Elucetic Forensics/evidence-external/README.txt"}
 EXCLUDE_SUFFIXES = (".mp4",)
 # The zip is uncompressed, with every entry dated 2026-01-01 and nothing
 # optional in its headers, so the same files always give the same bytes, on
@@ -68,9 +68,9 @@ def main():
 
     if not re.fullmatch(r"\d{1,4}\.\d{1,4}\.\d{1,4}", a.version):
         sys.exit("version must look like 1.3.0")
-    home_version = open(os.path.join(ROOT, "Corvard Home", "VERSION")).read().strip()
+    home_version = open(os.path.join(ROOT, "Elucetic Home", "VERSION")).read().strip()
     if home_version != a.version:
-        sys.exit(f"Corvard Home/VERSION says {home_version}, not {a.version}: bump it (and rebuild Corvard.exe) first")
+        sys.exit(f"Elucetic Home/VERSION says {home_version}, not {a.version}: bump it (and rebuild Elucetic.exe) first")
     if git("status", "--porcelain").strip() and not a.allow_dirty:
         sys.exit("the checkout has uncommitted changes: commit first, so the release is exactly a commit")
     notes = open(a.notes, encoding="utf-8").read().strip()
@@ -85,12 +85,12 @@ def main():
             sys.exit(f"{p} is a link; releases hold plain files only")
         paths.append(p)
     paths.sort()
-    for must in ("Corvard.exe", "Corvard Home/VERSION"):
+    for must in ("Elucetic.exe", "Elucetic Home/VERSION"):
         if must not in paths:
             sys.exit(f"{must} is missing")
 
     os.makedirs(a.out, exist_ok=True)
-    zip_name = f"corvard-{a.version}.zip"
+    zip_name = f"elucetic-{a.version}.zip"
     zip_path = os.path.join(a.out, zip_name)
     files, entries = [], []
     for p in paths:
@@ -120,7 +120,7 @@ def main():
     }
     if remove:
         manifest["remove"] = remove
-    man_path = os.path.join(a.out, f"corvard-{a.version}.json")
+    man_path = os.path.join(a.out, f"elucetic-{a.version}.json")
     with open(man_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, indent=1, ensure_ascii=False)
         f.write("\n")
@@ -128,7 +128,7 @@ def main():
     print(f"{zip_name}: {len(files)} files, {total / 1e6:.1f} MB (zip {manifest['zip']['size'] / 1e6:.1f} MB, sha256 {manifest['zip']['sha256']})")
     if remove:
         print(f"removes {len(remove)} file(s) the previous version had: " + ", ".join(remove))
-    print(f"next: sign {os.path.basename(man_path)} with sign.py, then check with CORVARD_RELEASE")
+    print(f"next: sign {os.path.basename(man_path)} with sign.py, then check with ELUCETIC_RELEASE")
 
 
 if __name__ == "__main__":

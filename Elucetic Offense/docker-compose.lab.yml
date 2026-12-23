@@ -1,0 +1,24 @@
+# Disposable, deliberately-vulnerable targets for the Elucetic lab (see lab/).
+# Brought up on their own `eluceticlab` bridge network; `lab/run.py` connects the
+# Elucetic worker to it so scans and exploit checks can reach these targets and
+# nothing else. Everything here is throwaway — never expose it to a real
+# network, and tear it down with `python lab/run.py --down` when finished.
+name: elucetic-lab
+
+networks:
+  eluceticlab:
+    name: eluceticlab
+
+services:
+  heartbleed:
+    build: ./lab/heartbleed
+    image: elucetic-lab-heartbleed
+    container_name: elucetic-lab-heartbleed
+    restart: unless-stopped
+    networks: [eluceticlab]
+
+  dvwa:
+    image: vulnerables/web-dvwa
+    container_name: elucetic-lab-dvwa
+    restart: unless-stopped
+    networks: [eluceticlab]
