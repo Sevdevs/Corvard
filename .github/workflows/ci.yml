@@ -109,4 +109,6 @@ jobs:
       - run: pip install pip-audit
       - run: pip-audit -r "Elucetic Offense/requirements.lock"
       - if: always()
-        run: pip-audit -r "Elucetic Forensics/requirements.lock"
+        # CVE-2026-137940 is in Pillow's ImageMath, which nothing here uses, and has no
+        # fixed release yet. Remove the exception and update Pillow once 13.1.0 is out.
+        run: pip-audit -r "Elucetic Forensics/requirements.lock" --ignore-vuln CVE-2026-137940
