@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0.dev18
+
+- **Reports describe evidence handling truthfully.** Evidence analysed in place was
+  described as copied; the report now says how each item was handled, and says so
+  when key events are left out.
+- **Evidence whose intake failed or was cut off can be tried again** (Try again on
+  the Evidence tab); half-written copies are removed.
+- **No job stays "running" forever**, and jobs still waiting when the PC went off
+  start again by themselves, once.
+- A file still being written is refused instead of sealed half-finished.
+- Copying stops with a clear message when the drive fills up.
+- Analysing evidence on a drive that isn't connected says to connect it.
+- Fraud: row numbers are those of your file, employee accounts match with or without
+  leading zeros, and "N/A" is no shared account.
+- Search boxes keep the cursor while an analysis runs.
+
 ## 3.0.0.dev17
 
 - The folder is now `Elucetic Forensics`.

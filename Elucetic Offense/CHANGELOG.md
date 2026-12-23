@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.16.0 (build 26.12.23.1)
+
+- **A client's report no longer lists other clients' assets.** The appendix held
+  the newest assets of every engagement; now only this scan's own.
+- **Logins never reach findings, reports, exports or tickets.** Nuclei repeats the
+  full request, session cookie included; it is taken out, also from older scans.
+- **A quick scan no longer hides open issues.** "Fix first" and compliance judge
+  each tool's latest results per target, and list an issue once.
+- **An engagement's days follow this PC's calendar** instead of UTC, and report
+  times state their time zone.
+- A PC that was asleep no longer has its running scans marked interrupted.
+- One schedule that can't run no longer blocks the others; schedules keep their
+  time of day; one held back by the per-client limit retries after 15 minutes.
+- A recurring issue opens one Jira or Azure DevOps ticket, not one per scan.
+- A tool that was slow to answer once is no longer "not installed" until a restart.
+- IPv6 targets work with Nmap, SSLyze and the web tools.
+- An exploit action that fails to start ends as failed instead of running forever.
+- Scanning `localhost` warns that this is Offense's own container, not the PC.
+- The scan total is right beyond 50 scans, forms survive a drag outside them, and
+  only web addresses become links.
+
 ## 2.15.0 (build 26.12.22.4)
 
 - The folder is now `Elucetic Offense`, with `Elucetic.bat`, `elucetic.sh` and `eluceticctl.py`.

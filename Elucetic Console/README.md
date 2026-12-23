@@ -27,7 +27,7 @@ can send commands to the device through it.
 
 Build (from any OS, Go standard library only):
 
-    python3 ../Elucetic\ Launcher/make_resources.py 1.2.0 --product "Elucetic Console" --filename EluceticConsole.exe --description "Elucetic Console: serial console" --out .
-    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=1.2.0" -o EluceticConsole.exe .
+    python3 ../Elucetic\ Launcher/make_resources.py 1.2.1 --product "Elucetic Console" --filename EluceticConsole.exe --description "Elucetic Console: serial console" --out .
+    GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -X main.version=1.2.1" -o EluceticConsole.exe .
 
 `go run .` on Linux or macOS serves the same page with a simulated switch.

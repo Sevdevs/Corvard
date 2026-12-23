@@ -940,7 +940,12 @@ def _current_findings(s: Session, scan_id: str | None) -> tuple[list[Finding], i
     for i in range(0, len(ids), 500):
         rows += [f for f in s.scalars(select(Finding).where(Finding.scan_id.in_(ids[i:i + 500])))
                  if f.engine in latest[f.scan_id]]
-    return rows, len(ids)
+    # Found through two targets (a site and its www name), it is still one issue.
+    newest: dict[str, Finding] = {}
+    for f in rows:
+        if f.fingerprint not in newest or f.id > newest[f.fingerprint].id:
+            newest[f.fingerprint] = f
+    return list(newest.values()), len(ids)
 
 
 @router.get("/priorities")

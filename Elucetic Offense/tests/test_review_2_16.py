@@ -277,3 +277,11 @@ def test_only_web_references_become_links():
         "references": ["javascript:alert(1)", "https://ok.test/a"]}], "assets": [], "version": "x"}
     html = reporting.build_html(data)
     assert 'href="javascript' not in html and 'href="https://ok.test/a"' in html
+
+
+def test_issue_found_through_two_targets_is_listed_once(app_client):
+    e = _eng(app_client, "Twice", ["twice.test"])
+    ids = {_scan(t, e["id"], ["nuclei"], findings=[("nuclei", _f("twice.test", "dup", title="Seen twice"))])
+           for t in ("twice.test", "www.twice.test")}
+    with session_scope() as s:
+        assert len([f for f in _current_findings(s, None)[0] if f.scan_id in ids]) == 1
