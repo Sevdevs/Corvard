@@ -86,10 +86,10 @@ dedicated manager (Bitwarden, KeePassXC) does more.
 
 ## Build
 
-From any OS, Go 1.24 standard library only:
+From any OS, Go 1.27 standard library only:
 
-    python3 ../Elucetic\ Launcher/make_resources.py 1.1.1 --product "Elucetic Vault" --filename EluceticVault.exe --description "Elucetic Vault: encrypted secrets" --out .
+    python3 ../Elucetic\ Launcher/make_resources.py 1.1.2 --product "Elucetic Vault" --filename EluceticVault.exe --description "Elucetic Vault: encrypted secrets" --out .
     go test ./
-    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.1.1" -o EluceticVault.exe .
+    GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=1.1.2" -o EluceticVault.exe .
 
 `go run .` on Linux or macOS serves the same page (copying uses the browser).

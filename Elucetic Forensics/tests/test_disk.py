@@ -112,6 +112,31 @@ def test_unreadable_evidence_fails_clearly(app_client, case, inbox, name, expect
     assert "disk analysis failed" in [c["action"] for c in app_client.get(f"/api/cases/{case['id']}/custody").json()]
 
 
+def test_a_drive_without_windows_is_not_a_failure(app_client, case, inbox):
+    ev_id = add(app_client, case, inbox, f"datadrive-{case['id']}.raw", "disk")
+    j = job(app_client, case, "disk_analysis")
+    assert j["status"] == "completed", j["error"]
+    assert j["step"].startswith("no Windows on this drive")
+    sysm = evidence(app_client, case, ev_id)["meta"]["system"]
+    assert sysm["data_drive"] and sysm["findings"] == 0 and sysm["volumes"][0]["fs"] == "ntfs"
+    assert len(sysm["warnings"]) == 1 and "no Windows installation" in sysm["warnings"][0]
+    html = app_client.get(f"/api/cases/{case['id']}/report").text
+    assert "data drive" in html and "does not mean nothing is on it" in html and "unknown host" not in html
+
+
+@pytest.mark.parametrize("info,locked,expect", [
+    ({"os_family": "default", "volumes": [{"fs": "ntfs"}]}, [], True),
+    ({"os_family": "default", "volumes": [{"fs": "ntfs"}]}, [{"volume": "x"}], False),  # the key comes first
+    ({"os_family": "default", "volumes": [{"fs": None}]}, [], False),
+    ({"os_family": "default", "volumes": []}, [], False),  # a zip that is no triage collection
+    ({"os_family": "linux", "volumes": [{"fs": "ext"}]}, [], False),
+    ({"os_family": "windows", "volumes": [{"fs": "ntfs"}]}, [], False),
+])
+def test_what_counts_as_a_data_drive(info, locked, expect):
+    from elucetic.forensics.disk import _data_drive
+    assert _data_drive(info, locked) is expect
+
+
 def test_a_failing_source_is_a_warning(app_client, case, inbox):
     ev_id = add(app_client, case, inbox, f"badplugin-{case['id']}.zip", "triage")
     assert job(app_client, case, "triage_analysis")["status"] == "completed"

@@ -2,9 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
-    branches: [main]
+  schedule:
+    - cron: "23 4 * * 1" # weekly: newly found vulnerabilities
+
+permissions:
+  contents: read
 
 jobs:
   offense:
@@ -13,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.12"]
+        python-version: ["3.10", "3.11", "3.12"]
     defaults:
       run:
         working-directory: Elucetic Offense
@@ -43,33 +46,67 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: Elucetic Forensics/requirements.txt
+          cache-dependency-path: Elucetic Forensics/requirements.lock
       - name: Libraries for PDF reports (WeasyPrint) and reading them back in tests (pdftotext)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core poppler-utils
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt pytest httpx
+          pip install -r requirements.lock pytest httpx
       - name: Run tests
         run: pytest -q
 
   go:
-    name: ${{ matrix.app }} (Go)
-    runs-on: ubuntu-latest
+    name: ${{ matrix.app }} (Go, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         app: ["Elucetic Launcher", "Elucetic Console", "Elucetic Collect", "Elucetic Vault"]
     defaults:
       run:
+        shell: bash
         working-directory: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.24"
+          go-version: "1.27.5"
           cache: false
       - name: Test
         run: go test -race ./...
       - name: Vet the Windows build
         run: GOOS=windows GOARCH=amd64 go vet ./...
+
+  programs:
+    name: Programs (known vulnerabilities, same build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - name: The committed programs are exactly what this source builds
+        run: python3 release/build_apps.py --check
+      - name: Known vulnerabilities in Go and its libraries
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@latest
+          for exe in Elucetic.exe "Elucetic Console/EluceticConsole.exe" "Elucetic Vault/EluceticVault.exe" "Elucetic Collect/EluceticCollect.exe"; do
+            echo "== $exe"
+            govulncheck -mode=binary "$exe"
+          done
+
+  python-libraries:
+    name: Known vulnerabilities (Python libraries)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pip-audit
+      - run: pip-audit -r "Elucetic Offense/requirements.lock"
+      - if: always()
+        run: pip-audit -r "Elucetic Forensics/requirements.lock"

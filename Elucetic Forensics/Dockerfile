@@ -26,8 +26,8 @@ COPY --from=hayabusa /rules /opt/hayabusa/rules
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
-COPY requirements.txt /app/requirements.txt
-RUN pip install -r /app/requirements.txt \
+COPY requirements.lock /app/requirements.lock
+RUN pip install -r /app/requirements.lock \
  && python -c "import weasyprint; assert weasyprint.HTML(string='<p>ok</p>').write_pdf()[:5] == b'%PDF-'" \
  && vol --help >/dev/null \
  && hayabusa help | head -1 \

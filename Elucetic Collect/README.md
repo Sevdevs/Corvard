@@ -15,6 +15,7 @@ It collects in order of volatility:
    - If no shadow copy can be made, locked hives are exported with `reg save` and locked logs with `wevtutil epl`.
 3. **Full disk image** (optional): a raw (dd) image of a whole physical disk.
    - Unreadable sectors are zero-filled and listed.
+   - A disk with BitLocker is imaged encrypted, even while Windows has it unlocked. Elucetic Collect says so before it starts, because reading the image needs the recovery key.
    - It refuses to image the disk the output folder is on, refuses when there isn't enough free space, and refuses to write images over 4 GB to a FAT32 drive.
 
 Everything lands in `Elucetic-Collections\<HOST>_<UTC time>\` next to the exe, along with:
@@ -35,13 +36,13 @@ Copy the collection folder into Elucetic Forensics' `evidence-inbox` (or the ext
 
 ## Building
 
-Go 1.22+, standard library only:
+Go 1.27, standard library only:
 
 ```
 go test ./                       # path matching, hashing, the record, and the memory/disk copy logic with simulated faulty devices
-python ../Elucetic\ Launcher/make_resources.py 1.3.0 --product "Elucetic Collect" --filename EluceticCollect.exe \
+python ../Elucetic\ Launcher/make_resources.py 1.3.1 --product "Elucetic Collect" --filename EluceticCollect.exe \
        --description "Elucetic Collect: forensic acquisition" --admin --out .
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=1.3.0" -o EluceticCollect.exe .
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=1.3.1" -o EluceticCollect.exe .
 ```
 
 `embed/winpmem_x64.sys.gz` is from WinPmem (Velocidex), Apache-2.0: see `embed/WINPMEM-LICENSE.txt` and `embed/WINPMEM-SOURCE.txt`. The acquisition code is a standard-library port of go-winpmem. It also fixes go-winpmem's page-by-page retry, which wrote each retried page to the start of the buffer.

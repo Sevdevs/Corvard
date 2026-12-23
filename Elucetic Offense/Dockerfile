@@ -72,8 +72,8 @@ RUN if [ "$INSTALL_EXPLOIT_TOOLS" = "true" ]; then set -eux; \
 # layer: editing requirements.txt then rebuilds only this cheap layer and the
 # app code, never the multi-GB Metasploit/ZAP install above it.
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --upgrade pip
-COPY requirements.txt /app/requirements.txt
-RUN /opt/venv/bin/pip install -r /app/requirements.txt
+COPY requirements.lock /app/requirements.lock
+RUN /opt/venv/bin/pip install -r /app/requirements.lock
 
 # Application code.
 WORKDIR /app

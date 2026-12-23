@@ -1,0 +1,454 @@
+# Exact versions of everything requirements.txt needs, so every build is the one
+# that was tested. To update: uv pip compile requirements.txt --universal
+#   --python-version 3.10 -o requirements.lock   then run the tests.
+amqp==5.4.2
+    # via kombu
+annotated-doc==0.0.6 ; python_full_version < '3.11'
+    # via fastapi
+annotated-doc==0.0.7 ; python_full_version >= '3.11'
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anyio==4.16.0
+    # via
+    #   fastapi
+    #   starlette
+    #   watchfiles
+asn1crypto==1.5.1
+    # via
+    #   dissect-apfs
+    #   dissect-target
+asttokens==3.0.2
+    # via stack-data
+async-timeout==5.0.1 ; python_full_version < '3.11.3'
+    # via redis
+backports-zstd==1.9.0 ; python_full_version < '3.14'
+    # via dissect-target
+billiard==4.3.2
+    # via celery
+brotli==1.2.1 ; platform_python_implementation == 'CPython'
+    # via fonttools
+brotlicffi==1.2.1.0 ; platform_python_implementation != 'CPython'
+    # via fonttools
+celery==5.7.0
+    # via -r requirements.txt
+cffi==2.1.1
+    # via
+    #   brotlicffi
+    #   weasyprint
+click==8.5.1
+    # via
+    #   celery
+    #   click-didyoumean
+    #   click-plugins
+    #   click-repl
+    #   uvicorn
+click-didyoumean==0.3.1
+    # via celery
+click-plugins==1.1.1.2
+    # via celery
+click-repl==0.4.1
+    # via celery
+colorama==0.4.6 ; sys_platform == 'win32'
+    # via ipython
+cssselect2==0.10.1
+    # via weasyprint
+decorator==5.3.2 ; python_full_version < '3.11'
+    # via ipython
+defusedxml==0.7.1
+    # via
+    #   dissect-etl
+    #   dissect-hypervisor
+    #   dissect-target
+dissect==3.22
+    # via -r requirements.txt
+dissect-apfs==1.1
+    # via
+    #   dissect
+    #   dissect-target
+dissect-archive==1.8
+    # via
+    #   dissect
+    #   dissect-target
+dissect-btrfs==1.10
+    # via
+    #   dissect
+    #   dissect-target
+dissect-cim==3.13
+    # via
+    #   dissect
+    #   dissect-target
+dissect-clfs==1.11
+    # via
+    #   dissect
+    #   dissect-target
+dissect-cramfs==1.1
+    # via
+    #   dissect
+    #   dissect-target
+dissect-cstruct==4.7
+    # via
+    #   dissect
+    #   dissect-apfs
+    #   dissect-archive
+    #   dissect-btrfs
+    #   dissect-cim
+    #   dissect-clfs
+    #   dissect-cramfs
+    #   dissect-database
+    #   dissect-etl
+    #   dissect-eventlog
+    #   dissect-evidence
+    #   dissect-executable
+    #   dissect-extfs
+    #   dissect-fat
+    #   dissect-ffs
+    #   dissect-fve
+    #   dissect-hypervisor
+    #   dissect-jffs
+    #   dissect-ntfs
+    #   dissect-ole
+    #   dissect-qnxfs
+    #   dissect-regf
+    #   dissect-shellitem
+    #   dissect-squashfs
+    #   dissect-target
+    #   dissect-thumbcache
+    #   dissect-vmfs
+    #   dissect-volume
+    #   dissect-xfs
+dissect-database==1.1
+    # via
+    #   dissect
+    #   dissect-target
+dissect-etl==3.14
+    # via
+    #   dissect
+    #   dissect-target
+dissect-eventlog==3.11
+    # via
+    #   dissect
+    #   dissect-target
+dissect-evidence==3.13
+    # via
+    #   dissect
+    #   dissect-target
+dissect-executable==1.11
+    # via
+    #   dissect
+    #   dissect-target
+dissect-extfs==3.15
+    # via
+    #   dissect
+    #   dissect-target
+dissect-fat==3.13
+    # via
+    #   dissect
+    #   dissect-target
+dissect-ffs==3.12
+    # via
+    #   dissect
+    #   dissect-target
+dissect-fve==4.6
+    # via
+    #   dissect
+    #   dissect-apfs
+    #   dissect-target
+dissect-hypervisor==3.21
+    # via
+    #   dissect
+    #   dissect-target
+dissect-jffs==1.6
+    # via
+    #   dissect
+    #   dissect-target
+dissect-ntfs==3.16
+    # via
+    #   dissect
+    #   dissect-target
+dissect-ole==3.12
+    # via
+    #   dissect
+    #   dissect-target
+dissect-qnxfs==1.2
+    # via
+    #   dissect
+    #   dissect-target
+dissect-regf==3.14
+    # via
+    #   dissect
+    #   dissect-target
+dissect-shellitem==3.13
+    # via
+    #   dissect
+    #   dissect-target
+dissect-squashfs==1.12
+    # via
+    #   dissect
+    #   dissect-target
+dissect-target==3.25.1
+    # via
+    #   -r requirements.txt
+    #   dissect
+dissect-thumbcache==1.11
+    # via
+    #   dissect
+    #   dissect-target
+dissect-util==3.24
+    # via
+    #   dissect
+    #   dissect-apfs
+    #   dissect-archive
+    #   dissect-btrfs
+    #   dissect-cim
+    #   dissect-cramfs
+    #   dissect-database
+    #   dissect-etl
+    #   dissect-eventlog
+    #   dissect-evidence
+    #   dissect-executable
+    #   dissect-extfs
+    #   dissect-fat
+    #   dissect-ffs
+    #   dissect-fve
+    #   dissect-hypervisor
+    #   dissect-jffs
+    #   dissect-ntfs
+    #   dissect-ole
+    #   dissect-qnxfs
+    #   dissect-regf
+    #   dissect-shellitem
+    #   dissect-squashfs
+    #   dissect-target
+    #   dissect-thumbcache
+    #   dissect-vmfs
+    #   dissect-volume
+    #   dissect-xfs
+dissect-vmfs==3.13
+    # via
+    #   dissect
+    #   dissect-target
+dissect-volume==3.18
+    # via
+    #   dissect
+    #   dissect-target
+dissect-xfs==3.13
+    # via
+    #   dissect
+    #   dissect-target
+et-xmlfile==2.0.0
+    # via openpyxl
+exceptiongroup==1.3.2 ; python_full_version < '3.11'
+    # via
+    #   anyio
+    #   celery
+    #   ipython
+executing==2.3.0
+    # via stack-data
+fastapi==0.162.5 ; python_full_version < '3.11'
+    # via -r requirements.txt
+fastapi==0.168.4 ; python_full_version >= '3.11'
+    # via -r requirements.txt
+flow-record==3.21
+    # via
+    #   -r requirements.txt
+    #   dissect-target
+fonttools==4.65.0 ; python_full_version < '3.11'
+    # via weasyprint
+fonttools==4.69.1 ; python_full_version >= '3.11'
+    # via weasyprint
+fusepy==3.0.1
+    # via dissect-target
+greenlet==3.5.6 ; (python_full_version < '3.11' and platform_machine == 'AMD64') or (python_full_version < '3.11' and platform_machine == 'WIN32') or (python_full_version < '3.11' and platform_machine == 'aarch64') or (python_full_version < '3.11' and platform_machine == 'amd64') or (python_full_version < '3.11' and platform_machine == 'ppc64le') or (python_full_version < '3.11' and platform_machine == 'win32') or (python_full_version < '3.11' and platform_machine == 'x86_64')
+    # via sqlalchemy
+h11==0.16.0
+    # via uvicorn
+httptools==0.9.0
+    # via uvicorn
+idna==3.22
+    # via anyio
+ipython==8.39.0 ; python_full_version < '3.11'
+    # via dissect-target
+ipython==9.19.1 ; python_full_version >= '3.11'
+    # via dissect-target
+ipython-pygments-lexers==1.2.0 ; python_full_version >= '3.11'
+    # via ipython
+jedi==0.20.2
+    # via ipython
+kombu==5.7.0
+    # via celery
+lxml==6.2.1
+    # via python-docx
+matplotlib-inline==0.2.2
+    # via ipython
+msgpack==1.2.4
+    # via flow-record
+openpyxl==3.1.5
+    # via -r requirements.txt
+opentelemetry-api==1.46.2
+    # via fastapi
+packaging==26.3
+    # via kombu
+parso==0.8.8
+    # via jedi
+pefile==2024.8.26
+    # via volatility3
+pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
+    # via ipython
+pillow==12.3.0 ; python_full_version < '3.11'
+    # via weasyprint
+pillow==13.0.0 ; python_full_version >= '3.11'
+    # via weasyprint
+prompt-toolkit==3.0.53
+    # via
+    #   click-repl
+    #   ipython
+psutil==7.2.2 ; python_full_version >= '3.11' and sys_platform != 'android' and sys_platform != 'cygwin' and sys_platform != 'emscripten'
+    # via ipython
+psycopg==3.3.11
+    # via -r requirements.txt
+psycopg-binary==3.3.11 ; implementation_name != 'pypy'
+    # via psycopg
+ptyprocess==0.7.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
+    # via pexpect
+pure-eval==0.2.4
+    # via stack-data
+pycparser==3.11 ; python_full_version < '3.11' and implementation_name != 'PyPy'
+    # via cffi
+pycparser==3.12 ; python_full_version >= '3.11' and implementation_name != 'PyPy'
+    # via cffi
+pycryptodome==4.8.0
+    # via
+    #   dissect-apfs
+    #   dissect-fve
+    #   dissect-target
+pydantic==2.14.4
+    # via
+    #   -r requirements.txt
+    #   fastapi
+    #   pydantic-settings
+pydantic-core==2.50.5
+    # via pydantic
+pydantic-settings==2.15.0 ; python_full_version < '3.11'
+    # via -r requirements.txt
+pydantic-settings==2.16.4 ; python_full_version >= '3.11'
+    # via -r requirements.txt
+pydyf==0.12.1 ; python_full_version < '3.11'
+    # via weasyprint
+pydyf==0.13.0 ; python_full_version >= '3.11'
+    # via weasyprint
+pygments==2.21.1
+    # via
+    #   ipython
+    #   ipython-pygments-lexers
+pyphen==0.18.1 ; python_full_version < '3.11'
+    # via weasyprint
+pyphen==0.19.0 ; python_full_version >= '3.11'
+    # via weasyprint
+python-dateutil==2.9.0.post0
+    # via celery
+python-docx==1.2.0
+    # via -r requirements.txt
+python-dotenv==1.2.4
+    # via
+    #   pydantic-settings
+    #   uvicorn
+pyyaml==6.0.5
+    # via uvicorn
+redis==8.1.0 ; python_full_version < '3.11'
+    # via
+    #   -r requirements.txt
+    #   kombu
+redis==8.2.1 ; python_full_version >= '3.11'
+    # via
+    #   -r requirements.txt
+    #   kombu
+ruamel-yaml==0.19.1
+    # via dissect-target
+six==1.17.0
+    # via python-dateutil
+sqlalchemy==2.0.59 ; python_full_version < '3.11'
+    # via -r requirements.txt
+sqlalchemy==2.1.10 ; python_full_version >= '3.11'
+    # via -r requirements.txt
+stack-data==0.6.3
+    # via ipython
+starlette==1.7.0 ; python_full_version < '3.11'
+    # via fastapi
+starlette==1.11.2 ; python_full_version >= '3.11'
+    # via fastapi
+structlog==26.1.0
+    # via dissect-target
+tinycss2==1.5.1
+    # via
+    #   cssselect2
+    #   weasyprint
+tinyhtml5==2.1.0
+    # via weasyprint
+tomli==2.5.0 ; python_full_version < '3.11'
+    # via dissect-target
+traitlets==5.16.1
+    # via
+    #   ipython
+    #   matplotlib-inline
+typing-extensions==4.16.0
+    # via
+    #   anyio
+    #   click-repl
+    #   exceptiongroup
+    #   fastapi
+    #   ipython
+    #   opentelemetry-api
+    #   psycopg
+    #   pydantic
+    #   pydantic-core
+    #   pydantic-settings
+    #   python-docx
+    #   sqlalchemy
+    #   starlette
+    #   structlog
+    #   typing-inspection
+    #   uvicorn
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   pydantic
+    #   pydantic-settings
+tzdata==2026.6 ; sys_platform == 'win32'
+    # via
+    #   flow-record
+    #   kombu
+    #   psycopg
+    #   tzlocal
+tzlocal==5.4.5
+    # via celery
+uvicorn==0.54.0 ; python_full_version < '3.11'
+    # via -r requirements.txt
+uvicorn==0.58.0 ; python_full_version >= '3.11'
+    # via -r requirements.txt
+uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+    # via uvicorn
+vine==5.1.0
+    # via
+    #   amqp
+    #   celery
+    #   kombu
+volatility3==2.28.2
+    # via -r requirements.txt
+watchfiles==1.3.0
+    # via uvicorn
+wcwidth==0.9.6
+    # via prompt-toolkit
+weasyprint==70.0
+    # via -r requirements.txt
+webencodings==0.6.1
+    # via
+    #   cssselect2
+    #   tinycss2
+    #   tinyhtml5
+websockets==16.1.1 ; python_full_version < '3.11'
+    # via uvicorn
+websockets==17.4 ; python_full_version >= '3.11'
+    # via uvicorn
+zopfli==0.4.3
+    # via fonttools

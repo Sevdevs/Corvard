@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"os"
@@ -328,4 +329,49 @@ func lastLines(s string, n int) string {
 		lines = lines[len(lines)-n:]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// busyWork lists work that stopping Elucetic now would interrupt: Forensics
+// jobs (hashing, copying or analysing evidence) and Offense scans.
+func busyWork(apps []App) []string {
+	work := make([]string, len(apps))
+	var wg sync.WaitGroup
+	for i, a := range apps {
+		if a.ID == "forensics" || a.ID == "offense" { // asked at the same time: each needs a moment
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				work[i] = workDescription(a.ID, activeJobs(a))
+			}()
+		}
+	}
+	wg.Wait()
+	var out []string
+	for _, w := range work {
+		if w != "" {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// activeJobs asks an app how many jobs it is running or has waiting (0 if it
+// doesn't answer).
+func activeJobs(a App) int {
+	u, err := url.Parse(a.URL)
+	if err != nil {
+		return 0
+	}
+	u.Path = "/api/system/health"
+	c := http.Client{Timeout: 5 * time.Second}
+	r, err := c.Get(u.String())
+	if err != nil {
+		return 0
+	}
+	defer r.Body.Close()
+	var h struct {
+		Jobs int `json:"jobs_active"`
+	}
+	_ = json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&h)
+	return h.Jobs
 }

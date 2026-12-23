@@ -23,14 +23,12 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -753,36 +751,6 @@ func restartApp(ag *Agent, a App) error {
 	}
 	ok("%s is running", a.Name)
 	return nil
-}
-
-// busyWork lists work that stopping Elucetic now would interrupt: Forensics
-// jobs (hashing, copying or analysing evidence) and Offense scans.
-func busyWork(apps []App) []string {
-	var out []string
-	for _, a := range apps {
-		if a.ID != "forensics" && a.ID != "offense" {
-			continue
-		}
-		u, err := url.Parse(a.URL)
-		if err != nil {
-			continue
-		}
-		u.Path = "/api/system/health"
-		c := http.Client{Timeout: 5 * time.Second}
-		r, err := c.Get(u.String())
-		if err != nil {
-			continue
-		}
-		var h struct {
-			Jobs int `json:"jobs_active"`
-		}
-		_ = json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&h)
-		r.Body.Close()
-		if w := workDescription(a.ID, h.Jobs); w != "" {
-			out = append(out, w)
-		}
-	}
-	return out
 }
 
 // stopEverything stops the apps in reverse order, after any app that is

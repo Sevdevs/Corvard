@@ -1,0 +1,12 @@
+{
+ "format": 1,
+ "app": "elucetic-vault",
+ "kdf": {
+  "name": "pbkdf2-sha256",
+  "iterations": 600000,
+  "salt": "xqyTNtU6WYNjoRX4riia2g=="
+ },
+ "cipher": "aes-256-gcm",
+ "nonce": "WDpJHt6M8+ywmeWG",
+ "data": "Vwy7/k/Ky9Iv4jRRAhsNVq64UDqtJddceRrmLzuX1BliJT/B+/ep6114+Oy4Yicaa7gyl7cqrK5vSixO5XBdRV2ZHVCMC03uZ1C6+cRFyCBVZjYJfeAZSV+vJ85ZSfDiLn0WdmIuTcnSKqvhEw7fYEA6rkGTQmyLGFiLSNCkWdsNWI1GNUkxaKbWairDmsCQgiaVkoSkrea8/f29gkdoDvZucLk2veoNrCJvLaR6Fk9/SKKSqxFS/YC/FcKqSPGzAWBQA7tWEdiWOu42jFWir2cXeV3AU09n0IBMDxJ9vN8SYpcMUPfhcAnmBzEnaB5cx/IfcwoMaL9Z1Ck5EbHUT5uPvrR/qfY+VysNmwGLD9oyIA8WM9DFITZOTdTvmAjf8BU5BjPa2Yvp4rqfP5nHR6KsyO3HQ2jCcafxycdqKgdgk5DJVnZ5Sl8RAFzRHKA="
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.0.dev19
+
+- **A drive without Windows is no longer a failed analysis.** A second drive used
+  only for files now finishes with a note saying what was and wasn't looked at.
+- Every library is installed at the exact version that was tested
+  (`requirements.lock`), so a rebuild can't bring in an untested one.
+
 ## 3.0.0.dev18
 
 - **Reports describe evidence handling truthfully.** Evidence analysed in place was

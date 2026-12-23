@@ -637,3 +637,38 @@ func TestAutoLockAfterSleep(t *testing.T) {
 		t.Fatal("must lock after waking up")
 	}
 }
+
+// A vault made by the published 1.1.1 (built with Go 1.24) opens, keeps its
+// contents and can still be changed. Made-up contents.
+func TestOpensVaultFromEarlierVersion(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("testdata", "vault-1.1.1.golden"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(t.TempDir(), "v.vault")
+	if err := os.WriteFile(p, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if NewVault(p).Unlock("made-up test words, wrong") == nil {
+		t.Fatal("opened with a wrong password")
+	}
+	pass := "made-up test words, not real"
+	for _, next := range []string{"another set of made-up words", pass} {
+		v := NewVault(p)
+		if err := v.Unlock(pass); err != nil {
+			t.Fatal(err)
+		}
+		l, _, err := v.List()
+		if err != nil || len(l) != 1 || l[0].Title != "Made-up router" {
+			t.Fatalf("%+v %v", l, err)
+		}
+		if s, err := v.Secret(l[0].ID); err != nil || s != "not-a-real-secret é" {
+			t.Fatalf("%q %v", s, err)
+		}
+		if err := v.ChangeMaster(pass, next); err != nil {
+			t.Fatal(err)
+		}
+		v.Lock()
+		pass = next
+	}
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.16.1 (build 26.12.24.1)
+
+- Every library is installed at the exact version that was tested
+  (`requirements.lock`), so a rebuild can't bring in an untested one.
+
 ## 2.16.0 (build 26.12.23.1)
 
 - **A client's report no longer lists other clients' assets.** The appendix held

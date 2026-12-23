@@ -24,7 +24,7 @@ import (
 	"unsafe"
 )
 
-var version = "1.3.0"
+var version = "1.3.1"
 
 var (
 	stdin              = bufio.NewReader(os.Stdin)
@@ -312,6 +312,13 @@ func main() {
 					FileSystem(outDir))
 				rec.Warnings = append(rec.Warnings, "disk image skipped: output drive is FAT32")
 				disk = nil
+			default:
+				if n := disk.BitLocker(); n > 0 {
+					w := bitLockerWarning(disk.Number, n)
+					logf("  ! %s.", w)
+					logf("    If this PC has the drive unlocked, this shows its key (as administrator): manage-bde -protectors -get <drive letter>:")
+					rec.Warnings = append(rec.Warnings, w)
+				}
 			}
 		}
 	}

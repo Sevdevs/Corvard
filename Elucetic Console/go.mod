@@ -1,3 +1,3 @@
 module elucetic-console
 
-go 1.22
+go 1.27.0

@@ -125,7 +125,7 @@ def _method(j: Job, item: EvidenceItem | None, artifacts: list[Artifact]) -> dic
 
     if j.kind in ("disk_analysis", "triage_analysis"):
         sy, lg = meta.get("system", {}), meta.get("logs", {})
-        host = sy.get("hostname") or "unknown host"
+        host = sy.get("hostname") or ("data drive" if sy.get("data_drive") else "unknown host")
         if sy.get("domain"):
             host += f" ({sy['domain']})"
         parts = [f"Dissect {sy.get('dissect') or ''} on {on}", f"completed {done}", host]

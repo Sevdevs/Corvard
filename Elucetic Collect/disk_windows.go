@@ -102,6 +102,26 @@ func PhysicalMemory() uint64 {
 	return m.TotalPhys
 }
 
+// sectorSize is what the drive reads in: one with 4096-byte sectors refuses
+// anything smaller.
+func (d Disk) sectorSize() uint64 {
+	if d.Sector > 512 && d.Sector <= 64<<10 && d.Sector%512 == 0 {
+		return uint64(d.Sector)
+	}
+	return 512
+}
+
+// BitLocker returns how many BitLocker volumes the disk holds.
+func (d Disk) BitLocker() int {
+	h, err := syscall.CreateFile(utf16(fmt.Sprintf(`\\.\PhysicalDrive%d`, d.Number)), syscall.GENERIC_READ,
+		syscall.FILE_SHARE_READ|syscall.FILE_SHARE_WRITE, nil, syscall.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		return 0
+	}
+	defer syscall.CloseHandle(h)
+	return len(BitLockerVolumes(func(p []byte, off uint64) (int, error) { return readAt(h, p, off) }, d.sectorSize()))
+}
+
 func ImageDisk(d Disk, dest string, progress func(done, total uint64)) (_ *Output, failed error) {
 	started := NowUTC()
 	h, err := syscall.CreateFile(utf16(fmt.Sprintf(`\\.\PhysicalDrive%d`, d.Number)), syscall.GENERIC_READ,
@@ -117,12 +137,9 @@ func ImageDisk(d Disk, dest string, progress func(done, total uint64)) (_ *Outpu
 	defer discardOnError(out, &failed)
 	bw := bufio.NewWriterSize(out, 8<<20)
 	hw := NewHashWriter(bw)
-	// Around a bad spot the disk is read sector by sector. Drives with 4096-byte
-	// sectors refuse anything smaller, which would blank the good ones as well.
-	sector := uint64(512)
-	if d.Sector > 512 && d.Sector <= 64<<10 && d.Sector%512 == 0 {
-		sector = uint64(d.Sector)
-	}
+	// Around a bad spot the disk is read sector by sector; too small a read would
+	// blank the good ones as well.
+	sector := d.sectorSize()
 	bad, badCount, err := CopyLinear(hw, uint64(d.Size), func(p []byte, off uint64) (int, error) { return readAt(h, p, off) },
 		4<<20, sector, 1000, progress)
 	if err != nil {

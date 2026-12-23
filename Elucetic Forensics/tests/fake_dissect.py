@@ -36,11 +36,20 @@ LOCKED_LOG = ("\x1b[2m2026-12-14T11:15:15.405319Z\x1b[0m [\x1b[31m\x1b[1merror  
 if "bitlocker" in name and not unlocked and tool != "target-info":
     sys.exit(0)  # a locked disk: nothing to read
 
+if "datadrive" in name and tool != "target-info":
+    sys.exit(0)  # no Windows: every source is empty
+
 if tool == "target-info":
     info = json.loads((DATA / "target-info.json").read_text())
     if "nowindows" in name:
         info.update(os_family="default", os_version=None, hostname=None, mounts=[],
                     volumes=[{"name": None, "size": 100000, "fs": None}])
+    if "datadrive" in name:  # as real Dissect 3.25.1 describes a GPT disk with one NTFS volume and no Windows
+        info = {"disks": [{"type": "raw", "size": 67108864}],
+                "volumes": [{"name": "Basic data partition", "size": 65011200, "fs": "ntfs"}],
+                "mounts": [{"fs": "ntfs", "path": "/"}], "children": [], "hostname": None, "domain": None, "ips": [],
+                "os_family": "default", "os_version": None, "architecture": None, "language": [], "timezone": None,
+                "install_date": None, "last_activity": None}
     if "bitlocker" in name and not unlocked:
         info.update(os_family="default", mounts=[], volumes=[{"name": "part_00100000", "size": 5 << 30, "fs": None}])
         if "-q" not in args:  # like real Dissect: the volume error appears only without -q

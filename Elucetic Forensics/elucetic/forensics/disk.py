@@ -35,6 +35,17 @@ def _no_windows(info: dict) -> str:
     return msg
 
 
+def _data_drive(info: dict, locked: list[dict]) -> bool:
+    """A readable drive with no operating system on it, such as a second disk."""
+    return (not locked and info.get("os_family") in (None, "", "default")
+            and any(v.get("fs") for v in info.get("volumes") or []))
+
+
+DATA_DRIVE_NOTE = ("This drive holds no Windows installation, so it has no event logs, registry or program history to "
+                   "analyse, as with a second drive used only to store files. Nothing found here does not mean nothing is on it; open the "
+                   "image in a file browser such as Autopsy or FTK Imager to look at the files themselves.")
+
+
 def _gb(n) -> str:
     return f"{(n or 0) / 1e9:.1f} GB"
 
@@ -79,13 +90,17 @@ def run_target_analysis(job_id: str, evidence_id: str) -> dict:
         info = dissect.info(target, keychain)
         locked = info.pop("_locked", [])
         enc = _save_encryption(evidence_id, locked, key)
-        if info.get("os_family") != "windows":
+        data_drive = _data_drive(info, locked)
+        if info.get("os_family") != "windows" and not data_drive:
             raise dissect.DissectError(_locked_message(locked, info, key) if locked else _no_windows(info))
         system = {k: info.get(k) for k in SYSTEM_FIELDS}
 
         rows, warnings, counts = [], [], {}
         if locked:
             warnings.append(_locked_message(locked, info, key))
+        if data_drive:
+            system["os_version"] = "no Windows installation"
+            warnings.append(DATA_DRIVE_NOTE)
         n = len(artefacts.PLUGINS)
         for i, (function, category) in enumerate(artefacts.PLUGINS):
             jobs.progress(job_id, 5 + int(60 * i / n), f"Dissect: {function}")
@@ -138,7 +153,7 @@ def run_target_analysis(job_id: str, evidence_id: str) -> dict:
             item = s.get(EvidenceItem, evidence_id)
             meta = {**(item.meta or {}), "system": {
                 **system, "dissect": ver, "evidence_type": kind, "artefacts": counts,
-                "disks": info.get("disks"), "volumes": info.get("volumes"), "warnings": warnings,
+                "data_drive": data_drive, "disks": info.get("disks"), "volumes": info.get("volumes"), "warnings": warnings,
                 "findings": len(found), "event_logs": len(evtx), "analysed_by_job": job_id}}
             if enc.get("was_locked"):
                 meta["encryption"] = enc
@@ -151,7 +166,7 @@ def run_target_analysis(job_id: str, evidence_id: str) -> dict:
             tiers = Counter(f["tier"] for f in all_findings)
             audit.record(s, "disk analysed" if kind == "disk" else "triage collection analysed", case_id=case_id,
                          entity="evidence", entity_id=evidence_id,
-                         details=f"{label}: Dissect {ver or '?'}; {system.get('hostname') or 'unknown host'}, "
+                         details=f"{label}: Dissect {ver or '?'}; {system.get('hostname') or ('data drive' if data_drive else 'unknown host')}, "
                                  f"{system.get('os_version') or 'Windows'}; {len(rows)} artefacts from "
                                  f"{len(counts)} sources, {len(evtx)} event log(s); findings "
                                  + ", ".join(f"{t}:{tiers.get(t, 0)}" for t in ("P1", "P2", "P3", "P4"))
@@ -160,7 +175,8 @@ def run_target_analysis(job_id: str, evidence_id: str) -> dict:
         integrity.record_artifacts(job_id, evidence_id, case_id, raw)
         integrity.seal_pending()
         shutil.rmtree(logs_dir, ignore_errors=True)  # copies; the sealed original stays in the store
-        jobs.finish(job_id, f"{len(all_findings)} finding(s) from {len(rows)} artefacts")
+        done = f"{len(all_findings)} finding(s) from {len(rows)} artefacts"
+        jobs.finish(job_id, f"no Windows on this drive; {done}" if data_drive else done)
         return {"findings": len(all_findings), "artefacts": len(rows), "warnings": warnings}
     except Exception as exc:  # noqa: BLE001
         msg = str(exc) if isinstance(exc, (dissect.DissectError, hayabusa.HayabusaError)) else f"{type(exc).__name__}: {exc}"
