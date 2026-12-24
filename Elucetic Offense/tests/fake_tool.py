@@ -33,10 +33,13 @@ VERSIONS = {
     "msfconsole": "Framework Version: 6.4.0-dev",
     "zap.sh": "ZAP 2.15.0",
     "zap": "ZAP 2.15.0",
+    "whatweb": "WhatWeb version 0.5.5 (https://www.morningstarsecurity.com/research/whatweb)",
+    "nikto": "Nikto main 2.5.0\nNikto databases 2.5.0",
+    "wafw00f": "wafw00f : 2.2.0",
 }
 # Version probes differ by tool: most use -version, sslyze uses --help,
 # gowitness uses `version`.
-_VERSION_INVOCATIONS = (["-version"], ["--version"], ["-V"], ["--help"], ["version"])
+_VERSION_INVOCATIONS = (["-version"], ["--version"], ["-V"], ["-Version"], ["--help"], ["version"])
 if args in _VERSION_INVOCATIONS:
     print(VERSIONS[tool])
     sys.exit(0)
@@ -180,6 +183,53 @@ elif tool == "msfconsole":
     if out:
         Path(out).write_text(text, encoding="utf-8")
     print(text)
+elif tool == "whatweb":
+    out = None
+    for a in args:
+        if a.startswith("--log-json="):
+            out = a.split("=", 1)[1]
+    targets = [a for a in args if a.startswith("http")]
+    base = targets[0] if targets else "https://target.test"
+    data = [{
+        "target": base, "http_status": 200,
+        "plugins": {
+            "HTTPServer": {"string": ["nginx/1.24.0"]},
+            "nginx": {"version": ["1.24.0"]},
+            "PHP": {"version": ["8.1.2"]},
+            "X-Powered-By": {"string": ["PHP/8.1.2"], "version": ["8.1.2"]},
+            "jQuery": {"version": ["1.7.2"]},
+            "Title": {"string": ["Target Home"]},
+        },
+    }]
+    if out:
+        Path(out).write_text(json.dumps(data), encoding="utf-8")
+elif tool == "nikto":
+    out = arg("-output")
+    data = {
+        "host": "target.test", "ip": "10.0.0.5", "port": "443",
+        "banner": "nginx/1.24.0",
+        "vulnerabilities": [
+            {"id": "999103", "method": "GET", "url": "/",
+             "msg": "The anti-clickjacking X-Frame-Options header is not present."},
+            {"id": "001632", "method": "GET", "url": "/admin/",
+             "msg": "Default account found for 'admin' (ID 'admin', PW 'admin'). Shell access possible.",
+             "references": "https://example.test/CVE-2017-0001"},
+            {"id": "000577", "method": "GET", "url": "/backup.sql",
+             "msg": "/backup.sql: Potentially interesting backup/database file found."},
+        ],
+    }
+    if out:
+        Path(out).write_text(json.dumps(data), encoding="utf-8")
+    print("+ 3 item(s) reported", flush=True)
+elif tool == "wafw00f":
+    out = arg("-o")
+    targets = [a for a in args if a.startswith("http")]
+    base = targets[0] if targets else "https://target.test"
+    data = [{"url": base, "detected": True, "firewall": "Cloudflare", "manufacturer": "Cloudflare Inc."}]
+    if os.environ.get("FAKE_WAFW00F_NONE"):
+        data = [{"url": base, "detected": False, "firewall": "None", "manufacturer": "None"}]
+    if out:
+        Path(out).write_text(json.dumps(data), encoding="utf-8")
 elif tool in ("zap.sh", "zap"):
     report = arg("-quickout")
     if report:

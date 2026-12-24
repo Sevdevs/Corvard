@@ -27,7 +27,8 @@ sys.path.insert(0, str(ROOT))
 
 FAKE = Path(__file__).with_name("fake_tool.py")
 for name in ("nmap", "subfinder", "httpx", "nuclei", "ffuf",
-             "dnsx", "katana", "sslyze", "gowitness", "msfconsole", "zap.sh"):
+             "dnsx", "katana", "sslyze", "gowitness", "msfconsole", "zap.sh",
+             "whatweb", "nikto", "wafw00f"):
     dest = TOOLS / name
     shutil.copy(FAKE, dest)
     dest.write_text(f"#!{sys.executable}\n" + FAKE.read_text().split("\n", 1)[1])

@@ -14,7 +14,11 @@ COPY tools/fetch_tools.sh /tmp/fetch_tools.sh
 RUN chmod +x /tmp/fetch_tools.sh && /tmp/fetch_tools.sh /out
 
 # ---- stage 2: runtime ------------------------------------------------------
-FROM debian:bookworm-slim AS runtime
+# Kali rolling is the base so the platform's engines can pick up Kali's tools
+# (whatweb, nikto, wafw00f today, more as engines are added). The pinned Go
+# scanners from stage 1 are still copied in, so the existing engines keep the
+# exact versions Elucetic was tested against rather than whatever Kali ships.
+FROM kalilinux/kali-rolling AS runtime
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -38,6 +42,30 @@ COPY --from=tools /out/ /usr/local/bin/
 # its declaration, so placed below it, toggling the exploit tools would
 # re-download all ~14k templates.
 RUN nuclei -update-templates
+
+# ---- Kali tool sets --------------------------------------------------------
+# The curated categories: information-gathering, web and vulnerability. This is
+# what puts whatweb, nikto, wafw00f and the rest of these categories on PATH, so
+# the engines (and the /engines catalog) find them. It is several GB and the
+# first build is slow. Kali rolling moves, so the exact tool versions are
+# whatever Kali ships on build day; every engine checks its tool's version at
+# runtime, so a drifted version is reported, never guessed.
+#
+# Placed below the Nuclei template fetch (so toggling this never re-downloads
+# templates) and above the exploit tools and the Python layers (so a change to
+# the app or its requirements never rebuilds this heavy layer). For a slim image
+# without the Kali sets:  docker compose build --build-arg INSTALL_KALI_TOOLS=false
+# — the three engines then simply report as unavailable.
+ARG INSTALL_KALI_TOOLS=true
+RUN if [ "$INSTALL_KALI_TOOLS" = "true" ]; then set -eux; \
+        apt-get update; \
+        apt-get install -y \
+            kali-tools-information-gathering \
+            kali-tools-web \
+            kali-tools-vulnerability; \
+        rm -rf /var/lib/apt/lists/*; \
+        whatweb --version; nikto -Version 2>&1 | head -1; wafw00f --version; \
+    else echo "INSTALL_KALI_TOOLS=false — slim image; whatweb/nikto/wafw00f will show as unavailable"; fi
 
 # ---- optional: operator-driven exploit/verification tools ------------------
 # Off by default to keep the image slim. Metasploit (~2 GB, bundles its own

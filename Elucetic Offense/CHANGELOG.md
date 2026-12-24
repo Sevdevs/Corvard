@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.17.0 (build 26.12.24.2)
+
+- **Offense now runs on a Kali Linux base image.** Its engines pick up tools
+  from Kali's curated information-gathering, web and vulnerability sets, so new
+  tools can be added without fetching each one by hand. The first build is
+  several GB and slow; build with `--build-arg INSTALL_KALI_TOOLS=false` for a
+  slim image without them.
+- **Three new engines**, each scope-gated, ranked and reported like the rest:
+  - **WhatWeb** — identifies the web stack (server, framework, CMS, libraries)
+    and flags version disclosure. Informational.
+  - **wafw00f** — detects a web application firewall or reverse proxy in front
+    of a site. Informational, so you know what other tools test through.
+  - **Nikto** — scans a web server for known dangerous files, outdated software
+    and revealing configuration. Nikto gives no severity, so findings stay low
+    or informational unless the wording clearly points to something exploitable;
+    a CVE in a finding is still ranked by threat intelligence as usual.
+
 ## 2.16.1 (build 26.12.24.1)
 
 - Every library is installed at the exact version that was tested

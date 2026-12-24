@@ -8,7 +8,7 @@ runs — **Recon & Scan → Exploit → Report** — and records the authorisati
 behind every action. It's built for a team that does authorised penetration
 testing for client companies: every target is bound to a signed engagement.
 
-Version 2.16.1, build 26.12.24.1.
+Version 2.17.0, build 26.12.24.2.
 
 ## Quick start
 
@@ -36,7 +36,7 @@ Metasploit, and asserts the result. See [`lab/`](lab/) for details.
 
 ## What it runs
 
-**Recon & Scan** (nine tools, three stages):
+**Recon & Scan** (twelve tools, three stages):
 
 | Stage | Tool | Job |
 |---|---|---|
@@ -46,9 +46,12 @@ Metasploit, and asserts the result. See [`lab/`](lab/) for details.
 | 2 | **dnsx** | Resolves subfinder's subdomains — live hosts vs dead DNS |
 | 2 | **katana** | Crawls the live site (links + JS) so later tools see real pages |
 | 2 | **sslyze** | TLS protocols, cipher strength, certificate validity |
+| 2 | **WhatWeb** | Web stack fingerprint (server, framework, CMS, libraries) and version disclosure |
+| 2 | **wafw00f** | Detects a web application firewall or reverse proxy in front of the site |
 | 2 | **gowitness** | Screenshots of each live web service |
 | 3 | **Nuclei** | Vulnerability templates (CVEs, misconfig, exposures) |
 | 3 | **ffuf** | Hidden paths, admin panels, exposed files |
+| 3 | **Nikto** | Web server scan: dangerous files, outdated software, revealing config |
 
 Stage 3 tests every URL **katana** crawled, not just the home page — that's
 where parameterised checks (injection, XSS, open redirect) find things.
