@@ -19,3 +19,13 @@ func TestNavMatchesHome(t *testing.T) {
 	}
 	t.Skip("Elucetic Home not found next to Elucetic Vault")
 }
+
+func TestGlowCopyMatchesHome(t *testing.T) {
+	want, err := os.ReadFile("../Elucetic Home/site/glow.js")
+	if err != nil {
+		t.Skip("Elucetic Home isn't beside this folder")
+	}
+	if string(want) != glowJS {
+		t.Fatal("Elucetic Vault/glow.js differs from Elucetic Home's: copy it over")
+	}
+}

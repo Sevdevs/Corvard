@@ -126,8 +126,8 @@ func TestGuards(t *testing.T) {
 		t.Fatalf("CSP or page loads from elsewhere: %s", csp)
 	}
 	nonce := strings.SplitN(strings.SplitN(csp, "'nonce-", 2)[1], "'", 2)[0]
-	if strings.Count(string(b), `nonce="`+nonce+`"`) != 2 {
-		t.Fatal("both scripts must carry the nonce")
+	if strings.Count(string(b), `nonce="`+nonce+`"`) != 3 {
+		t.Fatal("all three scripts must carry the nonce")
 	}
 	r2, _ := http.DefaultClient.Do(req)
 	if strings.Contains(r2.Header.Get("Content-Security-Policy"), nonce) {

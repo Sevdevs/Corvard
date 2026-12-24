@@ -10,3 +10,8 @@ var pageHTML string
 //
 //go:embed nav.js
 var navJS string
+
+// glow.js draws the light behind the page; also a copy of Elucetic Home's.
+//
+//go:embed glow.js
+var glowJS string

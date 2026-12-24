@@ -146,7 +146,7 @@ func (a *App) Server() http.Handler {
 			return
 		}
 		// Only scripts from this page (with this load's nonce) and Vault's own
-		// copy of the app switcher run; nothing is loaded from anywhere else.
+		// copies of the app switcher and the background light run; nothing is loaded from anywhere else.
 		// The switcher only reads the app list from Elucetic Home.
 		nonce := newToken()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -157,6 +157,10 @@ func (a *App) Server() http.Handler {
 	mux.HandleFunc("/nav.js", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 		_, _ = io.WriteString(w, navJS)
+	})
+	mux.HandleFunc("/glow.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		_, _ = io.WriteString(w, glowJS)
 	})
 	mux.HandleFunc("/favicon.ico", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	// For Elucetic.exe and Elucetic Home: says only that it is running.

@@ -17,20 +17,15 @@
   var box = el("div", "position:fixed;inset:0;z-index:60;overflow:hidden;cursor:pointer", document.body);
   box.setAttribute("aria-hidden", "true");
   var full = "position:absolute;inset:0;width:100%;height:100%;";
-  var sky = el("canvas", full + "background:#0b0914", box), air = el("canvas", full, box);
+  var skyCanvas = el("canvas", full + "background:radial-gradient(60% 70% at 50% 48%, #2a1a5e, #0b0914)", box), air = el("canvas", full, box);
   var name = el("div", "position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;opacity:0", box);
   "Elucetic".split("").forEach(function (ch) { el("span", "display:inline-block", name).textContent = ch; });
   var cs = getComputedStyle(word);
   name.style.font = cs.font; name.style.letterSpacing = cs.letterSpacing; name.style.lineHeight = cs.lineHeight;
   var glow = document.createElement("canvas"); glow.width = glow.height = 220;
-  var S = sky.getContext("2d"), A = air.getContext("2d"), G = glow.getContext("2d");
+  var sky = (window.eluceticGlow && window.eluceticGlow(skyCanvas)) || function () {}; // without WebGL 2, the plain gradient
+  var A = air.getContext("2d"), G = glow.getContext("2d");
 
-  var grain = document.createElement("canvas"); grain.width = grain.height = 256; // keeps the soft light free of bands
-  (function () {
-    var g = grain.getContext("2d"), d = g.createImageData(256, 256);
-    for (var i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 5; }
-    g.putImageData(d, 0, 0);
-  })();
   var sparks = [];
   for (var i = 0; i < 70; i++) sparks.push({ a: -1.75 + Math.random() * 1.95, r: 0.25 + Math.random() * 1.15, z: 0.35 + Math.random(), d: Math.random() * 0.7, w: Math.random() * TAU });
   var motes = [];
@@ -70,39 +65,36 @@
   }
 
   function drawSky(t, W, H) {
-    S.globalAlpha = 1; S.globalCompositeOperation = "source-over";
-    var b = S.createLinearGradient(0, 0, 0, H); b.addColorStop(0, "#0c0918"); b.addColorStop(1, "#09080d");
-    S.fillStyle = b; S.fillRect(0, 0, W, H);
-    S.globalCompositeOperation = "lighter";
     var up = out(part(t, 0, 1.3)), burst = 0.35 * Math.sin(Math.PI * part(t, 0.5, 1.7));
-    [[0.5, 0.48, 0.36, 0.5, "104,62,240", 0.42 * up * (1 + burst), 0], [0.8, 0.16, 0.36, 0.38, "78,50,225", 0.28 * up, 1.7],
-     [0.16, 0.84, 0.38, 0.38, "92,40,200", 0.25 * up, 3.1], [0.68, 0.92, 0.28, 0.28, "20,120,170", 0.10 * up, 4.4]].forEach(function (o) {
-      var x = (o[0] + 0.04 * Math.sin(t * 0.7 + o[6])) * W, y = (o[1] + 0.04 * Math.cos(t * 0.7 + o[6])) * H, r = 1.5;
-      S.save(); S.translate(x, y); S.scale(o[2] * W * r, o[3] * H * r);
-      var g = S.createRadialGradient(0, 0, 0, 0, 0, 1);
-      for (var k = 0; k <= 8; k++) g.addColorStop(k / 8, "rgba(" + o[4] + "," + (o[5] * (Math.exp(-3.6 * k * k / 64) - Math.exp(-3.6)) / (1 - Math.exp(-3.6))).toFixed(4) + ")");
-      S.fillStyle = g; S.fillRect(-1, -1, 2, 2); S.restore();
-    });
+    sky(W, H, [12, 9, 24], [9, 8, 13], [[0.5, 0.48, 0.36, 0.5, [104, 62, 240], 0.42 * up * (1 + burst), 0], [0.8, 0.16, 0.36, 0.38, [78, 50, 225], 0.28 * up, 1.7],
+      [0.16, 0.84, 0.38, 0.38, [92, 40, 200], 0.25 * up, 3.1], [0.68, 0.92, 0.28, 0.28, [20, 120, 170], 0.10 * up, 4.4]].map(function (o) {
+      return [(o[0] + 0.04 * Math.sin(t * 0.7 + o[6])) * W, (o[1] + 0.04 * Math.cos(t * 0.7 + o[6])) * H, o[2] * W * 1.35, o[3] * H * 1.35, o[4], o[5]];
+    }), Math.floor(t * 60));
+  }
+  function drawMotes(t, W, H, show) {
+    var up = out(part(t, 0, 1.3)) * show;
+    A.globalCompositeOperation = "lighter";
     motes.forEach(function (m) {
       var l = (m.p + t / 9) % 1, a = Math.sin(Math.PI * l) * (0.15 + 0.5 * m.z) * up;
-      S.fillStyle = "rgba(190,170,255," + a.toFixed(3) + ")"; S.beginPath();
-      S.arc((m.x + 0.015 * Math.sin(TAU * l + m.p * 9)) * W, (m.y * 1.1 - 0.12 * l) * H, (0.7 + 1.6 * m.z) * H / 1080, 0, TAU); S.fill();
+      A.fillStyle = "rgba(190,170,255," + a.toFixed(3) + ")"; A.beginPath();
+      A.arc((m.x + 0.015 * Math.sin(TAU * l + m.p * 9)) * W, (m.y * 1.1 - 0.12 * l) * H, (0.7 + 1.6 * m.z) * H / 1080, 0, TAU); A.fill();
     });
-    S.globalCompositeOperation = "source-over"; S.fillStyle = S.createPattern(grain, "repeat"); S.fillRect(0, 0, W, H);
+    A.globalCompositeOperation = "source-over";
   }
 
   function draw(t) {
     var vw = box.clientWidth, vh = box.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(vw * d), H = Math.round(vh * d);
-    if (air.width !== W || air.height !== H) { air.width = sky.width = W; air.height = sky.height = H; }
+    if (air.width !== W || air.height !== H) { air.width = W; air.height = H; }
     var fly = inOut(part(t, FLY, LAND)), leave = part(t, FLY + 0.1, LAND);
     if (leave < 1) drawSky(t, W, H);
-    sky.style.opacity = 1 - inOut(leave);
+    skyCanvas.style.opacity = 1 - inOut(leave);
 
     // From the middle of the screen to the logo in the header, on a slight curve.
     var m = markSvg.getBoundingClientRect(), big = Math.min(vh * 0.4, vw * 0.4, 420);
     var size = big * Math.pow(m.width / big, fly), x = mix(vw / 2, m.left + m.width / 2, fly);
     var y = mix(vh * 0.43, m.top + m.height / 2, fly) - Math.sin(Math.PI * fly) * vh * 0.05, k = size / 122;
     A.setTransform(1, 0, 0, 1, 0, 0); A.clearRect(0, 0, W, H);
+    if (leave < 1) drawMotes(t, W, H, 1 - inOut(leave));
     var shine = (1 - fly) * part(t, UNFOLD, 1.2) * (1 + 0.45 * Math.sin(Math.PI * part(t, GLINT, GLINT + 1)));
     if (shine > 0.01) {
       G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, 220, 220);
